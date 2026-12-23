@@ -1,0 +1,163 @@
+{
+  "name": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (11c)",
+  "nodes": [
+    {
+      "id": "e16263ccYOUR_ID",
+      "name": "Nuevo registro Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "triggerField": "Creado",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "4de2021fYOUR_ID",
+      "name": "Traer registro completo",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "id": "={{ $json.id }}",
+        "authentication": "airtableOAuth2Api"
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "05052450YOUR_ID",
+      "name": "Mapear a Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r = $json.fields || $json;\nconst af = [\"Marca temporal\", \"Alumno\", \"¿Qué tan probable es que recomiendes este Módulo a un colega contador, auditor o profesional financiero? Escala: 0 – Nada probable 5 – Totalmente probable\", \"¿Qué fue lo más valioso de esta sesión de la especialización, para tu dominio de las NIIF?\", \"¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico de la clase? Escala: 0 – Bajo desempeño 5 – Excelente desempeño\", \"¿Qué tan claro y comprensible te resultó el contenido proporcionado en esta sesión? Escala: 0 – No cumplió mis expectativas 5 – Superó mis expectativas\", \"¿Qué tan aplicable es lo aprendido en módulo a tu trabajo actual (empresa, estudio contable o consultoría)? Escala: 0 – Nada aplicable 5 – Totalmente aplicable\", \"¿El profesor respondió con solvencia las dudas planteadas? Escala: 0 – No quedé conforme con sus respuestas 5 – Si, conoce ampliamente el tema\", \"¿Cómo calificarías la organización, seguimiento y soporte brindado por tu Coordinador Académico (materiales oportunos en la plataforma, comunicaciones y atención por WhatsApp/correo o llamadas)? Escala: 0 – Deficiente 5 – Excelente\", \"¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA?\", \"¿Qué sugerencias o comentarios nos ayudarían a mejorar este módulo o los siguientes? (Respuesta abierta)\"];\nconst qh = [\"Marca temporal\", \"Selecciona tu nombre\", \"¿Qué tan probable es que recomiendes este Módulo a un colega contador, auditor o profesional financiero? \\nEscala: \\n0 – Nada probable\\n5 – Totalmente probable  \", \"¿Qué fue lo más valioso de esta sesión de la especialización, para tu dominio de las NIIF?\", \"¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico de la clase?\\nEscala: \\n0 – Bajo desempeño\\n5 –  Excelente desempeño   \", \"¿Qué tan claro y comprensible te resultó el contenido proporcionado en esta sesión? \\nEscala: \\n0 – No cumplió mis expectativas\\n5 – Superó mis expectativas\", \"¿Qué tan aplicable es lo aprendido en módulo a tu trabajo actual (empresa, estudio contable o consultoría)?\\nEscala: \\n0 – Nada aplicable\\n5 – Totalmente aplicable\", \"¿El profesor respondió con solvencia las dudas planteadas?\\nEscala: \\n0 – No quedé conforme con sus respuestas\\n5 – Si, conoce ampliamente el tema\", \"¿Cómo calificarías la organización, seguimiento y soporte brindado por tu Coordinador Académico (materiales oportunos en la plataforma, comunicaciones y atención por WhatsApp/correo o llamadas)?\\nEscala: \\n0 – Deficiente\\n5 – Excelente\", \"¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA? \", \"¿Qué sugerencias o comentarios nos ayudarían a mejorar este módulo o los siguientes? \\n\\n(Respuesta abierta) \"];\nconst out = {};\nout['categoria'] = \"Encuesta al Docente - Especializaciones\";\nout['cuenta'] = '';\nout['docente'] = (r['Docente'] !== undefined ? r['Docente'] : '');\nout['curso'] = (r['Curso'] !== undefined ? r['Curso'] : (r['Taller'] !== undefined ? r['Taller'] : ''));\nout['tipo de curso'] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '' ? r['tipo de curso'] : 'Especialización');\nout['formulario'] = \"Encuesta al Docente - Especializaciones (11c) (Airtable)\";\nout['formId'] = '';\nfor (let i=0;i<af.length;i++){ out[qh[i]] = (r[af[i]] !== undefined ? r[af[i]] : ''); }\nconst _c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ($json.createdTime || '');\nif (!out['Marca temporal'] && _c) { try { out['Marca temporal'] = DateTime.fromISO(_c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { out['Marca temporal'] = _c; } }\nout['airtable_id'] = $json.id || '';\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "5ea5b2d3YOUR_ID",
+      "name": "Escribir en pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Encuesta al Docente - Especializaciones (11c)"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Nuevo registro Airtable": {
+      "main": [
+        [
+          {
+            "node": "Traer registro completo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer registro completo": {
+      "main": [
+        [
+          {
+            "node": "Mapear a Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapear a Sheet": {
+      "main": [
+        [
+          {
+            "node": "Escribir en pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

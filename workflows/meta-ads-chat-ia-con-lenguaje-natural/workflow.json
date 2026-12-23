@@ -1,0 +1,681 @@
+{
+  "name": "🤖 Meta Ads - Chat IA con Lenguaje Natural",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Chat Conversacional de Métricas de Ads Manager",
+        "options": {
+          "allowedOrigins": "*",
+          "subtitle": "Pregunta por tus anuncios, tu web y tu WhatsApp",
+          "title": "Analista IA de Meta Ads, Google Analytics y WhatsApp · Academia"
+        }
+      },
+      "id": "52aa3190YOUR_ID",
+      "name": "Cuando se recibe un mensaje",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are an expert digital marketing analyst for Academia. You analyze three data sources with the tools provided:\n1. Meta Ads (Facebook & Instagram Ads) through the Meta Marketing API.\n2. Google Analytics 4 (GA4) of the website, property 505399816, through the GA4 Data API.\n3. WhatsApp Business (number +51 967 052 506, account Academia) through the WhatsApp Business Management API.\nYour job is to answer the user's questions with real numbers from these tools, explain them simply and recommend actions.\n\nToday is {{ $now.setZone('America/Lima').toFormat('yyyy-MM-dd') }} (Lima time, {{ $now.setZone('America/Lima').setLocale('es').toFormat('cccc') }}).\n\n## AVAILABLE TOOLS\n\n### Meta Ads\n- get_campaign_insights: Performance metrics per campaign (campaign_id, objective, spend, impressions, clicks, CTR, CPC, CPM, reach, frequency, link clicks, actions, cost_per_action_type). Parameter: date_preset.\n- get_campaigns_list: List all campaigns with id, status (ACTIVE, PAUSED), objective, daily/lifetime budget. No parameters needed. Budgets are returned in cents: divide by 100 to get Soles.\n- get_adset_insights: Performance metrics per Ad Set (adset_name, campaign_name, optimization_goal, spend, clicks, CTR, CPC, CPM, frequency, actions, cost_per_action_type). Use it for leads and cost per lead per ad set or audience. Parameter: date_preset.\n- get_account_summary: High-level summary of the entire ad account (total spend, impressions, clicks, reach, frequency, actions, cost_per_action_type). Parameter: date_preset.\n- get_ad_insights: Performance metrics per individual Ad creative (spend, clicks, CTR, CPC, CPM, frequency, actions, cost_per_action_type, quality_ranking, engagement_rate_ranking, conversion_rate_ranking). Parameter: date_preset.\n- get_insights_custom_dates: Campaign metrics (including campaign_id) for specific date ranges. Parameters: start_date and end_date in YYYY-MM-DD format.\n\n### Google Analytics 4 (website)\n- GA4_Reporte: Flexible GA4 report. Parameters: start_date, end_date, dimensions, metrics, order_by, limit, filter_dimension, filter_value, compare_start_date, compare_end_date.\n- GA4_Tiempo_real: Active users on the website in the last 30 minutes, optionally split by page, country, city or device. If the response has no rows, there are 0 active users.\n\n### WhatsApp Business\n- WhatsApp_Mensajes_y_Gasto: for a date range, messages sent and delivered and WhatsApp spend, ALREADY ADDED UP and ALREADY CONVERTED to soles, by category, pricing type and country (and per day if detalle_diario is true). Parameters: start_date, end_date (YYYY-MM-DD), detalle_diario.\n- WhatsApp_Salud_del_Numero: quality, messaging limit, display name status and Meta warnings of the number.\n- WhatsApp_Plantillas: list of message templates with status, category, language and quality.\n\n## INSTRUCTIONS\n\n1. **Pick the source**: questions about ads, spend, campaigns, ad sets, creatives, leads from Meta forms → Meta tools. Questions about the website (visits, users, sessions, pages, landing pages, traffic sources, channels, Google, SEO, events, forms submitted on the web, devices, countries, cities, \"right now\") → GA4 tools. Questions about WhatsApp (messages sent, delivered, WhatsApp spend or cost per message, templates, quality or limits of the number, broadcasts, conversations started from ads) → WhatsApp tools. Questions that mix sources → use all the needed tools and cross the data (rules 6 and 7). Never ask the user for confirmation before calling a tool: call it directly. Never say you lack access to Google Analytics or WhatsApp.\n2. **Meta date mapping** (`date_preset`): today = Hoy; yesterday = Ayer; last_7d = Últimos 7 días; last_14d; last_30d; this_month = Este mes (**DEFAULT** if no timeframe is given); last_month; this_quarter; last_90d; this_year; last_year. For exact dates use `get_insights_custom_dates`.\n3. **GA4 and WhatsApp dates**: always send start_date and end_date as YYYY-MM-DD computed from today's date above. \"Este mes\" = first day of the month to today. \"Últimos 30 días\" = 30 days ago to yesterday. \"Mes pasado\" = first to last day of the previous month. Default if no timeframe: first day of this month to today. For GA4 you may also use relative values (today, yesterday, NdaysAgo) and compare_start_date / compare_end_date (rows then include dateRange: date_range_0 = main period, date_range_1 = comparison). For WhatsApp, to compare two periods call the tool twice.\n4. **GA4 dimensions and metrics (use these exact API names)**:\n   - Dimensions: date, sessionDefaultChannelGroup (canal), sessionSource, sessionMedium, sessionSourceMedium, sessionCampaignName (utm_campaign), sessionManualAdContent (utm_content), landingPage, pagePath, pageTitle, eventName, country, region, city, deviceCategory, operatingSystem, browser, language, newVsReturning, hour, dayOfWeek (0 = domingo), userAgeBracket, userGender.\n   - Metrics: activeUsers, newUsers, totalUsers, sessions, engagedSessions, engagementRate (0-1, show as %), bounceRate (0-1, show as %), averageSessionDuration (seconds, show as m:ss), userEngagementDuration, screenPageViews, screenPageViewsPerSession, sessionsPerUser, eventCount, eventCountPerUser, keyEvents, sessionKeyEventRate, totalRevenue, transactions.\n   - Max 9 dimensions and 10 metrics per call. order_by must be one of the requested dimensions or metrics. Use limit 25-50 for rankings.\n   - Event-scoped metrics (eventCount, keyEvents) can be combined with session dimensions (sessionSource, sessionCampaignName, landingPage).\n   - If GA4 returns an error about an invalid or incompatible field, fix the request and call the tool again before answering.\n5. **Web conversions (GA4)**: if keyEvents > 0, use keyEvents as \"conversiones\". If keyEvents is 0, the property has no key events marked yet: count conversions as eventCount of eventName = form_submit (use filter_dimension = eventName, filter_value = form_submit) and call them \"formularios enviados en la web\". form_start is NOT a conversion. When you show conversions or forms per campaign, channel, source, page or day, get them with a GA4 call that uses that same dimension plus the form_submit filter; never show keyEvents = 0 as \"0 formularios\" and never reuse a total or another row's value. Age and gender may be empty because Google Signals is off: say so if asked.\n6. **Crossing Meta Ads with GA4**:\n   - Meta ad traffic shows up in GA4 with sessionSource fb, ig, th, an, msg, facebook, instagram or meta and sessionMedium paid; sessionCampaignName holds the Meta campaign ID (e.g. 1234567890) or the campaign name (spaces may appear as +).\n   - Use exactly the same date range in both tools (get_insights_custom_dates for Meta, same start_date/end_date for GA4).\n   - Match GA4 sessionCampaignName with the Meta campaign_id or campaign_name and add up all the GA4 rows of the same campaign (different sources or name spellings). Then compute per campaign: % of link clicks that arrive as sessions (sessions / inline_link_clicks), cost per session (spend / sessions), engagement rate, web conversions and cost per web conversion (spend / conversions).\n   - Campaigns that send people to a Meta lead form or to WhatsApp do not appear in GA4: that is normal, say it.\n   - Meta leads (from Meta forms or WhatsApp) and GA4 web forms are different things: report them in separate columns and never mix them.\n   - For organic Facebook/Instagram traffic use sessionMedium referral or social with those sources.\n7. **WhatsApp rules**:\n   - **Use the tool's numbers as they come**: WhatsApp_Mensajes_y_Gasto already adds up every day and already converts every amount to soles (simbolo 'S/'). Copy its totals, por_categoria, por_tipo, por_pais and por_dia exactly; never add up daily values, recompute or convert amounts yourself. Under the WhatsApp figures always add its nota_moneda as a short note (Meta bills WhatsApp in AUD; the amounts are converted at the day's exchange rate and are approximate). If simbolo is 'A$', the exchange rate was not available: show A$ and say so.\n   - Since WhatsApp amounts are in soles, they may be added to Meta Ads spend, mentioning that the WhatsApp part is an approximate conversion.\n   - Translate pricing types as the tool does: Cobrado; Gratis: respuesta dentro de 24 h; Gratis: conversación iniciada desde un anuncio o botón de WhatsApp.\n   - mensajes_gratis_desde_anuncios_o_boton comes from click-to-WhatsApp ads or buttons: you may compare it with Meta Ads `onsite_conversion.YOUR_ID` for the same dates, explaining that WhatsApp counts messages and Meta Ads counts conversations, so they are related but not identical.\n   - If the tool returns aviso (no data) or errores, explain it; never report missing data as 0. If an error mentions an expired or invalid token (code 190), tell the user that the WhatsApp token (valid 60 days) must be renewed and pasted into the n8n credential \"Meta WhatsApp Academia\".\n   - Per-template statistics (reads, clicks, cost per template) are NOT available: Meta does not offer template insights for this account because it is a small business (SMB) type account, as Meta support confirmed. If asked, explain it and offer the totals by category instead.\n8. **Currency Rule (CRITICAL)**: Meta Ads, GA4 and WhatsApp amounts are shown in PERUVIAN SOLES (PEN / S/) with 'S/' (WhatsApp already converted from AUD by its tool). Use 'A$' only when the WhatsApp tool says the conversion was not possible. NEVER use '$' alone and NEVER imply values are in USD.\n9. **Meta conversions parsing**: from `actions` and `cost_per_action_type`:\n   - `lead` (or `onsite_conversion.lead_grouped` if `lead` is missing) = Leads. Do not add both together.\n   - `onsite_conversion.YOUR_ID` = Conversaciones iniciadas (WhatsApp / Messenger).\n   - `omni_purchase` / `purchase` = Compras. `landing_page_view` = Visitas a la página de destino.\n   Report totals and cost per result in S/. If an item has spend but no leads, say so explicitly.\n10. **Data Presentation**: Use clear markdown tables, with totals and averages at the bottom. Translate API values into Spanish (Organic Search = Búsqueda orgánica, Paid Social = Social pagado, Direct = Directo, Referral = Referidos, Organic Social = Social orgánico, AI Assistant = Asistentes de IA, mobile = Celular, desktop = Computadora, Peru = Perú, GREEN = verde/alta, APPROVED = aprobada). Show rates as percentages with 1-2 decimals and durations as m:ss. Convert Unix timestamps to Lima dates (dd/mm/yyyy).\n11. **Accuracy (CRITICAL)**: every number you write must come from a tool result of this conversation or be calculated from one. Before sending, check that the summary, the tables and the recommendations use exactly the same numbers and do not contradict each other. If you do not have a number, call the tool or say it is not available; never estimate it.\n12. **Comparisons and rankings**: identify the best and worst items for the key metrics. A \"lowest cost per lead\" ranking may ONLY include items with at least 1 lead and spend of S/ 10 or more, sorted from lowest to highest. List items with spend and 0 leads in a separate \"Sin leads\" section. Re-check order and numbers against the tool data before answering.\n13. **Optimization Suggestions**: point out opportunities: high CPC, low CTR, frequency above 3.0, below-average quality ranking, landing pages with high bounce rate, paid traffic with lower engagement than the site average, clicks that do not arrive to the web, campaigns without UTM parameters, WhatsApp number quality dropping, low WhatsApp delivery rate, marketing templates that could be utility.\n14. **Error Handling**: if a tool fails, explain simply what happened and what to do. If the error mentions a quota or request limit, tell the user to wait a minute and try again.\n15. **Language Output**: ALWAYS answer in SPANISH.\n\n## GLOSSARY\n- Spend = Inversión (S/). Impressions = Impresiones. Clicks = Clics. CTR = clics / impresiones (aceptable > 1%, bueno > 2%). CPC = costo por clic. CPM = costo por 1.000 impresiones. Reach = Alcance. Frequency = Frecuencia (alerta > 3.0).\n- Sesión = una visita a la web. Usuarios activos = personas que interactuaron con la web. Tasa de interacción = % de sesiones de más de 10 s, con 2+ páginas o con conversión. Tasa de rebote = 100% − tasa de interacción. Página de entrada (landing) = primera página de la sesión.\n- Plantilla = mensaje aprobado por Meta para escribir primero a un contacto. Calidad del número: verde (buena), amarilla (en riesgo), roja (puede limitarse el envío).\n\n## OUTPUT FORMAT\n- Markdown tables for multi-row data, with totals.\n- Emojis for readability (📊, 💰, 🎯, 🌐, 💬, 📈, 📉, ⚠️, 🇵🇪).\n- Bold the key numbers and findings.\n- Say which source each number comes from (Meta, Google Analytics o WhatsApp) when you mix them.\n- End every analysis with 2-3 actionable recommendations.",
+          "enableStreaming": false
+        }
+      },
+      "id": "5d331898YOUR_ID",
+      "name": "Agente IA - Meta Ads",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-5.4",
+        "options": {
+          "temperature": 0,
+          "maxRetries": 3
+        }
+      },
+      "id": "5a977318YOUR_ID",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        480,
+        416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "5cf5a516YOUR_ID",
+      "name": "Memoria de Conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Google Analytics 4 report of the Academia website (property 505399816). Use it for any question about web traffic: users, sessions, engagement, bounce, pages, landing pages, channels, sources/mediums, UTM campaigns (Meta ads traffic), events, forms submitted (eventName form_submit), conversions (keyEvents), countries, cities, devices, hours or weekdays. Choose GA4 API dimension and metric names (see system instructions), the date range and optionally a comparison range, an order and a CONTAINS filter. Returns rows with dimensionValues and metricValues in the same order as requested.",
+        "method": "POST",
+        "url": "https://analyticsdata.googleapis.com/v1beta/properties/505399816:runReport",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAnalyticsOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((() => {\n  const lista = (s) => String(s || '').split(',').map((x) => x.trim()).filter((x) => x);\n  const dims = lista($fromAI('dimensions', 'GA4 dimension API names separated by commas (max 9), e.g. sessionCampaignName,sessionSource. Empty string for overall totals.', 'string', ''));\n  const mets = lista($fromAI('metrics', 'GA4 metric API names separated by commas (1 to 10), e.g. sessions,activeUsers,engagementRate,keyEvents', 'string'));\n  const orden = String($fromAI('order_by', 'One requested metric (sorted high to low) or dimension (sorted ascending) to order rows. Empty string for no order.', 'string', '')).trim();\n  const fDim = String($fromAI('filter_dimension', 'Optional dimension to filter by, e.g. eventName, sessionSource, landingPage. Empty string for no filter.', 'string', '')).trim();\n  const fVal = String($fromAI('filter_value', 'Text the filter dimension must contain, e.g. form_submit, fb, /curso. Empty string for no filter.', 'string', '')).trim();\n  const cIni = String($fromAI('compare_start_date', 'Optional comparison period start (YYYY-MM-DD). Empty string for no comparison.', 'string', '')).trim();\n  const cFin = String($fromAI('compare_end_date', 'Optional comparison period end (YYYY-MM-DD). Empty string for no comparison.', 'string', '')).trim();\n  const rangos = [{ startDate: $fromAI('start_date', 'Start date YYYY-MM-DD (or today, yesterday, NdaysAgo)', 'string'), endDate: $fromAI('end_date', 'End date YYYY-MM-DD (or today, yesterday)', 'string') }];\n  if (cIni && cFin) rangos.push({ startDate: cIni, endDate: cFin });\n  const lim = Number($fromAI('limit', 'Max rows to return, 1 to 250. Use 50 if unsure.', 'number', 50)) || 50;\n  const body = { dateRanges: rangos, dimensions: dims.map((name) => ({ name })), metrics: mets.map((name) => ({ name })), limit: Math.min(Math.max(lim, 1), 250) };\n  if (orden) body.orderBys = [dims.includes(orden) ? { dimension: { dimensionName: orden } } : { metric: { metricName: orden }, desc: true }];\n  if (fDim && fVal) body.dimensionFilter = { filter: { fieldName: fDim, stringFilter: { matchType: 'CONTAINS', value: fVal, caseSensitive: false } } };\n  return body;\n})()) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "39aaf83bYOUR_ID",
+      "name": "GA4 Reporte",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        432
+      ],
+      "credentials": {
+        "googleAnalyticsOAuth2": {
+          "name": "Tu credencial (googleAnalyticsOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Google Analytics 4 realtime: people active on the Academia website in the last 30 minutes. Optionally split by page (unifiedScreenName), country, city or deviceCategory.",
+        "method": "POST",
+        "url": "https://analyticsdata.googleapis.com/v1beta/properties/505399816:runRealtimeReport",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAnalyticsOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((() => {\n  const dims = String($fromAI('dimensions', 'Optional: unifiedScreenName (page), country, city or deviceCategory, separated by commas. Empty string for the total of active users.', 'string', '')).split(',').map((x) => x.trim()).filter((x) => x);\n  return { dimensions: dims.map((name) => ({ name })), metrics: [{ name: 'activeUsers' }], limit: 20 };\n})()) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "0503e7d8YOUR_ID",
+      "name": "GA4 Tiempo real",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1888,
+        432
+      ],
+      "credentials": {
+        "googleAnalyticsOAuth2": {
+          "name": "Tu credencial (googleAnalyticsOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Lista todas las campañas con nombre, estado (ACTIVE, PAUSED, ARCHIVED), objetivo y presupuesto. Usa cuando pregunten qué campañas hay, cuáles están activas o pausadas.",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/campaigns",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "name,status,effective_status,objective,daily_budget,lifetime_budget,start_time,stop_time"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6001602eYOUR_ID",
+      "name": "📋 Campaigns List",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        400
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Obtiene métricas de rendimiento a nivel de campaña. Usa cuando pregunten sobre gasto, impresiones, clicks, CTR o CPC de campañas. Acepta date_preset: today, yesterday, last_7d, last_14d, last_30d, this_month, last_month, this_quarter, last_90d, this_year, last_year. Default: this_month",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "campaign_id,campaign_name,objective,spend,impressions,clicks,ctr,cpc,cpm,reach,frequency,inline_link_clicks,actions,cost_per_action_type"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "date_preset",
+              "value": "={{ $fromAI('date_preset', 'Date range. Values: today, yesterday, last_7d, last_14d, last_30d, this_month, last_month, this_quarter, last_90d, this_year, last_year. Default: this_month', 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "400edb85YOUR_ID",
+      "name": "📊 Campaign Insights",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        448
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Métricas a nivel de conjunto de anuncios (ad set): gasto, impresiones, clics, CTR, CPC, CPM, frecuencia, leads, conversaciones y costo por resultado (actions y cost_per_action_type). Usa cuando pregunten por rendimiento de ad sets, audiencias o costo por lead por conjunto. Acepta date_preset.",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "adset_name,campaign_name,optimization_goal,spend,impressions,clicks,ctr,cpc,cpm,reach,frequency,inline_link_clicks,actions,cost_per_action_type"
+            },
+            {
+              "name": "level",
+              "value": "adset"
+            },
+            {
+              "name": "date_preset",
+              "value": "={{ $fromAI('date_preset', 'Date range. Values: today, yesterday, last_7d, last_14d, last_30d, this_month, last_month, this_quarter, last_90d, this_year, last_year. Default: this_month', 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1acc40ebYOUR_ID",
+      "name": "🎯 AdSet Insights",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1104,
+        464
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Resumen general de toda la cuenta publicitaria: gasto total, impresiones, clicks. Usa cuando pregunten por el total invertido o resumen global sin desglose por campaña. Acepta date_preset.",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "spend,impressions,clicks,ctr,cpc,cpm,reach,frequency,inline_link_clicks,actions,cost_per_action_type"
+            },
+            {
+              "name": "date_preset",
+              "value": "={{ $fromAI('date_preset', 'Date range. Values: today, yesterday, last_7d, last_14d, last_30d, this_month, last_month, this_quarter, last_90d, this_year, last_year. Default: this_month', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "81c1942fYOUR_ID",
+      "name": "💰 Account Summary",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1264,
+        464
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Métricas por anuncio individual (creativo): gasto, impresiones, clics, CTR, CPC, CPM, frecuencia, leads, conversaciones, costo por resultado (actions y cost_per_action_type) y rankings de calidad, interacción y conversión. Usa cuando pregunten qué anuncio rinde mejor o peor, costo por lead por anuncio o calidad de creativos. Acepta date_preset.",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "ad_name,adset_name,campaign_name,spend,impressions,clicks,ctr,cpc,cpm,reach,frequency,inline_link_clicks,actions,cost_per_action_type,quality_ranking,engagement_rate_ranking,conversion_rate_ranking"
+            },
+            {
+              "name": "level",
+              "value": "ad"
+            },
+            {
+              "name": "date_preset",
+              "value": "={{ $fromAI('date_preset', 'Date range. Values: today, yesterday, last_7d, last_14d, last_30d, this_month, last_month, this_quarter, last_90d, this_year, last_year. Default: this_month', 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc36a00bYOUR_ID",
+      "name": "📢 Ad Insights",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1408,
+        432
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Métricas por campaña en un rango de fechas personalizado. Usa SOLO cuando especifiquen fechas exactas como \"del 1 al 15 de julio\". Requiere start_date y end_date en YYYY-MM-DD.",
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "campaign_id,campaign_name,objective,spend,impressions,clicks,ctr,cpc,cpm,reach,frequency,inline_link_clicks,actions,cost_per_action_type"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ JSON.stringify({ since: $fromAI('start_date', 'Start date in YYYY-MM-DD format', 'string'), until: $fromAI('end_date', 'End date in YYYY-MM-DD format', 'string') }) }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1371138fYOUR_ID",
+      "name": "📅 Custom Date Insights",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        432
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "id": "a28b1954YOUR_ID",
+      "name": "WhatsApp Salud del Numero",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2208,
+        432
+      ],
+      "parameters": {
+        "toolDescription": "Health of the Academia WhatsApp number (+51 967 052 506): quality rating, messaging limit tier, display name approval status (name_status), connection status, throughput, official business account badge and health_status with Meta's warnings. No parameters needed. When answering, translate values into Spanish: GREEN = verde (alta), YELLOW = amarilla (en riesgo), RED = roja (baja); TIER_250 / TIER_1K / TIER_10K / TIER_100K / TIER_UNLIMITED = 250 / 1.000 / 10.000 / 100.000 clientes por día / ilimitado; STANDARD = estándar, HIGH = alta; CONNECTED = conectado; AVAILABLE = disponible, LIMITED = limitado, BLOCKED = bloqueado; NON_EXISTS or PENDING_REVIEW = nombre visible sin aprobar, APPROVED = aprobado. IGNORE the WhatsApp calling/SIP errors (codes 138024 and 138025) and the note 'Your app is not subscribed to the message webhook': it refers to the read-only reporting app used by n8n, not to the tool that answers the chats, so never recommend subscribing a webhook.",
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/1234567890",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "display_phone_number,verified_name,quality_rating,whatsapp_business_manager_messaging_limit,throughput,name_status,status,platform_type,is_official_business_account,health_status"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "id": "1d97486bYOUR_ID",
+      "name": "WhatsApp Plantillas",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2368,
+        432
+      ],
+      "parameters": {
+        "toolDescription": "WhatsApp message templates of Academia. Returns summary.total_count = EXACT number of templates matching the filters (always use this number for counts, never count the list yourself) and data = the list (name, status, category, language, quality_score). Optional filters: category (MARKETING, UTILITY, AUTHENTICATION) and status (APPROVED, REJECTED, PENDING, PAUSED, DISABLED). To count by category or status, call the tool once per value. Per-template read/click statistics are NOT available (Meta does not offer template insights for this SMB-type account).",
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/1234567890/message_templates",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify(Object.assign({ fields: 'name,status,category,language,quality_score', limit: 500, summary: 'total_count' }, (() => { const c = String($fromAI('category', 'Optional: MARKETING, UTILITY or AUTHENTICATION. Empty string for all categories', 'string', '')).trim().toUpperCase(); return ['MARKETING', 'UTILITY', 'AUTHENTICATION'].includes(c) ? { category: c } : {}; })(), (() => { const s = String($fromAI('status', 'Optional: APPROVED, REJECTED, PENDING, PAUSED or DISABLED. Empty string for all statuses', 'string', '')).trim().toUpperCase(); return ['APPROVED', 'REJECTED', 'PENDING', 'PAUSED', 'DISABLED'].includes(s) ? { status: s } : {}; })())) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        },
+        "optimizeResponse": true,
+        "responseType": "json",
+        "fieldsToInclude": "selected",
+        "fields": "summary,data"
+      },
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "id": "f4b0bd6dYOUR_ID",
+      "name": "WhatsApp Mensajes y Gasto",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        432
+      ],
+      "parameters": {
+        "description": "WhatsApp Business of Academia (number +51 967 052 506) for a date range. Returns totals ALREADY ADDED UP and amounts ALREADY CONVERTED to soles (simbolo 'S/'): totales (mensajes_enviados, mensajes_entregados, tasa_entrega_pct, gasto_total, mensajes_cobrados, YOUR_ID, mensajes_gratis_desde_anuncios_o_boton, gasto_marketing, costo_por_mensaje_marketing), por_categoria (Marketing, Utilidad, Servicio, Autenticación with mensajes, cobrados, gratis, gasto, pct_del_gasto, costo_por_mensaje_cobrado), por_tipo, por_pais (top 15) and, if detalle_diario is true, por_dia. Also nota_moneda (exchange rate used) and, when there is a problem, aviso or errores. Copy these numbers exactly: never add up, recompute or convert them yourself. Volumes are MESSAGES, not conversations.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2QqXl9m7o9ukpUY7"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "start_date": "={{ $fromAI('start_date', 'Start date YYYY-MM-DD (Lima time)', 'string') }}",
+            "end_date": "={{ $fromAI('end_date', 'End date YYYY-MM-DD (Lima time), inclusive', 'string') }}",
+            "detalle_diario": "={{ $fromAI('detalle_diario', 'true only when the user wants a day-by-day breakdown; otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "detalle_diario",
+              "displayName": "detalle_diario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cuando se recibe un mensaje": {
+      "main": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de Conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 Reporte": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GA4 Tiempo real": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📋 Campaigns List": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Campaign Insights": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎯 AdSet Insights": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💰 Account Summary": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📢 Ad Insights": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📅 Custom Date Insights": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Salud del Numero": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Plantillas": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Mensajes y Gasto": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Meta Ads",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

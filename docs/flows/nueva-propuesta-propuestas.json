@@ -1,0 +1,564 @@
+{
+  "name": "📝 Nueva propuesta - Propuestas",
+  "nodes": [
+    {
+      "id": "fefc8ff2YOUR_ID",
+      "name": "Formulario nueva propuesta",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "formTitle": "Nueva propuesta",
+        "formDescription": "Registra una propuesta en la hoja «Propuestas». El número de propuesta (HIST-######) se asigna automáticamente, siguiendo la numeración de la hoja, y el honorario se calcula con las tarifas vigentes. ¿El cliente no existe todavía? Primero dalo de alta en el <a href=\"https://your-instance.app.n8n.cloud/form/alta-clientes-firma\" target=\"_blank\">formulario de alta de clientes</a>.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Fecha de la propuesta",
+              "fieldName": "fecha",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Estado inicial",
+              "fieldName": "estado",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "defaultValue": "Borrador",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Borrador"
+                  },
+                  {
+                    "option": "Por revisar"
+                  },
+                  {
+                    "option": "Enviada"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "path": "your-webhook-path",
+          "buttonLabel": "Continuar",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "26810d5eYOUR_ID",
+      "name": "Leer listas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=%27Clientes%20maestro%27!A2%3AB&ranges=Listas!B2%3AC&ranges=Tarifas!A2%3AA9",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "ee42c119YOUR_ID",
+      "name": "Armar página 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Arma la segunda página del formulario con listas vivas de la hoja\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst limpio = (v) => String(v ?? '').trim();\nconst clientes = filas(0).filter((x) => /^CLI\\d+$/i.test(limpio(x[0])))\n  .map((x) => limpio(x[0]) + ' · ' + (limpio(x[1]) || '(sin nombre)'));\nconst tipos = [...new Set(filas(1).map((x) => limpio(x[0])).filter(Boolean))];\nconst socios = [...new Set(filas(1).map((x) => limpio(x[1])).filter(Boolean))];\nconst cats = filas(2).map((x) => limpio(x[0]));           // Tarifas!A2:A9\nconst opciones = (lista) => ({ values: lista.map((o) => ({ option: o })) });\n\n// Columnas de horas y costos (M–W) con sus etiquetas tomadas de Tarifas\nconst mapa = [];\nconst horas = [], costos = [];\ncats.slice(0, 5).forEach((c, i) => { const l = (c || 'Categoría ' + (i + 1)) + ' (h)'; horas.push(l); mapa.push({ label: l, col: 12 + i }); });\ncats.slice(5, 8).forEach((c, i) => { const l = (c || 'Especialista ' + (i + 1)) + ' (h)'; horas.push(l); mapa.push({ label: l, col: 17 + i }); });\ncats.slice(5, 8).forEach((c, i) => { const l = (c || 'Especialista ' + (i + 1)) + ' — costo (S/)'; costos.push(l); mapa.push({ label: l, col: 20 + i }); });\n\nconst campos = [\n  { fieldLabel: 'Cliente', fieldType: 'dropdown', fieldOptions: opciones(clientes), requiredField: true },\n  { fieldLabel: 'Tipo de servicio', fieldType: 'dropdown', fieldOptions: opciones(tipos), requiredField: true },\n  { fieldLabel: 'Alcance / descripción', fieldType: 'textarea', placeholder: 'Ej.: Sostenimiento NIIF y elaboración de EEFF 2026', requiredField: true },\n  { fieldLabel: 'Socio responsable', fieldType: 'dropdown', fieldOptions: opciones(socios), requiredField: true },\n  { fieldLabel: 'Link de la propuesta', fieldType: 'text', placeholder: 'https://… (opcional)' },\n  { fieldType: 'html', html: '<h3>Horas presupuestadas</h3><p>Deja vacío lo que no aplique. Se aceptan decimales (ej.: 2.5).</p>' },\n  ...horas.map((l) => ({ fieldLabel: l, fieldType: 'text', placeholder: '0' })),\n  { fieldType: 'html', html: '<h3>Costo de especialistas</h3><p>Solo si el engagement incluye especialistas (en soles, sin IGV).</p>' },\n  ...costos.map((l) => ({ fieldLabel: l, fieldType: 'text', placeholder: '0.00' })),\n  { fieldType: 'html', html: '<h3>Honorario</h3>' },\n  { fieldLabel: 'Descuento (%)', fieldType: 'text', placeholder: 'Ej.: 10 (deja vacío si no hay)' },\n  { fieldLabel: 'Honorario pactado con cliente (S/)', fieldType: 'text', placeholder: 'Opcional' },\n];\nreturn [{ json: { campos, mapa, totalClientes: clientes.length } }];\n"
+      }
+    },
+    {
+      "id": "407324f6YOUR_ID",
+      "name": "Detalle de la propuesta",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Detalle de la propuesta",
+          "formDescription": "Los campos con * son obligatorios.",
+          "buttonLabel": "Registrar propuesta",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "48f68b52YOUR_ID",
+      "name": "Validar propuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Junta las dos páginas, limpia y valida\nconst p1 = $('Formulario nueva propuesta').first().json;\nconst p2 = $input.first().json;\nconst mapa = $('Armar página 2').first().json.mapa;\nconst limpio = (v) => String(v ?? '').replace(/\\s+/g, ' ').trim();\nconst texto = (v) => String(v ?? '').trim();\nconst errores = [];\nconst num = (v, etiqueta) => {\n  const s = limpio(v).replace(/^S\\/\\s*/i, '').replace(/,/g, '');\n  if (s === '') return null;\n  const n = Number(s);\n  if (!isFinite(n) || n < 0) { errores.push('«' + etiqueta + '» debe ser un número mayor o igual a 0.'); return null; }\n  return n;\n};\nconst cliente = limpio(p2['Cliente']);\nconst codigoCliente = (cliente.match(/^(CLI\\d+)/i) || [])[1] || '';\nif (!codigoCliente) errores.push('Elige un cliente de la lista.');\nconst d = {\n  codigoCliente: codigoCliente.toUpperCase(),\n  nombreCliente: cliente.replace(/^CLI\\d+\\s*·\\s*/i, ''),\n  tipo: limpio(p2['Tipo de servicio']),\n  alcance: texto(p2['Alcance / descripción']),\n  socio: limpio(p2['Socio responsable']),\n  link: limpio(p2['Link de la propuesta']),\n  fecha: limpio(p1.fecha ?? p1['Fecha de la propuesta']),\n  estado: limpio(p1.estado ?? p1['Estado inicial']),\n};\nif (!d.tipo) errores.push('Elige el tipo de servicio.');\nif (!d.alcance) errores.push('Describe el alcance.');\nif (!d.socio) errores.push('Elige el socio responsable.');\nif (!/^\\d{4}-\\d{2}-\\d{2}/.test(d.fecha)) errores.push('La fecha de la propuesta no es válida.');\nif (!['Borrador', 'Por revisar', 'Enviada'].includes(d.estado)) errores.push('Elige el estado inicial.');\nif (d.link && !/^https?:\\/\\//i.test(d.link)) errores.push('El link debe empezar con http:// o https://');\nconst montos = mapa.map((m) => ({ col: m.col, valor: num(p2[m.label], m.label) }));\nlet descuento = num(p2['Descuento (%)'], 'Descuento (%)');\nif (descuento !== null && descuento > 100) errores.push('El descuento debe estar entre 0 y 100 %.');\nif (descuento !== null) descuento = descuento / 100;\nconst pactado = num(p2['Honorario pactado con cliente (S/)'], 'Honorario pactado con cliente (S/)');\n// Fecha → número de serie de Sheets\nconst [y, mo, da] = d.fecha.slice(0, 10).split('-').map(Number);\nconst serial = (Date.UTC(y, mo - 1, da) - Date.UTC(1899, 11, 30)) / 86400000;\nreturn [{ json: { ok: errores.length === 0, errores: errores.join(' '), datos: d, montos, descuento, pactado, serial } }];\n"
+      }
+    },
+    {
+      "id": "ee2892d3YOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c21c732fYOUR_ID",
+      "name": "Leer propuestas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/Propuestas!A1%3AA",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "29299b16YOUR_ID",
+      "name": "Preparar fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        32
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Código de propuesta (HIST-000053…), fila libre y escritura solo en columnas de ingreso\n// El código sigue la numeración de la hoja: toma el mayor número existente (HIST-… o PROP-…) y suma 1.\nconst PREFIJO = 'HIST';\nconst v = $('Validar propuesta').first().json;\nconst d = v.datos;\nconst lectura = $input.first().json;\nconst filas = lectura.values || [];\nconst intento = $runIndex + 1;\nlet filaPropia = null;\ntry { if ($('Verificar propuesta').isExecuted) filaPropia = $('Verificar propuesta').last().json.filaPropia || null; } catch (e) {}\n\nlet maximo = 0;\nfilas.forEach((r) => { const m = /^(?:HIST|PROP)-(\\d+)$/i.exec(String(r[0] ?? '').trim()); if (m) maximo = Math.max(maximo, Number(m[1])); });\nconst codigo = PREFIJO + '-' + String(maximo + 1).padStart(6, '0');\nconst fila = filaPropia || filas.length + 1;\nconst filasHoja = Number((/:[A-Z]+(\\d+)$/.exec(String(lectura.range ?? '')) || [])[1]) || 0;\n\nconst SHEET_ID = 1234567890; // pestaña \"Propuestas\"\nconst t = (s) => (s === '' || s === null || s === undefined ? {} : { userEnteredValue: { stringValue: String(s) } });\nconst n = (x) => (x === null || x === undefined ? {} : { userEnteredValue: { numberValue: x } });\nconst celdas = (fila0, colIni, valores) => ({ updateCells: { range: { sheetId: SHEET_ID, startRowIndex: fila0, endRowIndex: fila0 + 1, startColumnIndex: colIni, endColumnIndex: colIni + valores.length }, rows: [{ values: valores }], fields: 'userEnteredValue' } });\nconst requests = [];\n// Si ya no quedan filas libres, se insertan 20 antes de la última (heredan formato)\nif (filasHoja && fila >= filasHoja) requests.push({ insertDimension: { range: { sheetId: SHEET_ID, dimension: 'ROWS', startIndex: filasHoja - 1, endIndex: filasHoja + 19 }, inheritFromBefore: true } });\n// Copia formato y listas desplegables de la fila de arriba (fechas, S/, %)\nif (fila > 2) {\n  const src = { sheetId: SHEET_ID, startRowIndex: fila - 2, endRowIndex: fila - 1, startColumnIndex: 0, endColumnIndex: 42 };\n  const dst = { sheetId: SHEET_ID, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: 0, endColumnIndex: 42 };\n  requests.push({ copyPaste: { source: src, destination: dst, pasteType: 'PASTE_FORMAT' } });\n  requests.push({ copyPaste: { source: src, destination: dst, pasteType: 'PASTE_DATA_VALIDATION' } });\n}\nconst f0 = fila - 1;\nrequests.push(celdas(f0, 0, [t(codigo), t(d.codigoCliente)]));                                            // A–B\nrequests.push(celdas(f0, 3, [t(d.tipo), t(d.alcance), t(d.socio), n(v.serial), t(d.estado), t(d.link)])); // D–I\nconst mw = Array.from({ length: 11 }, (_, i) => { const m = v.montos.find((x) => x.col === 12 + i); return n(m ? m.valor : null); });\nrequests.push(celdas(f0, 12, mw));                                                                        // M–W\nrequests.push(celdas(f0, 27, [n(v.descuento)]));                                                          // AB\nrequests.push(celdas(f0, 32, [n(v.pactado)]));                                                           // AG (último campo del formulario)\nreturn [{ json: { codigo, fila, filasHoja, intento, datos: d, cuerpo: { requests } } }];\n"
+      }
+    },
+    {
+      "id": "8b158ba5YOUR_ID",
+      "name": "Guardar propuesta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        32
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "244b1734YOUR_ID",
+      "name": "Esperar cálculo",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        32
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Math.round((2 + Math.random() * 2) * 10) / 10 }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "c9cd049bYOUR_ID",
+      "name": "Releer propuestas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        32
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/Propuestas!A1%3AAE",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "9669c33cYOUR_ID",
+      "name": "Verificar propuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        32
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Relee la fila: confirma que es nuestra, que el código no se repite y trae el honorario calculado\nconst p = $('Preparar fila').last().json;\nconst filas = $input.first().json.values || [];\nconst limpio = (v) => String(v ?? '').replace(/\\s+/g, ' ').trim();\nconst r = filas[p.fila - 1] || [];\nconst esNuestra = limpio(r[0]) === p.codigo && limpio(r[1]) === p.datos.codigoCliente && limpio(r[4]) === limpio(p.datos.alcance);\nconst veces = filas.filter((x) => limpio(x[0]).toUpperCase() === p.codigo).length;\nlet estado = 'ok', filaPropia = null;\nif (!esNuestra) estado = 'reintentar';\nelse if (veces > 1) { estado = 'reintentar'; filaPropia = p.fila; }\nif (estado === 'reintentar' && p.intento >= 4) estado = 'fallo';\nconst val = (i, def) => limpio(r[i]) || def;\nreturn [{ json: { estado, filaPropia, codigo: p.codigo, fila: p.fila, intento: p.intento,\n  cliente: val(2, p.datos.nombreCliente), estadoPropuesta: p.datos.estado,\n  horas: val(23, '0'), neto: val(28, 'S/ 0.00'), total: val(30, 'S/ 0.00') } }];\n"
+      }
+    },
+    {
+      "id": "2138f1d7YOUR_ID",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2688,
+        80
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Registrada",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ok"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Reintentar",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reintentar"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Fallo",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "fallo"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "94790b57YOUR_ID",
+      "name": "Propuesta registrada",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2912,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "✅ Propuesta registrada",
+        "completionMessage": "=Se registró la propuesta {{ $json.codigo }} para {{ $json.cliente }} (estado: {{ $json.estadoPropuesta }}). Total horas: {{ $json.horas }} · Honorario neto: {{ $json.neto }} · Total con IGV: {{ $json.total }}. Quedó en la fila {{ $json.fila }} de la hoja Propuestas."
+      }
+    },
+    {
+      "id": "74d5c863YOUR_ID",
+      "name": "No se pudo registrar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2912,
+        192
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No se pudo registrar",
+        "completionMessage": "La hoja estaba recibiendo otros registros al mismo tiempo. Espera unos segundos y vuelve a enviar el formulario."
+      }
+    },
+    {
+      "id": "19208bc4YOUR_ID",
+      "name": "Datos por corregir",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        288
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Revisa los datos",
+        "completionMessage": "={{ $json.errores }} Vuelve a abrir el formulario y envíalo de nuevo."
+      }
+    }
+  ],
+  "connections": {
+    "Formulario nueva propuesta": {
+      "main": [
+        [
+          {
+            "node": "Leer listas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer listas": {
+      "main": [
+        [
+          {
+            "node": "Armar página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar página 2": {
+      "main": [
+        [
+          {
+            "node": "Detalle de la propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detalle de la propuesta": {
+      "main": [
+        [
+          {
+            "node": "Validar propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar propuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Leer propuestas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datos por corregir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer propuestas": {
+      "main": [
+        [
+          {
+            "node": "Preparar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar fila": {
+      "main": [
+        [
+          {
+            "node": "Guardar propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar propuesta": {
+      "main": [
+        [
+          {
+            "node": "Esperar cálculo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar cálculo": {
+      "main": [
+        [
+          {
+            "node": "Releer propuestas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer propuestas": {
+      "main": [
+        [
+          {
+            "node": "Verificar propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar propuesta": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Propuesta registrada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer propuestas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo registrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

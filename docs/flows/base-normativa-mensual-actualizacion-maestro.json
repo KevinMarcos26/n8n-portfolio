@@ -1,0 +1,887 @@
+{
+  "name": "Base Normativa · Mensual · Actualización (maestro)",
+  "nodes": [
+    {
+      "id": "9545fea2YOUR_ID",
+      "name": "Cada mes: día 2, 2 a. m.",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 2,
+              "triggerAtHour": 2,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2a248137YOUR_ID",
+      "name": "Parámetros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Datos de la corrida: si es prueba (solo revisar, no guarda nada), fecha de inicio y título del informe.\nconst e = $input.first().json || {};\nconst prueba = e.prueba === true;\nconst iso = new Date(Date.now() - 5 * 3600 * 1000).toISOString();\nconst mes = iso.slice(0, 7);\nconst inicio = iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) + ' ' + iso.slice(11, 16);\nconst titulo = 'Informe mensual Base Normativa ' + mes + (prueba ? ' (PRUEBA ' + iso.slice(8, 10) + '-' + iso.slice(5, 7) + ' ' + iso.slice(11, 16).replace(':', '.') + ')' : '');\nreturn [{ json: { prueba, inicio, mes, titulo } }];\n"
+      }
+    },
+    {
+      "id": "9a5bf54fYOUR_ID",
+      "name": "Buscar carpeta de informes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "name = 'Base Normativa - Actualizaciones mensuales' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id, name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "40f34cbaYOUR_ID",
+      "name": "¿Ya existe la carpeta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.files || []).length > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "5b43fa5cYOUR_ID",
+      "name": "Carpeta de informes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Carpeta \"Base Normativa - Actualizaciones mensuales\" (fuera de la base, para que los agentes no lean los informes).\nlet id = '';\ntry { id = $('Crear carpeta de informes').first().json.id || ''; } catch (e) { /* ya existía */ }\nif (!id) id = (($('Buscar carpeta de informes').first().json.files || [])[0] || {}).id || '';\nreturn [{ json: Object.assign({}, $('Parámetros').first().json, { carpeta_informes: id }) }];\n"
+      }
+    },
+    {
+      "id": "70b0ca35YOUR_ID",
+      "name": "Paso 1 · Normas El Peruano",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "7iPiuzbD8FmxvDtM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "prueba": "={{ $('Carpeta de informes').first().json.prueba }}",
+            "listar": "={{ false }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "listar",
+              "displayName": "listar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "398c47d9YOUR_ID",
+      "name": "Pausa de 2 min (1)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 120,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "c1f176dcYOUR_ID",
+      "name": "Paso 2 · SUNAT",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Lvd4lNWgjUxt7WaS"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "prueba": "={{ $('Carpeta de informes').first().json.prueba }}",
+            "listar": "={{ false }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "listar",
+              "displayName": "listar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4e4d616aYOUR_ID",
+      "name": "Pausa de 2 min (2)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        96
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 120,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "9275b302YOUR_ID",
+      "name": "Paso 3 · RTF",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "3LYEm9WPgZ7GGQDx"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "prueba": "={{ $('Carpeta de informes').first().json.prueba }}",
+            "listar": "={{ false }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "listar",
+              "displayName": "listar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3c73f6e8YOUR_ID",
+      "name": "Pausa de 2 min (3)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2688,
+        96
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 120,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "e8cbcf75YOUR_ID",
+      "name": "¿Corrida normal (no prueba)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2912,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Carpeta de informes').first().json.prueba !== true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b7672339YOUR_ID",
+      "name": "Paso 4 · Registro y Por tema",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3136,
+        32
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "01SDJVWczqNFqxAD"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "origen": "={{ 'actualización mensual' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ad558885YOUR_ID",
+      "name": "Escribir informe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Informe mensual: junta lo que devolvió cada paso en un texto para un Google Doc.\nconst P = $('Parámetros').first().json;\nconst leer = n => { try { const x = $(n).first(); return x ? x.json : null; } catch (e) { return null; } };\nconst plano = v => Array.isArray(v) ? (v.length ? v.join('; ') : 'ninguno') : (v && typeof v === 'object') ? (Object.entries(v).map(([k, x]) => k + ': ' + plano(x)).join(', ') || 'ninguno') : String(v);\nconst fin = new Date(Date.now() - 5 * 3600 * 1000).toISOString();\nconst L = [];\nlet totalGuardados = 0, totalErrores = 0;\nconst cuenta = {};\nconst seccion = (titulo, clave, r) => {\n  L.push('', titulo);\n  if (!r) { L.push('  No se ejecutó.'); return; }\n  if (!Object.keys(r).length) { L.push('  El paso no devolvió resultado (revisar su ejecución en n8n).'); totalErrores++; return; }\n  if (r.error && !r.paso) { L.push('  ERROR: el paso falló: ' + String(r.error.message || r.error).slice(0, 400)); totalErrores++; return; }\n  const d = r.deteccion || {};\n  for (const [k, v] of Object.entries(d)) L.push('  ' + k.replace(/_/g, ' ') + ': ' + plano(v));\n  if (r.solo_listar) {\n    const s = r.se_cargarian || [];\n    L.push('  Se cargarían (' + s.length + '):');\n    for (const x of s) L.push('    - ' + x);\n  }\n  const g = r.guardados || [];\n  if (!r.solo_listar) {\n    L.push('  Guardados (' + g.length + '):');\n    for (const x of g) L.push('    - ' + x.nombre + (x.aviso ? ' (aviso: ' + x.aviso + ')' : '') + (x.id ? ' → https://drive.google.com/file/d/' + x.id : ''));\n    if ((r.se_guardarian || []).length) { L.push('  Se guardarían (' + r.se_guardarian.length + '):'); for (const x of r.se_guardarian) L.push('    - ' + x); }\n  }\n  totalGuardados += g.length; cuenta[clave] = g.length;\n  const errs = r.errores || [];\n  if (errs.length) { L.push('  Errores (' + errs.length + '):'); for (const x of errs) L.push('    - ' + (x.nombre || '') + ': ' + (x.motivo || plano(x))); }\n  totalErrores += errs.length;\n  for (const a of (r.avisos || [])) L.push('  Aviso: ' + a);\n  if (r.por_estado && Object.keys(r.por_estado).length) L.push('  Por estado: ' + plano(r.por_estado));\n};\nseccion('1. NORMAS DE EL PERUANO (Tributario, Laboral y Contable)', 'Normas', leer('Paso 1 · Normas El Peruano'));\nseccion('2. SUNAT (resoluciones de superintendencia con anexos, informes tributarios y aduaneros)', 'SUNAT', leer('Paso 2 · SUNAT'));\nseccion('3. RTF DEL TRIBUNAL FISCAL (citadas en los boletines)', 'RTF', leer('Paso 3 · RTF'));\nL.push('', '4. REGISTRO DE DOCUMENTOS Y CARPETA \"BASE Academia - POR TEMA\"');\nconst reg = leer('Paso 4 · Registro y Por tema');\nif (P.prueba) L.push('  No se actualizó: en la corrida de prueba no se escribe nada.');\nelse if (!reg) L.push('  No se ejecutó.');\nelse if (reg.error && !reg.paso) { L.push('  ERROR: ' + String(reg.error.message || reg.error).slice(0, 400)); totalErrores++; }\nelse {\n  const a = reg.accesos_por_tema || {};\n  L.push('  Documentos clasificados: ' + (reg.documentos_clasificados || 0) + ' (' + plano(reg.por_carpeta || {}) + ')');\n  L.push('  Filas escritas en la pestaña Registro: ' + (reg.filas_escritas_en_registro || 0));\n  L.push('  Accesos por tema: esperados ' + (a.esperados || 0) + ', ya existían ' + (a.ya_existian || 0) + ', creados ' + (a.creados || 0) + ', quitados ' + (a.quitados || 0) + ', errores ' + ((a.errores || []).length));\n  if ((a.temas_sin_carpeta || []).length) L.push('  Temas sin carpeta en Por tema: ' + plano(a.temas_sin_carpeta));\n  totalErrores += (a.errores || []).length;\n}\nL.push('', '5. CASACIONES DE EL PERUANO');\nL.push('  Se procesan aparte, después de este informe, de a un cuadernillo y con pausas (para no saturar n8n).');\nL.push('  Su resultado queda en el Doc \"' + P.titulo + ' - casaciones\", en esta misma carpeta (suele tardar entre 5 y 30 minutos). Si no aparece en un par de horas, n8n se cortó: el próximo mes se reintenta solo.');\nconst cab = [\n  'INFORME MENSUAL BASE Academia — ' + P.mes,\n  'Tipo de corrida: ' + (P.prueba ? 'PRUEBA (revisa y descarga lo que falta, pero no guarda nada en la base ni toca el Registro)' : 'normal (mensual)'),\n  'Empezó: ' + P.inicio + ' | Informe escrito: ' + fin.slice(8, 10) + '/' + fin.slice(5, 7) + '/' + fin.slice(0, 4) + ' ' + fin.slice(11, 16) + ' (hora de Lima)',\n  P.prueba ? 'Resumen: corrida de prueba, ver abajo lo que se cargaría.' : 'Resumen: ' + totalGuardados + ' documentos nuevos guardados (' + plano(cuenta) + '); ' + totalErrores + ' errores.'\n];\nreturn [{ json: { nombre: P.titulo, texto: cab.concat(L).join('\\n'), guardados: totalGuardados, errores: totalErrores } }];\n"
+      }
+    },
+    {
+      "id": "89fcd27fYOUR_ID",
+      "name": "Pausa de 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        96
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "87967f58YOUR_ID",
+      "name": "Crear Doc del informe",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3808,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Carpeta de informes').first().json.carpeta_informes }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6281e451YOUR_ID",
+      "name": "Pausa de 2 min (4)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4032,
+        96
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 120,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "e5aad09dYOUR_ID",
+      "name": "Paso 5 · Casaciones (aparte, sin esperar)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4256,
+        96
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0f1N5gXWBWERTQsU"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "modo": "={{ 'mes' }}",
+            "prueba": "={{ $('Carpeta de informes').first().json.prueba }}",
+            "listar": "={{ $('Carpeta de informes').first().json.prueba }}",
+            "carpeta_informe": "={{ $('Carpeta de informes').first().json.carpeta_informes }}",
+            "titulo_informe": "={{ $('Carpeta de informes').first().json.titulo }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "listar",
+              "displayName": "listar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "carpeta_informe",
+              "displayName": "carpeta_informe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "titulo_informe",
+              "displayName": "titulo_informe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "75c0d8c5YOUR_ID",
+      "name": "Crear carpeta de informes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        176
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id,name",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"name\": \"Base Normativa - Actualizaciones mensuales\", \"mimeType\": \"application/vnd.google-apps.folder\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "78d71069YOUR_ID",
+      "name": "Probar a mano (modo prueba)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3f4ed402YOUR_ID",
+      "name": "Datos de prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Prueba a mano: corre todo en modo prueba (revisa y descarga lo que falta, pero no guarda nada en la base\n// ni toca el Registro). Escribe el informe de prueba en la carpeta \"Base Normativa - Actualizaciones mensuales\".\nreturn [{ json: { prueba: true } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Cada mes: día 2, 2 a. m.": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parámetros": {
+      "main": [
+        [
+          {
+            "node": "Buscar carpeta de informes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar carpeta de informes": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe la carpeta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe la carpeta?": {
+      "main": [
+        [
+          {
+            "node": "Carpeta de informes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear carpeta de informes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carpeta de informes": {
+      "main": [
+        [
+          {
+            "node": "Paso 1 · Normas El Peruano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paso 1 · Normas El Peruano": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 2 min (1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 2 min (1)": {
+      "main": [
+        [
+          {
+            "node": "Paso 2 · SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paso 2 · SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 2 min (2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 2 min (2)": {
+      "main": [
+        [
+          {
+            "node": "Paso 3 · RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paso 3 · RTF": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 2 min (3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 2 min (3)": {
+      "main": [
+        [
+          {
+            "node": "¿Corrida normal (no prueba)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Corrida normal (no prueba)?": {
+      "main": [
+        [
+          {
+            "node": "Paso 4 · Registro y Por tema",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paso 4 · Registro y Por tema": {
+      "main": [
+        [
+          {
+            "node": "Escribir informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir informe": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 5 s": {
+      "main": [
+        [
+          {
+            "node": "Crear Doc del informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Doc del informe": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 2 min (4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 2 min (4)": {
+      "main": [
+        [
+          {
+            "node": "Paso 5 · Casaciones (aparte, sin esperar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta de informes": {
+      "main": [
+        [
+          {
+            "node": "Carpeta de informes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano (modo prueba)": {
+      "main": [
+        [
+          {
+            "node": "Datos de prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de prueba": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

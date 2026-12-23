@@ -1,0 +1,1025 @@
+{
+  "name": "Base Normativa · Índice de casaciones El Peruano",
+  "nodes": [
+    {
+      "id": "46efebddYOUR_ID",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        144
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "5fea1fc8YOUR_ID",
+      "name": "¿Preparar hojas y carpetas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        144
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body && $json.body.preparar === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "0b68a26fYOUR_ID",
+      "name": "Ubicar base",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files/YOUR_ID",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,parents"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "bb6b24a9YOUR_ID",
+      "name": "Crear carpeta del índice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink&supportsAllDrives=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: 'Índice de casaciones El Peruano 2015-2026', mimeType: 'application/vnd.google-apps.folder', parents: [ $json.parents[0] ] }) }}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "0d05bbceYOUR_ID",
+      "name": "Crear carpeta de los agentes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink&supportsAllDrives=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"name\":\"Casaciones El Peruano - fallos de fondo\",\"mimeType\":\"application/vnd.google-apps.folder\",\"parents\":[\"YOUR_ID\"]}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "82d6e0b6YOUR_ID",
+      "name": "Años",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Una hoja de cálculo por año (por defecto 2015-2026).\nconst b = $('Iniciar').first().json.body || {};\nconst lista = Array.isArray(b.anios) && b.anios.length ? b.anios : [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];\nconst carpeta = $('Crear carpeta del índice').first().json.id;\nreturn lista.map(a => ({ json: { anio: String(a), carpeta } }));\n"
+      }
+    },
+    {
+      "id": "dd86b56dYOUR_ID",
+      "name": "Crear hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink&supportsAllDrives=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: 'Índice de casaciones El Peruano ' + $json.anio, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [ $json.carpeta ] }) }}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "3f190f9dYOUR_ID",
+      "name": "Dar formato",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.id + ':batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"requests\":[{\"updateSheetProperties\":{\"properties\":{\"sheetId\":0,\"title\":\"Fallos\",\"gridProperties\":{\"frozenRowCount\":1}},\"fields\":\"title,gridProperties.frozenRowCount\"}},{\"addSheet\":{\"properties\":{\"title\":\"Cuadernillos\",\"gridProperties\":{\"frozenRowCount\":1}}}}]}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "e0f0adefYOUR_ID",
+      "name": "Encabezados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Crear hoja').item.json.id + '/values:batchUpdate' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"valueInputOption\":\"RAW\",\"data\":[{\"range\":\"Fallos!A1\",\"values\":[[\"Fecha de publicación\",\"Edición\",\"Cuadernillo\",\"Tipo\",\"Número\",\"Distrito judicial\",\"Sala\",\"Área (estimada)\",\"Resultado\",\"Materia\",\"Sumilla\",\"Palabras clave\",\"Demandante\",\"Demandado\",\"Sobre\",\"Infracción normativa invocada\",\"Código de publicación\",\"Casaciones (motivación en serie)\",\"Largo (caracteres)\",\"PDF del cuadernillo\"]]},{\"range\":\"Cuadernillos!A1\",\"values\":[[\"Cuadernillo\",\"Edición\",\"Fecha\",\"Páginas\",\"Resoluciones\",\"De fondo\",\"Motivaciones en serie\",\"Sin encabezado\",\"Doc de los agentes (ID)\",\"Doc de los agentes (enlace)\",\"Procesado\",\"Fallos de fondo por área\",\"PDF del cuadernillo\"]]}]}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "58325cc3YOUR_ID",
+      "name": "Resultado de la preparación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const anios = $('Años').all().map(x => x.json.anio);\nconst hojas = $('Crear hoja').all().map(x => x.json);\nconst enc = $('Encabezados').all().map(x => x.json);\nconst salida = {};\nanios.forEach((a, i) => { salida[a] = { id: hojas[i] && hojas[i].id, enlace: hojas[i] && hojas[i].webViewLink, celdas_encabezado: enc[i] ? (enc[i].totalUpdatedCells || 0) : 0 }; });\nreturn [{ json: { carpeta_indice: $('Crear carpeta del índice').first().json, carpeta_agentes: $('Crear carpeta de los agentes').first().json, hojas: salida } }];\n"
+      }
+    },
+    {
+      "id": "9b71552dYOUR_ID",
+      "name": "Lista de cuadernillos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        336
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pedido: { ediciones: [{codigo, edicion, fecha}], hojas: {\"2015\": id, ...}, carpeta, forzar?, prueba? }\nconst b = $('Iniciar').first().json.body || {};\nconst hojas = b.hojas || {};\nconst ed = Array.isArray(b.ediciones) ? b.ediciones : [];\nif (!ed.length) throw new Error('Falta la lista de ediciones');\nreturn ed.map(e => ({ json: { codigo: e.codigo, edicion: e.edicion || '', fecha: e.fecha || '', hoja: hojas[String(e.codigo).slice(2, 6)] || '', carpeta: b.carpeta || '', forzar: b.forzar === true, prueba: b.prueba === true } }));\n"
+      }
+    },
+    {
+      "id": "e320c928YOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const todos = $input.all().map(x => x.json);\nconst estado = {};\nfor (const x of todos) { const k = x.estado || (x.error ? 'error' : 'sin estado'); estado[k] = (estado[k] || 0) + 1; }\nreturn [{ json: { total: todos.length, por_estado: estado, fallos: todos.reduce((a, x) => a + (x.fallos || 0), 0), fondo: todos.reduce((a, x) => a + (x.fondo || 0), 0), detalle: todos.map(x => ({ codigo: x.codigo, estado: x.estado || 'error', error: x.error ? String(x.error.message || x.error).slice(0, 300) : undefined, paginas: x.paginas, fallos: x.fallos, fondo: x.fondo, sin_encabezado: x.sin_encabezado, filas_agregadas: x.filas_agregadas, doc_id: x.doc_id, resumen: x.resumen, muestra_fondo: x.muestra_fondo, muestra_sin_encabezado: x.muestra_sin_encabezado })) } }];\n"
+      }
+    },
+    {
+      "id": "4caefd3dYOUR_ID",
+      "name": "Procesar cuadernillo (subflujo)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        384
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $workflow.id }}"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "55c91992YOUR_ID",
+      "name": "Uno por uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        336
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "b697d89cYOUR_ID",
+      "name": "Un cuadernillo",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        800
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "df88551cYOUR_ID",
+      "name": "Preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        800
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Datos de un cuadernillo: { codigo: \"CA20261125\", edicion, fecha, hoja, carpeta, forzar?, prueba? }.\nconst e = $input.first().json || {};\nconst codigo = String(e.codigo || '').trim();\nif (!/^CA\\d{8}$/.test(codigo)) throw new Error('Código de cuadernillo no válido: ' + codigo);\nif (!e.prueba && !/^[A-Za-z0-9_-]{20,}$/.test(String(e.hoja || ''))) throw new Error(codigo + ': falta la hoja del año');\nif (!e.prueba && !/^[A-Za-z0-9_-]{10,}$/.test(String(e.carpeta || ''))) throw new Error(codigo + ': falta la carpeta de los Docs');\nconst fecha = e.fecha || (codigo.slice(8, 10) + '/' + codigo.slice(6, 8) + '/' + codigo.slice(2, 6));\nreturn [{ json: { codigo, edicion: e.edicion || '', fecha, hoja: String(e.hoja || ''), carpeta: String(e.carpeta || ''), forzar: e.forzar === true, prueba: e.prueba === true, url: 'https://epdoc2.elperuano.pe/EpPo/Descarga.asp?Referencias=' + Buffer.from(codigo).toString('base64') } }];\n"
+      }
+    },
+    {
+      "id": "925cb886YOUR_ID",
+      "name": "Cuadernillos hechos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        800
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.prueba ? 'https://sheets.googleapis.com/v4/spreadsheets/x' : 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.hoja + '/values/Cuadernillos!A2:A2000' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "56e39055YOUR_ID",
+      "name": "¿Hay que procesarlo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        800
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Preparar').first().json.forzar || $('Preparar').first().json.prueba || !(($json.values || []).flat().includes($('Preparar').first().json.codigo)) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "64a33eacYOUR_ID",
+      "name": "Descargar cuadernillo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        704
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Preparar').first().json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "21baf92aYOUR_ID",
+      "name": "Extraer texto",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        704
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "477287e4YOUR_ID",
+      "name": "Indexar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        704
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Índice de un cuadernillo \"Sentencias en Casación\" de El Peruano: filas para la hoja (todas las resoluciones) y Doc para los agentes (solo fallos de fondo y motivaciones en serie).\nconst p = $('Preparar').first().json;\nconst j = $input.first().json || {};\nconst t = String(j.text || '');\nif (t.length < 5000) return [{ json: { ok: false, codigo: p.codigo, error: j.error ? String(j.error.message || j.error).slice(0, 200) : 'el PDF no trajo texto (' + t.length + ' caracteres)' } }];\n// ---- Índice de casaciones ----\nconst DIAS = '(?:Lunes|Martes|Mi[ée]rcoles|Jueves|Viernes|S[áa]bado|Domingo)';\nconst CAB_PAGINA = new RegExp('\\\\b\\\\d{1,4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+El Peruano\\\\s+' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}|El Peruano\\\\s*\\\\/?\\\\s*' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+\\\\d{1,4}|CASACI[ÓO]N\\\\s+\\\\d{1,4}\\\\s+El Peruano\\\\s*\\\\/?\\\\s*' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}', 'gi');\nconst RE_CAB = /\\b(CASACI[ÓO]N|CAS\\.|CAS(?=\\s+N[°º.])|QUEJA|MOTIVACI[ÓO]N EN SERIE|CONSULTA|APELACI[ÓO]N)\\s+(?:LAB(?:ORAL|\\.)?\\s*|DIRECTA\\s+)?(?:N[°º.]*\\s*)?(\\d{1,6}\\s*[-–]\\s*\\d{4}(?:\\s*[-–]\\s*[0-9A-Z]{2,10})?)/g;\nconst RE_CASOS = /Casaci[óo]n\\s+(?:Laboral\\s+)?N?[°º.]*\\s*(\\d{1,6})\\s*[-–]\\s*(\\d{4})/gi;\nconst RE_SALA = /((?:PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA)\\s+)?SALA\\s+(DE\\s+DERECHO\\s+CONSTITUCIONAL\\s+Y\\s+SOCIAL|CIVIL|PENAL)\\s+(PERMANENTE|TRANSITORIA)/i;\nconst RE_MAT = /(?:Materia|MATERIA)\\s*:\\s*(.{3,250}?)(?=\\s*(?:Sumilla|SUMILLA|PROCESO|Proceso|Palabras|PALABRAS|Lima,|Lima\\s+[a-zé]+\\s+de\\b|LIMA,|I\\.\\s|VISTOS?\\b)|$)/;\nconst RE_SUM = /(?:Sumilla|SUMILLA)\\s*:\\s*(.{10,1500}?)(?=\\s*(?:Palabras\\s+[Cc]laves?|PALABRAS\\s+CLAVES?|Lima,|Lima\\s+[a-zé]+\\s+de\\b|LIMA,|LA\\s+(?:[A-ZÁÉÍÓÚ]+\\s+)?SALA\\s+DE|I\\.\\s+VISTA|VISTOS?\\b)|$)/;\nconst RE_PAL = /(?:Palabras\\s+[Cc]laves?|PALABRAS\\s+CLAVES?)\\s*:\\s*(.{3,250}?)(?=\\.\\s|\\s+Lima\\b|$)/;\n// Vale la última decisión de la Sala Suprema (\"declararon: IMPROCEDENTE el recurso\"), no lo que resolvieron las instancias anteriores (\"declara fundada la demanda\").\nconst PALABRA_RES = '(IMPROCEDENTES?|INFUNDAD[OA]|FUNDAD[OA]|NUL[OA])';\n// Primero lo que se declara sobre \"el recurso\"; después lo demás (\"declararon NULA la sentencia\").\nconst RES_ORDEN = [\n  new RegExp('\\\\b' + PALABRA_RES + '\\\\s+(?:el|los)\\\\s+recursos?\\\\s+(?:extraordinario\\\\s+)?de\\\\s+casaci', 'gi'),\n  new RegExp('\\\\b' + PALABRA_RES + '\\\\s+(?:el|los)\\\\s+recursos?', 'gi'),\n  new RegExp('\\\\b(?:declararon|declaramos|declaran)\\\\s*:?\\\\s*' + PALABRA_RES + '\\\\b', 'gi'),\n  new RegExp('\\\\b(?:declarar|declarando)\\\\s*:?\\\\s*' + PALABRA_RES + '\\\\b', 'gi')\n];\n// \"DECISIÓN\" solo en mayúsculas: en minúsculas aparece en citas (\"la decisión está justificada\").\nconst RE_ZONA_DECISION = /\\bDECISI[ÓO]N\\b|[Pp]or estas consideraciones|POR ESTAS CONSIDERACIONES|[Pp]or (?:los |estos )?fundamentos(?: expuestos)?|[Pp]or (?:lo|tales) (?:expuesto|consideraciones)/g;\n// Los votos singulares o en discordia van después de la decisión de la mayoría y no cuentan.\nconst RE_VOTO = /\\bVOTO\\s+(?:SINGULAR|EN DISCORDIA|DIRIMENTE|EN MINOR[ÍI]A|DE LOS|DEL|DE LA)|\\bMI VOTO\\b|\\bEL VOTO\\b/;\nfunction normalRes(x) { return titulo(x.toUpperCase().replace(/A$/, 'O').replace(/ES$/, 'E')); }\nfunction resultadoDe(s) {\n  // 1) En la parte resolutiva de la mayoría (desde la última \"DECISIÓN\" o \"Por estas consideraciones\" antes de un voto), lo primero que se declara.\n  const v = s.search(RE_VOTO);\n  let marcas = [...(v > 0 ? s.slice(0, v) : s).matchAll(RE_ZONA_DECISION)];\n  if (!marcas.length) marcas = [...s.matchAll(RE_ZONA_DECISION)];\n  if (marcas.length) {\n    const zona = s.slice(marcas[marcas.length - 1].index, marcas[marcas.length - 1].index + 1500);\n    for (const re of RES_ORDEN) { re.lastIndex = 0; const m = re.exec(zona); if (m) return normalRes(m[1]); }\n    if (/\\bRECHAZAR(?:ON)?\\b/.test(zona)) return 'Rechazado';\n  }\n  // 2) Si no hay parte resolutiva reconocible, la última declaración de la Sala en todo el texto.\n  for (const re of RES_ORDEN) {\n    const todas = [...s.matchAll(re)];\n    if (todas.length) return normalRes(todas[todas.length - 1][1]);\n  }\n  return /\\bRECHAZAR(?:ON)?\\b/.test(s.slice(-5000)) ? 'Rechazado' : '';\n}\nconst STOP = new Set(['MATERIA', 'SUMILLA', 'PROCESO', 'LIMA,', 'VISTOS', 'VISTO']);\nconst AREAS = {\n  // Solo términos propios de un caso tributario: \"unidades impositivas tributarias\" u \"obligaciones laborales, tributarias\" no cuentan.\n  trib: /sunat|tribunal fiscal|c[óo]digo tributario|administraci[óo]n tributaria|obligaci[óo]n tributaria|deuda tributaria|infracci[óo]n tributaria|aduaner|ley general de aduanas|impuesto a la renta|impuesto general a las ventas|\\bigv\\b|impuesto selectivo|impuesto predial|alcabala|arbitrios|resoluci[óo]n(?:es)? de (?:determinaci[óo]n|multa)|drawback|detracci|percepci[óo]n del igv|retenci[óo]n del igv/g,\n  // EsSalud aparece mucho como empleador demandado: solo cuentan los temas de seguridad social.\n  salud: /seguro social de salud|26790|27056|009-97-sa|incapacidad temporal|prestaciones econ[óo]micas|subsidios? por (?:incapacidad|maternidad|lactancia)|acci[óo]n de repetici[óo]n|reembolso de (?:las )?prestaciones|aport(?:es|aciones) (?:a|al|de) essalud/g,\n  sunafil: /sunafil|inspecci[óo]n del trabajo|28806|inspectivo/g,\n  nlpt: /29497|ley procesal del trabajo/g,\n  lab: /despido|reposici[óo]n|beneficios sociales|compensaci[óo]n por tiempo de servicios|\\bcts\\b|gratificaci|horas extras|sobretiempo|desnaturalizaci|hostilidad|sindica|convenio colectivo|negociaci[óo]n colectiva|remuneraci|\\b728\\b|003-97-tr|relaci[óo]n laboral|v[íi]nculo laboral|vacaciones|\\bc\\.t\\.s\\b|reincorporaci|\\bbonos?\\b|canasta|refrigerio|movilidad/g,\n  prev: /\\bonp\\b|normalizaci[óo]n previsional|\\bpensi[óo]n|fonahpu|19990|20530|25967|\\bafp\\b|privado de pensiones|jubilaci/g,\n  pub: /\\bcas\\b|1057|decreto legislativo n?[°º.]*\\s*276|24029|profesorado|docente|preparaci[óo]n de clases|30057|polic[íi]a nacional|ej[ée]rcito|fuerza a[ée]rea|marina de guerra|bonificaci|fonavi|24041|25303|105-2001|contralor[íi]a general|27785|responsabilidad administrativa funcional/g\n};\nfunction titulo(s) { return s.toLowerCase().replace(/(^|\\s)(\\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Y|Del|La|En)(?= )/g, x => x.toLowerCase()); }\nfunction indiceCasaciones(t, segs) {\n  let salaPrev = '';\n  const salida = [];\n  segs.forEach(([a, b], n) => {\n    const s = t.slice(a, b).replace(/\\s+/g, ' ').replace(CAB_PAGINA, ' ').replace(/\\s+/g, ' ').trim();\n    let cab = null;\n    RE_CAB.lastIndex = 0;\n    let m;\n    while ((m = RE_CAB.exec(s)) !== null) {\n      const despues = s.slice(m.index + m[0].length, m.index + m[0].length + 60);\n      const antes = s.slice(Math.max(0, m.index - 3), m.index);\n      if (/^\\s*[A-ZÁÉÍÓÚÑ ]{0,40}\\.{3}/.test(despues) || /•/.test(antes)) continue;\n      cab = m; break;\n    }\n    const codigo = (s.match(/\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b(?!.*\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b)/) || [''])[0];\n    if (!cab) { salida.push({ n, tipo: 'sin encabezado', largo: s.length, inicio: s.slice(0, 160), codigo }); return; }\n    const tipo = /^CAS\\.?$/i.test(cab[1]) ? 'CASACIÓN' : cab[1].toUpperCase().replace(/CION\\b/g, 'CIÓN');\n    const numero = cab[2].replace(/\\s*[-–]\\s*/g, '-');\n    const tokens = s.slice(cab.index + cab[0].length, cab.index + cab[0].length + 80).trim().split(' ');\n    const dist = [];\n    for (const tk of tokens) { if (/^[A-ZÁÉÍÓÚÑ]{2,}$/.test(tk) && !STOP.has(tk)) dist.push(tk); else break; if (dist.length >= 4) break; }\n    const cabeza = s.slice(cab.index, cab.index + 6000);\n    const mm = cabeza.match(RE_MAT), ms = cabeza.match(RE_SUM), mp = cabeza.match(RE_PAL);\n    let ma = cabeza.match(RE_SALA) || s.slice(-4000).match(RE_SALA);\n    let sala = ma ? titulo(((ma[1] || '') + 'Sala ' + ma[2] + ' ' + ma[3]).replace(/\\s+/g, ' ')) : '';\n    if (sala) salaPrev = sala; else sala = salaPrev;\n    const resultado = resultadoDe(s);\n    const low = s.toLowerCase();\n    // La materia, la sumilla y las palabras clave pesan el triple: en los autos cortos casi no hay otras pistas.\n    const tema = [mm && mm[1], ms && ms[1], mp && mp[1]].filter(Boolean).join(' ').toLowerCase();\n    const c = {};\n    for (const k of Object.keys(AREAS)) c[k] = (low.match(AREAS[k]) || []).length + 3 * (tema.match(AREAS[k]) || []).length;\n    let area = 'Otros';\n    if (c.trib >= 4 && c.trib > c.lab + c.pub + c.nlpt + c.prev + c.salud) area = 'Tributario';\n    else if (c.salud >= 3 && c.salud > c.lab + c.pub + c.nlpt + c.prev) area = 'Seguridad social (EsSalud)';\n    else if (c.sunafil >= 2) area = 'Laboral - inspección (SUNAFIL)';\n    else if (c.nlpt >= 1 && c.pub <= c.lab) area = 'Laboral - régimen privado (Ley 29497)';\n    else if (c.prev >= 3 && c.prev >= c.pub) area = 'Previsional';\n    else if (c.pub >= 2 || c.lab >= 3) area = 'Laboral - sector público';\n    const fila = {\n      n, tipo: titulo(tipo), numero, distrito: dist.join(' '), sala, area, resultado,\n      materia: mm ? mm[1].trim().slice(0, 250) : '',\n      sumilla: ms ? ms[1].trim() : '',\n      palabras: mp ? mp[1].trim() : '',\n      largo: s.length, codigo, puntos: c\n    };\n    // Motivación en serie: un mismo criterio aplicado a muchas casaciones. El tema es la primera frase y el criterio va hasta \"Lima, <fecha>\".\n    if (/^MOTIVACI/.test(tipo)) {\n      fila.distrito = '';\n      const cuerpo = (s.slice(cab.index + cab[0].length, cab.index + 6000).match(/^\\s*MOTIVACI[ÓO]N EN SERIE\\.?\\s*(.+?)\\s+Lima,/) || [])[1] || '';\n      const corte = cuerpo.search(/\\.\\s+(?=Sumilla|SUMILLA|[A-ZÁÉÍÓÚ])/);\n      if (!fila.materia && corte > 0) fila.materia = cuerpo.slice(0, corte).trim().slice(0, 250);\n      if (!fila.sumilla && corte > 0) fila.sumilla = cuerpo.slice(corte + 1).replace(/^\\s*(?:Sumilla|SUMILLA)\\s*:\\s*/, '').trim().slice(0, 1500);\n      fila.casos = [...new Set([...s.matchAll(RE_CASOS)].map(x => x[1] + '-' + x[2]))];\n    }\n    salida.push(fila);\n  });\n  // Cada motivación en serie se publica varias veces: queda una fila por número, con todas sus casaciones.\n  const unicas = [];\n  const vistas = {};\n  for (const f of salida) {\n    if (f.tipo !== 'Motivación en Serie') { unicas.push(f); continue; }\n    const k = f.numero;\n    if (vistas[k]) { vistas[k].publicaciones++; for (const x of f.casos) if (!vistas[k].casos.includes(x)) vistas[k].casos.push(x); continue; }\n    f.publicaciones = 1; vistas[k] = f; unicas.push(f);\n  }\n  for (const f of unicas) if (f.casos) f.total_casos = f.casos.length;\n  return unicas;\n}\n\n// ---- Campos extra de los fallos de fondo (partes, causales, decisión) ----\nconst RE_VOTO_X = /\\bVOTO\\s+(?:SINGULAR|EN DISCORDIA|DIRIMENTE|EN MINOR[ÍI]A)|\\bMI VOTO\\b/;\nconst RE_MARCA = /\\bDECISI[ÓO]N\\b|[Pp]or estas consideraciones|POR ESTAS CONSIDERACIONES|[Pp]or (?:los |estos |las |tales )?(?:fundamentos|razones|consideraciones)(?: expuest[oa]s)?/g;\nconst RE_PARTES = /seguid[oa]s?\\s+por\\s+(.{3,160}?)\\s*,?\\s+contra\\s+(.{3,220}?)\\s*,?\\s+sobre\\s+(.{3,220}?)(?=\\s*[;.]|\\s*,?\\s*y\\s*,?\\s*los\\s+devolvieron|\\s+Notif|$)/i;\nconst RE_CAUSAL = /infracci[óo]n\\s+normativa\\s+(?:de(?:l)?|por)?\\s*(.{10,320}?)(?=[.;]\\s|$)/gi;\nconst RE_FIN_DEC = /\\s(?:DISPUSIERON|DISPONER|DISPUSO|DISPONIENDO|MANDARON|ORDENARON\\s+la\\s+publicaci|ORDENARON\\s+publicar|PUBLICAR|PUBLIQUESE|PUBL[ÍI]QUESE)\\b/;\nfunction corto(x, n) { x = String(x || '').replace(/\\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1).replace(/\\s+\\S*$/, '') + '…' : x; }\nfunction extras(s) {\n  const o = {};\n  const v = s.search(RE_VOTO_X);\n  const zonaTxt = v > 0 ? s.slice(0, v) : s;\n  const marcas = [...zonaTxt.matchAll(RE_MARCA)];\n  const ini = marcas.length ? marcas[marcas.length - 1].index : -1;\n  const dz = ini >= 0 ? zonaTxt.slice(ini, ini + 2500) : zonaTxt.slice(-2500);\n  const p = dz.match(RE_PARTES) || s.slice(-3000).match(RE_PARTES);\n  if (p) { o.demandante = corto(p[1], 160); o.demandado = corto(p[2], 200); o.sobre = corto(p[3], 200); }\n  if (ini >= 0) {\n    let d = dz.replace(/^(?:DECISI[ÓO]N\\s*:?\\s*)/i, '');\n    const f = d.search(RE_FIN_DEC);\n    if (f > 40) d = d.slice(0, f);\n    o.decision = corto(d, 600);\n  }\n  const causales = [];\n  RE_CAUSAL.lastIndex = 0; let x;\n  while ((x = RE_CAUSAL.exec(s)) && causales.length < 3) {\n    const c = x[1].replace(/\\s+/g, ' ').trim();\n    if (!/^(?:de\\s+|del\\s+|los\\s+|las\\s+|la\\s+|el\\s+|lo\\s+|al\\s+|art|inc|[A-ZÁÉÍÓÚ0-9])/.test(c)) continue;\n    const clave = c.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);\n    if (causales.some(y => y.clave === clave)) continue;\n    causales.push({ clave, texto: corto(c, 260) });\n  }\n  o.causales = causales.map(y => y.texto);\n  return o;\n}\n\n// ---- Armado de filas y del Doc ----\nconst reC = /\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b/g;\nconst segs = []; let iniSeg = 0; let mC;\nwhile ((mC = reC.exec(t)) !== null) { const fin = mC.index + mC[0].length; if (fin - iniSeg > 300) { segs.push([iniSeg, fin]); iniSeg = fin; } }\nif (t.length - iniSeg > 300) segs.push([iniSeg, t.length]);\nconst ix = indiceCasaciones(t, segs);\nconst FONDO = /^(Fundado|Infundado|Nulo)$/;\nconst filas = [];\nconst fondo = [];\nconst series = [];\nlet sinEncabezado = 0;\nfor (const r of ix) {\n  if (r.tipo === 'sin encabezado') { sinEncabezado++; continue; }\n  const [a, b] = segs[r.n];\n  const s = t.slice(a, b).replace(/\\s+/g, ' ').replace(CAB_PAGINA, ' ').replace(/\\s+/g, ' ').trim();\n  const esSerie = r.tipo === 'Motivación en Serie';\n  const esFondo = !esSerie && r.tipo !== 'Queja' && FONDO.test(r.resultado || '');\n  const e = (esFondo || esSerie) ? extras(s) : extras(s.slice(-3500));\n  const f = Object.assign({}, r, e);\n  filas.push([p.fecha, p.edicion, p.codigo, f.tipo, f.numero, f.distrito || '', f.sala || '', f.area || '', f.resultado || '', corto(f.materia, 250), corto(f.sumilla, 1500), corto(f.palabras, 250), f.demandante || '', f.demandado || '', f.sobre || '', (f.causales || []).join(' | '), f.codigo || '', (f.casos || []).join(', ').slice(0, 3000), f.largo || 0, p.url]);\n  if (esFondo) fondo.push(f);\n  if (esSerie) series.push(f);\n}\nconst cuenta = (lista, campo) => lista.reduce((acc, x) => { const k = x[campo] || '(sin dato)'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});\nconst texto = obj => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ': ' + v).join('; ');\nconst porArea = cuenta(fondo, 'area');\nfunction entrada(f, corta) {\n  const l = [];\n  const tit = (f.tipo === 'Casación' ? 'CASACIÓN' : f.tipo.toUpperCase()) + ' N.° ' + f.numero + (f.distrito ? ' ' + f.distrito : '') + ' — ' + (f.resultado || 'resultado no identificado');\n  l.push(tit);\n  l.push('Sala: ' + (f.sala || 'no identificada') + ' | Área (estimada): ' + f.area + ' | Publicada en El Peruano el ' + p.fecha + ', código de publicación ' + (f.codigo || '—'));\n  if (f.demandante) l.push('Partes: ' + f.demandante + ' contra ' + f.demandado + (f.sobre ? ' | Sobre: ' + f.sobre : ''));\n  if (f.materia) l.push('Materia: ' + corto(f.materia, 250));\n  if (f.sumilla) l.push('Sumilla: ' + corto(f.sumilla, corta ? 600 : 1200));\n  if (f.palabras) l.push('Palabras clave: ' + corto(f.palabras, 200));\n  if ((f.causales || []).length) l.push('Infracción normativa invocada: ' + f.causales.map(c => corto(c, corta ? 160 : 260)).join(' | '));\n  if (f.decision && !corta) l.push('Decisión: ' + f.decision);\n  return l.join('\\n');\n}\nfunction entradaSerie(f) {\n  const l = ['MOTIVACIÓN EN SERIE N.° ' + f.numero + ' — criterio aplicado a ' + (f.total_casos || 0) + ' casaciones'];\n  l.push('Sala: ' + (f.sala || 'no identificada') + ' | Área (estimada): ' + f.area + ' | Publicada en El Peruano el ' + p.fecha + ', código de publicación ' + (f.codigo || '—'));\n  if (f.materia) l.push('Tema: ' + corto(f.materia, 250));\n  if (f.sumilla) l.push('Criterio: ' + corto(f.sumilla, 1200));\n  if ((f.casos || []).length) l.push('Casaciones: ' + f.casos.slice(0, 40).join(', ') + (f.casos.length > 40 ? ' (y ' + (f.casos.length - 40) + ' más)' : ''));\n  return l.join('\\n');\n}\nconst cabecera = [\n  'Índice de fallos de fondo de la Corte Suprema publicados en El Peruano — cuadernillo \"Sentencias en Casación\", edición N.° ' + p.edicion + ' del ' + p.fecha,\n  'Fuente: Diario Oficial El Peruano. PDF oficial del cuadernillo: ' + p.url,\n  'Qué contiene: los ' + fondo.length + ' fallos de fondo (recurso declarado fundado, infundado o nulo)' + (series.length ? ' y las ' + series.length + ' motivaciones en serie' : '') + ' de un total de ' + filas.length + ' resoluciones publicadas en este cuadernillo. Las improcedencias y las quejas solo están en la hoja de cálculo del índice completo.',\n  'Cómo usarlo: los datos se extrajeron automáticamente del PDF y el área es estimada. Antes de citar un fallo, verifica su texto completo en el PDF oficial (búscalo por su número o su código de publicación).',\n  'Fallos de fondo por área: ' + (texto(porArea) || 'ninguno'),\n  ''\n].join('\\n');\nconst SEP = '\\n\\n————————————————————\\n';\nlet cuerpo = fondo.map(f => entrada(f, false)).concat(series.map(entradaSerie)).join(SEP);\nif (cabecera.length + cuerpo.length > 900000) cuerpo = fondo.map(f => entrada(f, true)).concat(series.map(entradaSerie)).join(SEP);\nconst docTexto = cabecera + SEP + (cuerpo || 'Este cuadernillo no trae fallos de fondo.');\nconst resumen = { fallos: filas.length, fondo: fondo.length, motivaciones: series.length, sin_encabezado: sinEncabezado, por_tipo: cuenta(ix.filter(x => x.tipo !== 'sin encabezado'), 'tipo'), por_resultado: cuenta(ix.filter(x => x.tipo !== 'sin encabezado'), 'resultado'), fondo_por_area: porArea, con_sumilla: fondo.filter(x => x.sumilla).length, con_partes: fondo.filter(x => x.demandante).length, con_causales: fondo.filter(x => (x.causales || []).length).length, con_decision: fondo.filter(x => x.decision).length };\nconst docNombre = 'Casaciones de fondo - El Peruano ' + p.fecha.replace(/\\//g, '-') + ' (edición ' + p.edicion + ')';\nconst control = [p.codigo, p.edicion, p.fecha, j.numpages || '', filas.length, fondo.length, series.length, sinEncabezado];\nconst muestraSin = ix.filter(x => x.tipo === 'sin encabezado').slice(0, 4).map(x => x.inicio);\nreturn [{ json: { ok: true, codigo: p.codigo, edicion: p.edicion, fecha: p.fecha, paginas: j.numpages || 0, resumen, filas, doc_nombre: docNombre, doc_texto: docTexto, control, muestra_sin_encabezado: muestraSin, muestra_fondo: fondo.slice(0, 2).map(f => entrada(f, false)) } }];\n"
+      }
+    },
+    {
+      "id": "5ac44aebYOUR_ID",
+      "name": "¿Guardar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        704
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok === true && !$('Preparar').first().json.prueba }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "80a92a4eYOUR_ID",
+      "name": "Crear Doc",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        608
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.doc_texto }}",
+        "name": "={{ $json.doc_nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Preparar').first().json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "115832e7YOUR_ID",
+      "name": "Agregar filas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        608
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Preparar').first().json.hoja + '/values/Fallos!A1:append' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: $('Indexar').first().json.filas }) }}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7fa805faYOUR_ID",
+      "name": "Registrar cuadernillo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        608
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Preparar').first().json.hoja + '/values/Cuadernillos!A1:append' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        },
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            },
+            {
+              "name": "insertDataOption",
+              "value": "INSERT_ROWS"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [ $('Indexar').first().json.control.concat([ $('Crear Doc').first().json.id, 'https://docs.google.com/document/d/' + $('Crear Doc').first().json.id, $now.setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm'), Object.entries($('Indexar').first().json.resumen.fondo_por_area || {}).map(e => e[0] + ': ' + e[1]).join('; '), $('Preparar').first().json.url ]) ] }) }}"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7b3eb615YOUR_ID",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        608
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ix = $('Indexar').first().json;\nconst doc = $('Crear Doc').first().json;\nconst filas = $('Agregar filas').first().json.updates || {};\nreturn [{ json: { codigo: ix.codigo, estado: 'ok', paginas: ix.paginas, fallos: ix.resumen.fallos, fondo: ix.resumen.fondo, motivaciones: ix.resumen.motivaciones, sin_encabezado: ix.resumen.sin_encabezado, filas_agregadas: filas.updatedRows || 0, rango: filas.updatedRange || '', doc_id: doc.id } }];\n"
+      }
+    },
+    {
+      "id": "0bdefa7eYOUR_ID",
+      "name": "Sin guardar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        800
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Prueba o error: devuelve el resumen sin las filas ni el texto del Doc.\nconst p = $('Preparar').first().json;\nconst r = $input.first().json || {};\nreturn [{ json: { codigo: p.codigo, estado: r.ok ? 'prueba (no se guardó nada)' : 'error', error: r.error || '', paginas: r.paginas, resumen: r.resumen, muestra_fondo: r.muestra_fondo, muestra_sin_encabezado: r.muestra_sin_encabezado, doc_caracteres: (r.doc_texto || '').length } }];\n"
+      }
+    },
+    {
+      "id": "d60cb0fdYOUR_ID",
+      "name": "Ya estaba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        896
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p = $('Preparar').first().json;\nreturn [{ json: { codigo: p.codigo, estado: 'ya estaba en la hoja' } }];\n"
+      }
+    },
+    {
+      "id": "805d8772YOUR_ID",
+      "name": "Esperar 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        384
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "¿Preparar hojas y carpetas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Preparar hojas y carpetas?": {
+      "main": [
+        [
+          {
+            "node": "Ubicar base",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lista de cuadernillos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ubicar base": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta del índice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta del índice": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta de los agentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta de los agentes": {
+      "main": [
+        [
+          {
+            "node": "Años",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Años": {
+      "main": [
+        [
+          {
+            "node": "Crear hoja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear hoja": {
+      "main": [
+        [
+          {
+            "node": "Dar formato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dar formato": {
+      "main": [
+        [
+          {
+            "node": "Encabezados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encabezados": {
+      "main": [
+        [
+          {
+            "node": "Resultado de la preparación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de cuadernillos": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uno por uno": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Procesar cuadernillo (subflujo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Un cuadernillo": {
+      "main": [
+        [
+          {
+            "node": "Preparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar": {
+      "main": [
+        [
+          {
+            "node": "Cuadernillos hechos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cuadernillos hechos": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que procesarlo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que procesarlo?": {
+      "main": [
+        [
+          {
+            "node": "Descargar cuadernillo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ya estaba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar cuadernillo": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto": {
+      "main": [
+        [
+          {
+            "node": "Indexar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indexar": {
+      "main": [
+        [
+          {
+            "node": "¿Guardar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Guardar?": {
+      "main": [
+        [
+          {
+            "node": "Crear Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Doc": {
+      "main": [
+        [
+          {
+            "node": "Agregar filas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agregar filas": {
+      "main": [
+        [
+          {
+            "node": "Registrar cuadernillo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar cuadernillo": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procesar cuadernillo (subflujo)": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s": {
+      "main": [
+        [
+          {
+            "node": "Uno por uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

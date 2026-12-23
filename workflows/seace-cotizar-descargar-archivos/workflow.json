@@ -1,0 +1,293 @@
+{
+  "name": "SEACE Cotizar - Descargar Archivos",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "SEACE - Descargar Archivos de Cotizar - de 8 UITs",
+        "formDescription": "Ingrese la frase de búsqueda para encontrar la licitación en SEACE y descargar sus archivos de la sección Cotizar.\n\nEjemplo: CURSO DE CAPACITACION ADMINISTRATIVO , TEMA : CURSO DE CONTROL INTERNO Y GESTION DE RIESGOS",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Frase de búsqueda",
+              "placeholder": "CURSO DE CAPACITACION ADMINISTRATIVO , TEMA : CURSO DE CONTROL INTERNO Y GESTION DE RIESGOS",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d25fd11YOUR_ID",
+      "name": "Formulario Búsqueda",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "id": "89479c76YOUR_ID",
+      "name": "Webhook - Archivos Descargados",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ── Recibir payload del webhook con archivos en base64 ──\nconst body = items[0].json.body || items[0].json;\nconst archivos = body.archivos || [];\nconst searchPhrase = body.search_phrase || '';\nconst codigo = body.licitacion_codigo || 'desconocido';\nconst totalArchivos = body.total_archivos || 0;\nconst runAt = body.run_at || '';\n\n// Si no hay archivos, retornar con flag\nif (totalArchivos === 0 || archivos.length === 0) {\n  return [{\n    json: {\n      total_archivos: 0,\n      subject: `📎 SEACE Cotizar: Sin archivos - ${codigo}`,\n      body: `No se encontraron archivos para descargar.\\n\\n🔍 Frase: ${searchPhrase}\\n📋 Licitación: ${codigo}\\n📅 Ejecutado: ${runAt}\\n\\n🔗 Ver en SEACE: https://prod6.seace.gob.pe/cotizacion/contrataciones`\n    }\n  }];\n}\n\n// ── Convertir base64 a binary data para adjuntos de Gmail ──\nconst binaryData = {};\nfor (let i = 0; i < archivos.length; i++) {\n  const archivo = archivos[i];\n  binaryData[`attachment_${i}`] = await this.helpers.prepareBinaryData(\n    Buffer.from(archivo.contenido_base64, 'base64'),\n    archivo.nombre,\n    archivo.tipo\n  );\n}\n\n// ── Armar cuerpo del email ──\nconst separador = '━'.repeat(50);\nlet emailBody = `📎 SEACE Cotizar - ${totalArchivos} archivo(s) descargado(s)\\n\\n`;\nemailBody += `🔍 Frase de búsqueda: ${searchPhrase}\\n`;\nemailBody += `📋 Licitación: ${codigo}\\n`;\nemailBody += `📅 Ejecutado: ${runAt}\\n\\n`;\nemailBody += separador + '\\n\\n';\nemailBody += `Archivos adjuntos:\\n`;\nfor (const a of archivos) {\n  emailBody += `  📄 ${a.nombre} (${a.size_kb} KB)\\n`;\n}\nemailBody += '\\n' + separador + '\\n\\n';\nemailBody += `🔗 Ver en SEACE: https://prod6.seace.gob.pe/cotizacion/contrataciones\\n`;\nemailBody += `⚡ Automatización SEACE Cotizar Downloader\\n`;\n\n// Lista de nombres de propiedades binarias para el nodo Gmail\nconst attachmentNames = Object.keys(binaryData).join(',');\n\nreturn [{\n  json: {\n    total_archivos: totalArchivos,\n    subject: `📎 SEACE Cotizar: ${totalArchivos} archivo(s) - ${codigo}`,\n    body: emailBody,\n    attachments: attachmentNames\n  },\n  binary: binaryData\n}];"
+      },
+      "id": "34020ea5YOUR_ID",
+      "name": "Decodificar Archivos Base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condArchivos",
+              "leftValue": "={{ $json.total_archivos }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e0e2d80aYOUR_ID",
+      "name": "¿Hay archivos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com,user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "={{ $json.attachments }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "da81778eYOUR_ID",
+      "name": "Enviar Gmail con Archivos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        224
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com,user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "85cabd94YOUR_ID",
+      "name": "Notificar Sin Archivos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        416
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        416
+      ],
+      "id": "3d9dece7YOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        224
+      ],
+      "id": "4ef232a3YOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "4a55d615YOUR_ID",
+      "name": "No Operation, do nothing3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/STDQXAG2okU234tKJ/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  searchPhrase: ($json[\"Frase de búsqueda\"] || \"\").trim(),\n  n8nWebhookUrl: \"https://your-instance.app.n8n.cloud/webhook/your-webhook-path\"\n}) }}",
+        "options": {}
+      },
+      "name": "Ejecutar Actor Apify SEACE Cotizar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bb59001aYOUR_ID",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Tu credencial (httpHeaderAuth)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Formulario Búsqueda": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Actor Apify SEACE Cotizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Archivos Descargados": {
+      "main": [
+        [
+          {
+            "node": "Decodificar Archivos Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decodificar Archivos Base64": {
+      "main": [
+        [
+          {
+            "node": "¿Hay archivos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay archivos?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Gmail con Archivos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar Sin Archivos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Sin Archivos": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Gmail con Archivos": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Actor Apify SEACE Cotizar": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,259 @@
+{
+  "name": "Costos Academia: leer costos y gastos",
+  "nodes": [
+    {
+      "id": "9604e1afYOUR_ID",
+      "name": "Al ser llamado por otro flujo",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "spreadsheet_id",
+              "type": "string"
+            },
+            {
+              "name": "hoja",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "765a437eYOUR_ID",
+      "name": "Normalizar entrada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n-sheet",
+              "name": "spreadsheet_id",
+              "value": "={{ $json.spreadsheet_id || \"YOUR_ID\" }}",
+              "type": "string"
+            },
+            {
+              "id": "n-hoja",
+              "name": "hoja",
+              "value": "={{ $json.hoja || \"Costos y Gastos Fijos\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ead95c10YOUR_ID",
+      "name": "Leer hoja de costos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ \"https://sheets.googleapis.com/v4/spreadsheets/\" + $json.spreadsheet_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ranges",
+              "value": "={{ String.fromCharCode(39) + $json.hoja + String.fromCharCode(39) + \"!A1:AH300\" }}"
+            },
+            {
+              "name": "includeGridData",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "sheets(properties(sheetId,title),data(rowData(values(userEnteredValue,effectiveValue))))"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3e8e218cYOUR_ID",
+      "name": "Interpretar hoja",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lee la matriz \"Costos y Gastos Fijos\": columna A = concepto, columnas B..AF = días 1..31.\n// Las filas de categoría tienen =SUM(...) en la columna B; las demás filas con nombre son gastos.\nconst entrada = $('Normalizar entrada').first().json;\nconst resp = $input.first().json;\nconst vacio = { ok: false, error: '', spreadsheetId: entrada.spreadsheet_id, hoja: entrada.hoja, sheetId: null, filaTotal: null, categorias: [], totalMensual: 0, leidoEn: $now.setZone('America/Lima').toISO() };\n\nif (resp.error) {\n  const msg = (resp.error && (resp.error.message || resp.error.description)) || 'error desconocido';\n  return [{ json: Object.assign({}, vacio, { error: 'No se pudo leer la hoja: ' + msg }) }];\n}\nconst pestana = (resp.sheets || [])[0];\nif (!pestana) {\n  return [{ json: Object.assign({}, vacio, { error: 'No encontré la pestaña ' + entrada.hoja + '.' }) }];\n}\nconst filas = ((pestana.data || [])[0] || {}).rowData || [];\n\nfunction texto(celda) {\n  const v = (celda && celda.effectiveValue) || {};\n  if (v.stringValue !== undefined) return String(v.stringValue).trim();\n  if (v.numberValue !== undefined) return String(v.numberValue);\n  return '';\n}\nfunction numero(celda) {\n  const v = (celda && celda.effectiveValue) || {};\n  return typeof v.numberValue === 'number' ? v.numberValue : null;\n}\nfunction formula(celda) {\n  const u = (celda && celda.userEnteredValue) || {};\n  return typeof u.formulaValue === 'string' ? u.formulaValue.toUpperCase().split(' ').join('') : '';\n}\nfunction soloDigitos(s) { return Number(String(s).replace(/[^0-9]/g, '')); }\nfunction rangoSuma(f) {\n  if (f.indexOf('=SUM(') !== 0 || f.slice(-1) !== ')') return null;\n  const partes = f.slice(5, -1).split(':');\n  if (partes.length !== 2) return null;\n  const desde = soloDigitos(partes[0]);\n  const hasta = soloDigitos(partes[1]);\n  if (!desde || !hasta || hasta < desde) return null;\n  return { desde: desde, hasta: hasta };\n}\nconst r2 = (n) => Math.round(n * 100) / 100;\n\nconst categorias = [];\nlet actual = null;\nlet filaTotal = null;\nfor (let i = 2; i < filas.length; i++) {\n  const numFila = i + 1;\n  const celdas = filas[i].values || [];\n  const nombre = texto(celdas[0]);\n  if (nombre.toUpperCase().indexOf('TOTAL DESEMBOLSO') === 0) { filaTotal = numFila; break; }\n  const fB = formula(celdas[1]);\n  if (fB.indexOf('=SUM(') === 0) {\n    const r = rangoSuma(fB);\n    actual = { nombre: nombre || ('Categoría fila ' + numFila), fila: numFila, sumaDesde: r ? r.desde : null, sumaHasta: r ? r.hasta : null, ultimaFila: numFila, total: 0, items: [] };\n    categorias.push(actual);\n    continue;\n  }\n  if (!nombre || !actual) continue;\n  const pagos = [];\n  let conFormula = false;\n  for (let d = 1; d <= 31; d++) {\n    const c = celdas[d];\n    if (formula(c)) conFormula = true;\n    const m = numero(c);\n    if (m !== null && m !== 0) pagos.push({ dia: d, monto: r2(m) });\n  }\n  const total = r2(pagos.reduce((s, p) => s + p.monto, 0));\n  const enSuma = actual.sumaDesde !== null && numFila >= actual.sumaDesde && numFila <= actual.sumaHasta;\n  actual.items.push({ fila: numFila, nombre: nombre, pagos: pagos, total: total, conFormula: conFormula, enSuma: enSuma });\n  actual.ultimaFila = numFila;\n  actual.total = r2(actual.total + total);\n}\n\nif (!categorias.length) {\n  return [{ json: Object.assign({}, vacio, { error: 'No encontré categorías en la hoja (filas con =SUM en la columna B).' }) }];\n}\nreturn [{ json: Object.assign({}, vacio, {\n  ok: true,\n  sheetId: pestana.properties.sheetId,\n  filaTotal: filaTotal,\n  categorias: categorias,\n  totalMensual: r2(categorias.reduce((s, c) => s + c.total, 0))\n}) }];",
+        "parameters": {
+          "jsCode": "// Lee la matriz Costos y Gastos Fijos: columna A = concepto, columnas B..AF = días 1..31.\n// Las filas de categoría tienen =SUM(...) en la columna B; las demás filas con nombre son gastos.\nconst entrada = $('Normalizar entrada').first().json;\nconst resp = $input.first().json;\nconst vacio = { ok: false, error: '', spreadsheetId: entrada.spreadsheet_id, hoja: entrada.hoja, sheetId: null, filaTotal: null, categorias: [], totalMensual: 0, leidoEn: $now.setZone('America/Lima').toISO() };\n\nif (resp.error) {\n  const msg = (resp.error && (resp.error.message || resp.error.description)) || 'error desconocido';\n  return [{ json: Object.assign({}, vacio, { error: 'No se pudo leer la hoja: ' + msg }) }];\n}\nconst pestana = (resp.sheets || [])[0];\nif (!pestana) {\n  return [{ json: Object.assign({}, vacio, { error: 'No encontré la pestaña ' + entrada.hoja + '.' }) }];\n}\nconst filas = ((pestana.data || [])[0] || {}).rowData || [];\n\nfunction texto(celda) {\n  const v = (celda && celda.effectiveValue) || {};\n  if (v.stringValue !== undefined) return String(v.stringValue).trim();\n  if (v.numberValue !== undefined) return String(v.numberValue);\n  return '';\n}\nfunction numero(celda) {\n  const v = (celda && celda.effectiveValue) || {};\n  return typeof v.numberValue === 'number' ? v.numberValue : null;\n}\nfunction formulaOriginal(celda) {\n  const u = (celda && celda.userEnteredValue) || {};\n  return typeof u.formulaValue === 'string' ? u.formulaValue : '';\n}\nfunction formula(celda) { return formulaOriginal(celda).toUpperCase().split(' ').join(''); }\nfunction soloDigitos(s) { return Number(String(s).replace(/[^0-9]/g, '')); }\nfunction rangoSuma(f) {\n  if (f.indexOf('=SUM(') !== 0 || f.slice(-1) !== ')') return null;\n  const partes = f.slice(5, -1).split(':');\n  if (partes.length !== 2) return null;\n  const desde = soloDigitos(partes[0]);\n  const hasta = soloDigitos(partes[1]);\n  if (!desde || !hasta || hasta < desde) return null;\n  return { desde: desde, hasta: hasta };\n}\nconst r2 = (n) => Math.round(n * 100) / 100;\n\nconst categorias = [];\nlet actual = null;\nlet filaTotal = null;\nfor (let i = 2; i < filas.length; i++) {\n  const numFila = i + 1;\n  const celdas = filas[i].values || [];\n  const nombre = texto(celdas[0]);\n  if (nombre.toUpperCase().indexOf('TOTAL DESEMBOLSO') === 0) { filaTotal = numFila; break; }\n  const fB = formula(celdas[1]);\n  if (fB.indexOf('=SUM(') === 0) {\n    const r = rangoSuma(fB);\n    actual = { nombre: nombre || ('Categoría fila ' + numFila), fila: numFila, sumaDesde: r ? r.desde : null, sumaHasta: r ? r.hasta : null, ultimaFila: numFila, total: 0, items: [] };\n    categorias.push(actual);\n    continue;\n  }\n  if (!nombre || !actual) continue;\n  const pagos = [];\n  let conFormula = false;\n  for (let d = 1; d <= 31; d++) {\n    const c = celdas[d];\n    const f = formulaOriginal(c);\n    if (f) conFormula = true;\n    const m = numero(c);\n    if (m !== null && m !== 0) pagos.push({ dia: d, monto: r2(m), formula: f });\n  }\n  const total = r2(pagos.reduce((s, p) => s + p.monto, 0));\n  const enSuma = actual.sumaDesde !== null && numFila >= actual.sumaDesde && numFila <= actual.sumaHasta;\n  actual.items.push({ fila: numFila, nombre: nombre, pagos: pagos, total: total, conFormula: conFormula, enSuma: enSuma });\n  actual.ultimaFila = numFila;\n  actual.total = r2(actual.total + total);\n}\n\nif (!categorias.length) {\n  return [{ json: Object.assign({}, vacio, { error: 'No encontré categorías en la hoja (filas con =SUM en la columna B).' }) }];\n}\nreturn [{ json: Object.assign({}, vacio, {\n  ok: true,\n  sheetId: pestana.properties.sheetId,\n  filaTotal: filaTotal,\n  categorias: categorias,\n  totalMensual: r2(categorias.reduce((s, c) => s + c.total, 0))\n}) }];"
+        }
+      }
+    },
+    {
+      "id": "019bdadcYOUR_ID",
+      "name": "Return costos y gastos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r-ok",
+              "name": "ok",
+              "value": "={{ $json.ok }}",
+              "type": "boolean"
+            },
+            {
+              "id": "r-error",
+              "name": "error",
+              "value": "={{ $json.error }}",
+              "type": "string"
+            },
+            {
+              "id": "r-sheet",
+              "name": "spreadsheetId",
+              "value": "={{ $json.spreadsheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "r-hoja",
+              "name": "hoja",
+              "value": "={{ $json.hoja }}",
+              "type": "string"
+            },
+            {
+              "id": "r-sheetid",
+              "name": "sheetId",
+              "value": "={{ $json.sheetId }}",
+              "type": "number"
+            },
+            {
+              "id": "r-total-fila",
+              "name": "filaTotal",
+              "value": "={{ $json.filaTotal }}",
+              "type": "number"
+            },
+            {
+              "id": "r-cats",
+              "name": "categorias",
+              "value": "={{ $json.categorias }}",
+              "type": "array"
+            },
+            {
+              "id": "r-total",
+              "name": "totalMensual",
+              "value": "={{ $json.totalMensual }}",
+              "type": "number"
+            },
+            {
+              "id": "r-leido",
+              "name": "leidoEn",
+              "value": "={{ $json.leidoEn }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      }
+    },
+    {
+      "id": "49d6748dYOUR_ID",
+      "name": "Sticky Note fec389c9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "content": "## Leer costos y gastos\nDevuelve la hoja **Costos y Gastos Fijos** (Presupuesto 2027) ya interpretada: categorías (filas con `=SUM` en la columna B), sus gastos y los días de pago (columnas B..AF = días 1..31).\n\nSi falla la lectura devuelve `ok: false` con el motivo en `error`. Lo usan el panel de costos y el aviso de los lunes.",
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Al ser llamado por otro flujo": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja de costos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja de costos": {
+      "main": [
+        [
+          {
+            "node": "Interpretar hoja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar hoja": {
+      "main": [
+        [
+          {
+            "node": "Return costos y gastos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Lima",
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

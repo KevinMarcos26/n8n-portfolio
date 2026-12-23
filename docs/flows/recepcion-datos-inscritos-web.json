@@ -1,0 +1,2663 @@
+{
+  "name": "Recepción datos inscritos web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1216,
+        -336
+      ],
+      "id": "2db0d45dYOUR_ID",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nodo \"Code\" en n8n — antes del nodo Google Sheets (Append)\n// Emite 1 fila por ITEM para no perder granularidad.\n// Si no hay items, emite 1 fila con el campo de curso vacío.\n// Las claves entre comillas deben coincidir EXACTO con los encabezados de la hoja.\n\nconst input  = $input.first().json;\nconst body   = input.body;\nconst items  = body.items || [];\nconst neg    = body.negociacion || {};\nconst per    = body.persona     || {};\nconst comp   = body.comprobante || {};\nconst cuotas = neg.cuotas || [];\n\n// Helper: reemplaza null/undefined por \"\"\nconst s = (v) => (v === null || v === undefined) ? '' : v;\n\n// Helper: redondea a 2 decimales (devuelve NÚMERO, no texto)\nconst round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;\n\n// Helper: fecha ISO -> \"YYYY-MM-DD\" en hora de Lima, Perú (UTC-5, sin horario de verano)\n// Convierte SIEMPRE a America/Lima antes de extraer el día, sin importar\n// con qué zona horaria venga el ISO original (Z, -05:00, etc.)\nconst FORMATO_LIMA = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'America/Lima',\n  year: 'numeric', month: '2-digit', day: '2-digit',\n});\nfunction parseFecha(iso) {\n  if (!iso) return '';\n  const d = new Date(iso);\n  if (isNaN(d.getTime())) return '';\n  return FORMATO_LIMA.format(d); // en-CA -> \"YYYY-MM-DD\"\n}\n\n// --- Valor de Venta e IGV (18%) ---\n// El IGV se calcula sobre el valor SIN redondear para que coincida con\n// tus ejemplos (250 -> 211,86 y 38,14).\nconst precio     = parseFloat(neg.total);\nconst valorRaw   = isNaN(precio) ? null : precio / 1.18;\nconst valorVenta = valorRaw === null ? '' : round2(valorRaw);\nconst igv        = valorRaw === null ? '' : round2(valorRaw * 0.18);\n\n// --- Modalidad traducida (si llega otro valor, se deja como viene) ---\nconst MODALIDADES = { single: 'contado', installments: 'cuotas' };\nconst tipoPago    = String(s(neg.tipo_pago)).trim();\nconst modalidad   = MODALIDADES[tipoPago.toLowerCase()] ?? tipoPago;\n\n// --- Columnas dinámicas por cuota ---\n// Por cada cuota se generan 2 columnas: el monto (\"Cuota N\") y su\n// vencimiento (\"Vencimiento Cuota N\"), tomado de due_date.\n// Solo se crean tantas como cuotas lleguen en cada negociación.\nconst cuotasCols = {};\ncuotas.forEach((c, i) => {\n  const monto = parseFloat(c.monto ?? c.amount);\n  cuotasCols[`Cuota ${i + 1}`]             = isNaN(monto) ? '' : round2(monto);\n  cuotasCols[`Vencimiento Cuota ${i + 1}`] = s(c.due_date ?? c.fecha_vencimiento ?? c.vencimiento);\n});\n\n// --- Teléfono con código de país ---\n// [prefijo, país, largo total mínimo, largo total máximo] (largo incluye el prefijo)\n// Orden: 3 dígitos primero, luego 2 y luego 1, para no confundir prefijos.\nconst CODIGOS = [\n  ['593', 'Ecuador',      11, 12],\n  ['591', 'Bolivia',      11, 11],\n  ['507', 'Panamá',       10, 11],\n  ['506', 'Costa Rica',   11, 11],\n  ['502', 'Guatemala',    11, 11],\n  ['503', 'El Salvador',  11, 11],\n  ['504', 'Honduras',     11, 11],\n  ['505', 'Nicaragua',    11, 11],\n  ['509', 'Haití',        11, 11],\n  ['598', 'Uruguay',      10, 12],\n  ['595', 'Paraguay',     11, 12],\n  ['51',  'Perú',         10, 11],\n  ['54',  'Argentina',    12, 13],\n  ['57',  'Colombia',     12, 12],\n  ['52',  'México',       12, 13],\n  ['56',  'Chile',        11, 11],\n  ['58',  'Venezuela',    12, 12],\n  ['55',  'Brasil',       12, 13],\n  ['53',  'Cuba',         10, 10],\n  ['1',   'USA/Canadá',   11, 11],\n];\n\nfunction telefonoConCodigo(raw) {\n  let tel = String(s(raw)).replace(/\\D/g, '');    // deja solo dígitos\n  if (!tel) return '';\n  if (tel.startsWith('00')) tel = tel.slice(2);    // 0051... -> 51...\n\n  // 1) ¿Ya trae un código válido (prefijo + largo coherente)? Se deja igual.\n  const yaTiene = CODIGOS.some(([cod, , min, max]) =>\n    tel.startsWith(cod) && tel.length >= min && tel.length <= max\n  );\n  if (yaTiene) return tel;\n\n  // 2) Celular de 9 dígitos que empieza con 9 -> se asume Perú y se agrega 51\n  if (tel.length === 9 && tel.startsWith('9')) return '51' + tel;\n\n  // 3) No se puede saber el país: se deja tal cual\n  return tel;\n}\n\n// Datos comunes (se repiten en cada fila)\nfunction buildBase() {\n  return {\n    // --- Evento ---\n    'Fecha':                  parseFecha(body.fecha),\n\n    // --- Negociación ---\n    negociacion_id:           s(neg.id),\n    negociacion_titulo:       s(neg.titulo),\n    'Anotaciones de venta':   s(neg.descripcion),\n    'Precio de venta':        s(neg.total),\n    'Valor de Venta':         valorVenta,\n    'IGV':                    igv,\n    'Modalidad':              modalidad,\n    negociacion_estado:       s(neg.estado),\n    'Fuente de Contacto':     s(neg.canal_contacto),\n    'Vendedor':               s(neg.detalle_contacto),\n    metodo_pago:              s(neg.metodo_pago),\n    creado_por:               s(neg.creado_por),\n    aprobado_por:             s(neg.aprobado_por),\n\n    // --- Cuotas ---\n    cuotas_cantidad:          cuotas.length,\n\n    // --- Columnas dinámicas por cuota ---\n    ...cuotasCols,\n\n    // --- Persona ---\n    nombres:                  s(per.nombres),\n    apellido_paterno:         s(per.apellido_paterno),\n    apellido_materno:         s(per.apellido_materno),\n    'Documento de Identidad': s(per.numero_documento),\n    email:                    s(per.email),\n    'Telefono con Codigo':    telefonoConCodigo(per.telefono),\n    genero:                   s(per.genero),\n    ocupacion:                s(per.ocupacion),\n    empresa:                  s(per.empresa),\n    industria:                s(per.industria),\n    fecha_nacimiento:         s(per.fecha_nacimiento),\n    ciudad:                   s(per.ciudad),\n\n    // --- Comprobante ---\n    ruc:                      s(comp.ruc),\n    comprobante_tipo:         s(comp.tipo),\n    comprobante_serie:        s(comp.serie),\n    comprobante_correlativo:  s(comp.correlativo),\n    comprobante_estado:       s(comp.estado),\n    comprobante_total:        s(comp.total),\n  };\n}\n\n// --- Emitir 1 fila POR ITEM ---\nif (items.length === 0) {\n  return [{\n    json: {\n      ...buildBase(),\n      'Curso': '',\n    }\n  }];\n}\n\nreturn items.map((item) => ({\n  json: {\n    ...buildBase(),\n    'Curso': s(item.titulo),\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        -432
+      ],
+      "id": "7c4be70fYOUR_ID",
+      "name": "Transform negociacion webhook"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1874437449,
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Curso",
+              "displayName": "Curso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombres",
+              "displayName": "nombres",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "apellido_paterno",
+              "displayName": "apellido_paterno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "apellido_materno",
+              "displayName": "apellido_materno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre_completo",
+              "displayName": "nombre_completo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "genero",
+              "displayName": "genero",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Documento de Identidad",
+              "displayName": "Documento de Identidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Precio de venta",
+              "displayName": "Precio de venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Valor de Venta",
+              "displayName": "Valor de Venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "IGV",
+              "displayName": "IGV",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Detraccion",
+              "displayName": "Detraccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comprobante_tipo",
+              "displayName": "comprobante_tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comprobante_serie",
+              "displayName": "comprobante_serie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comprobante_correlativo",
+              "displayName": "comprobante_correlativo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comprobante_estado",
+              "displayName": "comprobante_estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ruc",
+              "displayName": "ruc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comprobante_total",
+              "displayName": "comprobante_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Modalidad",
+              "displayName": "Modalidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cuotas_cantidad",
+              "displayName": "cuotas_cantidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 1",
+              "displayName": "Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 1",
+              "displayName": "Vencimiento Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 1",
+              "displayName": "Pagada Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 2",
+              "displayName": "Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 2",
+              "displayName": "Vencimiento Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 2",
+              "displayName": "Pagada Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 3",
+              "displayName": "Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 3",
+              "displayName": "Vencimiento Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 3",
+              "displayName": "Pagada Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 4",
+              "displayName": "Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 4",
+              "displayName": "Vencimiento Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 4",
+              "displayName": "Pagada Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 5",
+              "displayName": "Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 5",
+              "displayName": "Vencimiento Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 5",
+              "displayName": "Pagada Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cuota 6",
+              "displayName": "Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vencimiento Cuota 6",
+              "displayName": "Vencimiento Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pagada Cuota 6",
+              "displayName": "Pagada Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Saldo Pendiente",
+              "displayName": "Saldo Pendiente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Monto Pagado",
+              "displayName": "Monto Pagado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Condición",
+              "displayName": "Condición",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Comisión por Ventas",
+              "displayName": "Comisión por Ventas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha_nacimiento",
+              "displayName": "fecha_nacimiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Telefono con Codigo",
+              "displayName": "Telefono con Codigo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ocupacion",
+              "displayName": "ocupacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "industria",
+              "displayName": "industria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ciudad",
+              "displayName": "ciudad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fuente de Contacto",
+              "displayName": "Fuente de Contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vendedor",
+              "displayName": "Vendedor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "metodo_pago",
+              "displayName": "metodo_pago",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "negociacion_id",
+              "displayName": "negociacion_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "negociacion_titulo",
+              "displayName": "negociacion_titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vencimiento_suscripción",
+              "displayName": "vencimiento_suscripción",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Anotaciones de venta",
+              "displayName": "Anotaciones de venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "negociacion_estado",
+              "displayName": "negociacion_estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "aprobado_por",
+              "displayName": "aprobado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -544,
+        -432
+      ],
+      "id": "684cbdbfYOUR_ID",
+      "name": "Append row in sheet",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3936,
+        -336
+      ],
+      "id": "d9f1424cYOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bf732688YOUR_ID",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        -432
+      ],
+      "id": "c2d68bc4YOUR_ID",
+      "name": "IF: ¿existe el contacto?1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: GET contacto1').item.json.id }}/send/1234567890?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3264,
+        -528
+      ],
+      "id": "a250e793YOUR_ID",
+      "name": "HTTP Request: POST enviar flow2",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.chatlevel.ai/api/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": \"{{ $('Transform negociacion webhook').item.json['Telefono con Codigo'] }}\",\n  \"first_name\": \"{{ $('Transform negociacion webhook').item.json.nombres }}\",\n  \"last_name\": \"{{ $('Transform negociacion webhook').item.json.apellido_paterno }}\",\n  \"email\": \"{{ $('Transform negociacion webhook').item.json.email }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        352,
+        -336
+      ],
+      "id": "8674f571YOUR_ID",
+      "name": "HTTP Request: POST crear contacto1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('Transform negociacion webhook').item.json['Telefono con Codigo'] }}/send/1234567890?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3488,
+        -336
+      ],
+      "id": "b174545fYOUR_ID",
+      "name": "HTTP Request: POST enviar flow3",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -320,
+        -432
+      ],
+      "id": "92e6ac9bYOUR_ID",
+      "name": "Wait4"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        -336
+      ],
+      "id": "80abc57eYOUR_ID",
+      "name": "Wait5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3712,
+        -528
+      ],
+      "id": "32410559YOUR_ID",
+      "name": "No Operation, do nothing3"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3712,
+        -336
+      ],
+      "id": "80febe3fYOUR_ID",
+      "name": "Wait6"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3488,
+        -528
+      ],
+      "id": "5e7e8932YOUR_ID",
+      "name": "Wait7"
+    },
+    {
+      "parameters": {
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('Transform negociacion webhook').item.json['Telefono con Codigo'] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -96,
+        -432
+      ],
+      "id": "00242d9fYOUR_ID",
+      "name": "HTTP Request: GET contacto1",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/401893",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $json.full_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2816,
+        -528
+      ],
+      "id": "b7d4dd6dYOUR_ID",
+      "name": "HTTP Request: POST23",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3040,
+        -528
+      ],
+      "id": "fefe193aYOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ef1cc9a6YOUR_ID",
+              "leftValue": "={{ $json.body.origen }}",
+              "rightValue": "person_update_information",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -992,
+        -336
+      ],
+      "id": "d487a5a8YOUR_ID",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nodo \"Code\" en n8n — antes del nodo Google Sheets (Append)\n// Emite 1 fila por ITEM para no perder granularidad.\n// Si no hay items, emite 1 fila con el campo de curso vacío.\n// Las claves entre comillas deben coincidir EXACTO con los encabezados de la hoja.\n\nconst input  = $input.first().json;\nconst body   = input.body;\nconst items  = body.items || [];\nconst neg    = body.negociacion || {};\nconst per    = body.persona     || {};\nconst comp   = body.comprobante || {};\nconst cuotas = neg.cuotas || [];\n\n// Helper: reemplaza null/undefined por \"\"\nconst s = (v) => (v === null || v === undefined) ? '' : v;\n\n// Helper: redondea a 2 decimales (devuelve NÚMERO, no texto)\nconst round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;\n\n// Helper: fecha ISO -> \"YYYY-MM-DD\" en hora de Lima, Perú (UTC-5, sin horario de verano)\n// Convierte SIEMPRE a America/Lima antes de extraer el día, sin importar\n// con qué zona horaria venga el ISO original (Z, -05:00, etc.)\nconst FORMATO_LIMA = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'America/Lima',\n  year: 'numeric', month: '2-digit', day: '2-digit',\n});\nfunction parseFecha(iso) {\n  if (!iso) return '';\n  const d = new Date(iso);\n  if (isNaN(d.getTime())) return '';\n  return FORMATO_LIMA.format(d); // en-CA -> \"YYYY-MM-DD\"\n}\n\n// --- Valor de Venta e IGV (18%) ---\n// El IGV se calcula sobre el valor SIN redondear para que coincida con\n// tus ejemplos (250 -> 211,86 y 38,14).\nconst precio     = parseFloat(neg.total);\nconst valorRaw   = isNaN(precio) ? null : precio / 1.18;\nconst valorVenta = valorRaw === null ? '' : round2(valorRaw);\nconst igv        = valorRaw === null ? '' : round2(valorRaw * 0.18);\n\n// --- Modalidad traducida (si llega otro valor, se deja como viene) ---\nconst MODALIDADES = { single: 'contado', installments: 'cuotas' };\nconst tipoPago    = String(s(neg.tipo_pago)).trim();\nconst modalidad   = MODALIDADES[tipoPago.toLowerCase()] ?? tipoPago;\n\n// --- Columnas dinámicas por cuota ---\n// Por cada cuota se generan 2 columnas: el monto (\"Cuota N\") y su\n// vencimiento (\"Vencimiento Cuota N\"), tomado de due_date.\n// Solo se crean tantas como cuotas lleguen en cada negociación.\nconst cuotasCols = {};\ncuotas.forEach((c, i) => {\n  const monto = parseFloat(c.monto ?? c.amount);\n  cuotasCols[`Cuota ${i + 1}`]             = isNaN(monto) ? '' : round2(monto);\n  cuotasCols[`Vencimiento Cuota ${i + 1}`] = s(c.due_date ?? c.fecha_vencimiento ?? c.vencimiento);\n});\n\n// --- Teléfono con código de país ---\n// [prefijo, país, largo total mínimo, largo total máximo] (largo incluye el prefijo)\n// Orden: 3 dígitos primero, luego 2 y luego 1, para no confundir prefijos.\nconst CODIGOS = [\n  ['593', 'Ecuador',      11, 12],\n  ['591', 'Bolivia',      11, 11],\n  ['507', 'Panamá',       10, 11],\n  ['506', 'Costa Rica',   11, 11],\n  ['502', 'Guatemala',    11, 11],\n  ['503', 'El Salvador',  11, 11],\n  ['504', 'Honduras',     11, 11],\n  ['505', 'Nicaragua',    11, 11],\n  ['509', 'Haití',        11, 11],\n  ['598', 'Uruguay',      10, 12],\n  ['595', 'Paraguay',     11, 12],\n  ['51',  'Perú',         10, 11],\n  ['54',  'Argentina',    12, 13],\n  ['57',  'Colombia',     12, 12],\n  ['52',  'México',       12, 13],\n  ['56',  'Chile',        11, 11],\n  ['58',  'Venezuela',    12, 12],\n  ['55',  'Brasil',       12, 13],\n  ['53',  'Cuba',         10, 10],\n  ['1',   'USA/Canadá',   11, 11],\n];\n\nfunction telefonoConCodigo(raw) {\n  let tel = String(s(raw)).replace(/\\D/g, '');    // deja solo dígitos\n  if (!tel) return '';\n  if (tel.startsWith('00')) tel = tel.slice(2);    // 0051... -> 51...\n\n  // 1) ¿Ya trae un código válido (prefijo + largo coherente)? Se deja igual.\n  const yaTiene = CODIGOS.some(([cod, , min, max]) =>\n    tel.startsWith(cod) && tel.length >= min && tel.length <= max\n  );\n  if (yaTiene) return tel;\n\n  // 2) Celular de 9 dígitos que empieza con 9 -> se asume Perú y se agrega 51\n  if (tel.length === 9 && tel.startsWith('9')) return '51' + tel;\n\n  // 3) No se puede saber el país: se deja tal cual\n  return tel;\n}\n\n// Datos comunes (se repiten en cada fila)\nfunction buildBase() {\n  return {\n    // --- Evento ---\n    'Fecha':                  parseFecha(body.fecha),\n\n    // --- Negociación ---\n    negociacion_id:           s(neg.id),\n    negociacion_titulo:       s(neg.titulo),\n    'Anotaciones de venta':   s(neg.descripcion),\n    'Precio de venta':        s(neg.total),\n    'Valor de Venta':         valorVenta,\n    'IGV':                    igv,\n    'Modalidad':              modalidad,\n    negociacion_estado:       s(neg.estado),\n    'Fuente de Contacto':     s(neg.canal_contacto),\n    'Vendedor':               s(neg.detalle_contacto),\n    metodo_pago:              s(neg.metodo_pago),\n    creado_por:               s(neg.creado_por),\n    aprobado_por:             s(neg.aprobado_por),\n\n    // --- Cuotas ---\n    cuotas_cantidad:          cuotas.length,\n\n    // --- Columnas dinámicas por cuota ---\n    ...cuotasCols,\n\n    // --- Persona ---\n    nombres:                  s(per.nombres),\n    apellido_paterno:         s(per.apellido_paterno),\n    apellido_materno:         s(per.apellido_materno),\n    'Documento de Identidad': s(per.numero_documento),\n    email:                    s(per.email),\n    'Telefono con Codigo':    telefonoConCodigo(per.telefono),\n    genero:                   s(per.genero),\n    ocupacion:                s(per.ocupacion),\n    empresa:                  s(per.empresa),\n    industria:                s(per.industria),\n    fecha_nacimiento:         s(per.fecha_nacimiento),\n    ciudad:                   s(per.ciudad),\n\n    // --- Comprobante ---\n    comprobante_tipo:         s(comp.tipo),\n    comprobante_serie:        s(comp.serie),\n    comprobante_correlativo:  s(comp.correlativo),\n    comprobante_estado:       s(comp.estado),\n    comprobante_total:        s(comp.total),\n  };\n}\n\n// --- Emitir 1 fila POR ITEM ---\nif (items.length === 0) {\n  return [{\n    json: {\n      ...buildBase(),\n      'Curso': '',\n    }\n  }];\n}\n\nreturn items.map((item) => ({\n  json: {\n    ...buildBase(),\n    'Curso': s(item.titulo),\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -768,
+        -240
+      ],
+      "id": "becb7d40YOUR_ID",
+      "name": "Transform negociacion webhook1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1874437449,
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Documento de Identidad": "={{ $json['Documento de Identidad'] }}",
+            "Fecha": "={{ $json.Fecha }}",
+            "nombres": "={{ $json.nombres }}",
+            "apellido_paterno": "={{ $json.apellido_paterno }}",
+            "apellido_materno": "={{ $json.apellido_materno }}",
+            "genero": "={{ $json.genero }}",
+            "fecha_nacimiento": "={{ $json.fecha_nacimiento }}",
+            "Telefono con Codigo": "={{ $json['Telefono con Codigo'] }}",
+            "email": "={{ $json.email }}",
+            "ocupacion": "={{ $json.ocupacion }}",
+            "empresa": "={{ $json.empresa }}",
+            "industria": "={{ $json.industria }}",
+            "ciudad": "={{ $json.ciudad }}"
+          },
+          "matchingColumns": [
+            "Documento de Identidad"
+          ],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Curso",
+              "displayName": "Curso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nombres",
+              "displayName": "nombres",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "apellido_paterno",
+              "displayName": "apellido_paterno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "apellido_materno",
+              "displayName": "apellido_materno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre_completo",
+              "displayName": "nombre_completo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "genero",
+              "displayName": "genero",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Documento de Identidad",
+              "displayName": "Documento de Identidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Precio de venta",
+              "displayName": "Precio de venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Valor de Venta",
+              "displayName": "Valor de Venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "IGV",
+              "displayName": "IGV",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Detraccion",
+              "displayName": "Detraccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "comprobante_tipo",
+              "displayName": "comprobante_tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "comprobante_serie",
+              "displayName": "comprobante_serie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "comprobante_correlativo",
+              "displayName": "comprobante_correlativo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "comprobante_estado",
+              "displayName": "comprobante_estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ruc",
+              "displayName": "ruc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "comprobante_total",
+              "displayName": "comprobante_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Modalidad",
+              "displayName": "Modalidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cuotas_cantidad",
+              "displayName": "cuotas_cantidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 1",
+              "displayName": "Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 1",
+              "displayName": "Vencimiento Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 1",
+              "displayName": "Pagada Cuota 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 2",
+              "displayName": "Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 2",
+              "displayName": "Vencimiento Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 2",
+              "displayName": "Pagada Cuota 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 3",
+              "displayName": "Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 3",
+              "displayName": "Vencimiento Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 3",
+              "displayName": "Pagada Cuota 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 4",
+              "displayName": "Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 4",
+              "displayName": "Vencimiento Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 4",
+              "displayName": "Pagada Cuota 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 5",
+              "displayName": "Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 5",
+              "displayName": "Vencimiento Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 5",
+              "displayName": "Pagada Cuota 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cuota 6",
+              "displayName": "Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vencimiento Cuota 6",
+              "displayName": "Vencimiento Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Pagada Cuota 6",
+              "displayName": "Pagada Cuota 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Saldo Pendiente",
+              "displayName": "Saldo Pendiente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Monto Pagado",
+              "displayName": "Monto Pagado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Condición",
+              "displayName": "Condición",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Comisión por Ventas",
+              "displayName": "Comisión por Ventas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fecha_nacimiento",
+              "displayName": "fecha_nacimiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Telefono con Codigo",
+              "displayName": "Telefono con Codigo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ocupacion",
+              "displayName": "ocupacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "industria",
+              "displayName": "industria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ciudad",
+              "displayName": "ciudad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fuente de Contacto",
+              "displayName": "Fuente de Contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Vendedor",
+              "displayName": "Vendedor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "metodo_pago",
+              "displayName": "metodo_pago",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "negociacion_id",
+              "displayName": "negociacion_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "negociacion_titulo",
+              "displayName": "negociacion_titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "vencimiento_suscripción",
+              "displayName": "vencimiento_suscripción",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Anotaciones de venta",
+              "displayName": "Anotaciones de venta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "negociacion_estado",
+              "displayName": "negociacion_estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "aprobado_por",
+              "displayName": "aprobado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -544,
+        -240
+      ],
+      "id": "f2c55562YOUR_ID",
+      "name": "Append or update row in sheet",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -240
+      ],
+      "id": "b3619072YOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        352,
+        -528
+      ],
+      "id": "8262337aYOUR_ID",
+      "name": "Wait20"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/695476",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        -528
+      ],
+      "id": "3e66d388YOUR_ID",
+      "name": "HTTP Request: POST9"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        -528
+      ],
+      "id": "38d673cdYOUR_ID",
+      "name": "Wait21"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/91641",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.ocupacion }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1024,
+        -528
+      ],
+      "id": "a6f1f4d6YOUR_ID",
+      "name": "HTTP Request: POST10"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        -528
+      ],
+      "id": "7cfc0884YOUR_ID",
+      "name": "Wait22"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/540446",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.empresa }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1472,
+        -528
+      ],
+      "id": "3c4f8bd3YOUR_ID",
+      "name": "HTTP Request: POST11"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        -528
+      ],
+      "id": "972cebeeYOUR_ID",
+      "name": "Wait23"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/707314",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.industria }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1920,
+        -528
+      ],
+      "id": "78fc19d7YOUR_ID",
+      "name": "HTTP Request: POST12"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        -528
+      ],
+      "id": "7b94e91cYOUR_ID",
+      "name": "Wait24"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/148760",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.profesion }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2368,
+        -528
+      ],
+      "id": "5b07a42eYOUR_ID",
+      "name": "HTTP Request: POST13"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        -528
+      ],
+      "id": "7df113b1YOUR_ID",
+      "name": "Wait25"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/401893",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $json.full_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3040,
+        -336
+      ],
+      "id": "99313156YOUR_ID",
+      "name": "HTTP Request: POST24",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3264,
+        -336
+      ],
+      "id": "4640892dYOUR_ID",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/695476",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        -336
+      ],
+      "id": "37e75c4bYOUR_ID",
+      "name": "HTTP Request: POST15"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        -336
+      ],
+      "id": "6a231be2YOUR_ID",
+      "name": "Wait27"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/91641",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.ocupacion }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        -336
+      ],
+      "id": "128be93fYOUR_ID",
+      "name": "HTTP Request: POST16"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        -336
+      ],
+      "id": "a5895353YOUR_ID",
+      "name": "Wait28"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/540446",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.empresa }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1696,
+        -336
+      ],
+      "id": "2f5244d2YOUR_ID",
+      "name": "HTTP Request: POST17"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        -336
+      ],
+      "id": "be2ead04YOUR_ID",
+      "name": "Wait29"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/707314",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.industria }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2144,
+        -336
+      ],
+      "id": "36eb8bccYOUR_ID",
+      "name": "HTTP Request: POST18"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -336
+      ],
+      "id": "830d82eaYOUR_ID",
+      "name": "Wait30"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/148760",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Webhook').item.json.body.persona.profesion }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2592,
+        -336
+      ],
+      "id": "4e80d322YOUR_ID",
+      "name": "HTTP Request: POST19"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2816,
+        -336
+      ],
+      "id": "2053f97eYOUR_ID",
+      "name": "Wait31"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform negociacion webhook": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: ¿existe el contacto?1": {
+      "main": [
+        [
+          {
+            "node": "Wait20",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request: POST crear contacto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST enviar flow2": {
+      "main": [
+        [
+          {
+            "node": "Wait7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST crear contacto1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST enviar flow3": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: GET contacto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait7": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: GET contacto1": {
+      "main": [
+        [
+          {
+            "node": "IF: ¿existe el contacto?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST23": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST enviar flow2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Transform negociacion webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Transform negociacion webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform negociacion webhook1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST9": {
+      "main": [
+        [
+          {
+            "node": "Wait21",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait20": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST10": {
+      "main": [
+        [
+          {
+            "node": "Wait22",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait21": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST11": {
+      "main": [
+        [
+          {
+            "node": "Wait23",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait22": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST12": {
+      "main": [
+        [
+          {
+            "node": "Wait24",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait23": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST13": {
+      "main": [
+        [
+          {
+            "node": "Wait25",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait24": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait25": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST23",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST24": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST15": {
+      "main": [
+        [
+          {
+            "node": "Wait27",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait27": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST16",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST16": {
+      "main": [
+        [
+          {
+            "node": "Wait28",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait28": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST17",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST17": {
+      "main": [
+        [
+          {
+            "node": "Wait29",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait29": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST18",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST18": {
+      "main": [
+        [
+          {
+            "node": "Wait30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait30": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST19": {
+      "main": [
+        [
+          {
+            "node": "Wait31",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait31": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST24",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST enviar flow3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

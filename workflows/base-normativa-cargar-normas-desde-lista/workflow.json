@@ -1,0 +1,1331 @@
+{
+  "name": "Base Normativa · Cargar normas desde lista",
+  "nodes": [
+    {
+      "id": "5e092decYOUR_ID",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "fd004967YOUR_ID",
+      "name": "Lista",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Body: { docs: [{ nombre, url, tipo: 'pdf'|'html', carpeta }], guardar: true|false }\n// o, para R.S. de SUNAT: { rs: [[numero, sumilla], ...], carpeta, guardar } (arma nombre y URL oficial).\n// Sin guardar:true solo devuelve una vista previa (texto, tamaño) y no escribe nada en Drive.\nconst body = $('Iniciar').first().json.body || {};\nconst guardar = body.guardar === true;\nlet docs = Array.isArray(body.docs) ? body.docs : [];\nif (Array.isArray(body.rs) && body.rs.length) {\n  if (!body.carpeta) throw new Error('Falta carpeta para rs');\n  docs = body.rs.map(r => {\n    const num = String(r[0] || '').trim();\n    const m = num.match(/^\\d{2,6}-(20\\d\\d)$/);\n    if (!m) throw new Error('Número de R.S. inválido: ' + num);\n    return { nombre: 'R.S. ' + num + ' SUNAT - ' + String(r[1] || '').trim(), url: 'https://www.sunat.gob.pe/legislacion/superin/' + m[1] + '/' + num + '.pdf', tipo: 'pdf', carpeta: body.carpeta };\n  });\n}\nif (!docs.length) throw new Error('Falta docs');\nconst esc = s => s.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nreturn docs.map(d => {\n  if (!d.nombre || !d.url || !d.carpeta || !['pdf', 'html'].includes(d.tipo)) throw new Error('Documento incompleto: ' + JSON.stringify(d));\n  const nombre = String(d.nombre).trim();\n  const q = \"'\" + d.carpeta + \"' in parents and trashed = false and (name = '\" + esc(nombre) + \"' or name = '\" + esc(nombre) + \".pdf')\";\n  return { json: { nombre, url: d.url, tipo: d.tipo, carpeta: d.carpeta, guardar, q } };\n});"
+      }
+    },
+    {
+      "id": "c022db0bYOUR_ID",
+      "name": "Buscar en carpeta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "efcd213dYOUR_ID",
+      "name": "Marcar existentes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const docs = $('Lista').all();\nconst res = $input.all();\nreturn docs.map((d, i) => {\n  const files = (res[i] && res[i].json.files) || [];\n  return { json: Object.assign({}, d.json, { ya_existe: files.length > 0, existentes: files.map(f => f.id + ' ' + f.name) }) };\n});"
+      }
+    },
+    {
+      "id": "4788fbbfYOUR_ID",
+      "name": "Descargar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        -120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0775c020YOUR_ID",
+      "name": "Preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', deg: '°', ordm: 'º', ordf: 'ª', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', middot: '·', sect: '§', bull: '•' };\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const it = items[i];\n  const meta = Object.assign({}, it.json || {});\n  delete meta.error;\n  const base = Object.assign({}, meta);\n  if (it.json && it.json.error) { salida.push({ json: Object.assign(base, { ok: false, motivo: 'descarga: ' + JSON.stringify(it.json.error).slice(0, 300) }) }); continue; }\n  if (!it.binary || !it.binary.data) { salida.push({ json: Object.assign(base, { ok: false, motivo: 'sin archivo' }) }); continue; }\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  base.bytes = buf.length;\n  if (meta.tipo === 'pdf') {\n    const esPdf = buf.slice(0, 5).toString('latin1') === '%PDF-';\n    salida.push({ json: Object.assign(base, { ok: esPdf, motivo: esPdf ? '' : 'no es PDF: ' + buf.slice(0, 80).toString('latin1') }), binary: it.binary });\n    continue;\n  }\n  let html = buf.toString('utf8');\n  const charset = ((html.match(/charset=[\"']?([\\w-]+)/i) || [])[1] || '').toLowerCase();\n  if (charset.includes('8859') || charset.includes('1252') || (!charset.includes('utf') && html.includes('�'))) html = buf.toString('latin1');\n  const principal = html.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (principal) html = principal[0];\n  let t = html\n    .replace(/<(script|style|noscript|head|nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<!--[\\s\\S]*?-->/g, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|h[1-6]|li|tr|table|section|article|blockquote)>/gi, '\\n')\n    .replace(/<\\/(td|th)>/gi, ' | ')\n    .replace(/<li[^>]*>/gi, '- ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))\n    .replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m))\n    .replace(/[ \\t ]+/g, ' ')\n    .replace(/ *\\| *\\n/g, '\\n')\n    .replace(/\\n[ \\t]+/g, '\\n')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n  const texto = 'Fuente oficial: ' + meta.url + '\\nDescargado: ' + new Date().toISOString().slice(0, 10) + '\\n\\n' + t;\n  salida.push({ json: Object.assign(base, { ok: t.length > 300, motivo: t.length > 300 ? '' : 'texto muy corto', caracteres: t.length, inicio: t.slice(0, 400), final: t.slice(-200), texto }) });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "9865fd00YOUR_ID",
+      "name": "¿Es PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tipo === 'pdf' && $json.ok === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "295db790YOUR_ID",
+      "name": "Leer PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true,
+          "keepSource": "both"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f48b746eYOUR_ID",
+      "name": "Resumen PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((it, i) => {\n  const meta = $('Preparar').itemMatching(i).json;\n  const t = String(it.json.text || '').replace(/\\s+/g, ' ').trim();\n  const j = Object.assign({}, meta, { paginas: it.json.numpages || null, caracteres: t.length, inicio: t.slice(0, 400), final: t.slice(-200) });\n  // Informes: texto desde la sección de conclusiones (máx. 900 caracteres), para nombrar el archivo.\n  let pos = t.lastIndexOf('CONCLUSI');\n  if (pos < 0) pos = t.lastIndexOf('Conclusiones');\n  if (pos >= 0) j.conclusion = t.slice(pos, pos + 900);\n  if (t.length < 300) { j.ok = false; j.motivo = 'el PDF casi no tiene texto (¿escaneado?)'; }\n  return { json: j, binary: it.binary };\n});"
+      }
+    },
+    {
+      "id": "1cf58dcdYOUR_ID",
+      "name": "¿Guardar PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok === true && $json.guardar === true && $json.ya_existe === false }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "78d32889YOUR_ID",
+      "name": "Subir PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2464,
+        -140
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $json.nombre + '.pdf' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "14b7c6d0YOUR_ID",
+      "name": "Resultado PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((it, i) => {\n  let meta = {};\n  try { meta = $('Resumen PDF').itemMatching(i).json || {}; } catch (e) {}\n  const nombre = meta.nombre || String(it.json.name || '').replace(/\\.pdf$/i, '') || null;\n  return { json: { nombre, id: it.json.id || null, guardado: !!it.json.id, error: it.json.error ? JSON.stringify(it.json.error).slice(0, 300) : null, caracteres: meta.caracteres || null, paginas: meta.paginas || null } };\n});"
+      }
+    },
+    {
+      "id": "0942be6fYOUR_ID",
+      "name": "¿Guardar texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tipo === 'html' && $json.ok === true && $json.guardar === true && $json.ya_existe === false }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "fa328897YOUR_ID",
+      "name": "Crear Doc",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2016,
+        340
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c5d281ddYOUR_ID",
+      "name": "Resultado texto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((it, i) => {\n  let meta = {};\n  try { meta = $('Preparar').itemMatching(i).json || {}; } catch (e) {}\n  return { json: { nombre: meta.nombre || it.json.name || null, id: it.json.id || null, guardado: !!it.json.id, error: it.json.error ? JSON.stringify(it.json.error).slice(0, 300) : null, caracteres: meta.caracteres || null } };\n});"
+      }
+    },
+    {
+      "id": "2c81ec85YOUR_ID",
+      "name": "Crear carpeta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        700
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "58d05dd3YOUR_ID",
+      "name": "Buscar carpeta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        700
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'\" + $json.body.padre + \"' in parents and name = '\" + String($json.body.nombre).replace(/'/g, \"\\\\'\") + \"' and mimeType = 'application/vnd.google-apps.folder' and trashed = false\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "28d150f7YOUR_ID",
+      "name": "¿Falta la carpeta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.files || []).length === 0 && !!$('Crear carpeta').first().json.body.padre && !!$('Crear carpeta').first().json.body.nombre }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d9d8d073YOUR_ID",
+      "name": "Crear carpeta en Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        680
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,parents"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Crear carpeta').first().json.body.nombre, mimeType: 'application/vnd.google-apps.folder', parents: [$('Crear carpeta').first().json.body.padre] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "90ba7f3cYOUR_ID",
+      "name": "Subir de a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "a011812eYOUR_ID",
+      "name": "Esperar 5 s (PDF)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2688,
+        -140
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "282a09b5YOUR_ID",
+      "name": "Crear de a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "780ae8a5YOUR_ID",
+      "name": "Esperar 5 s (Doc)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        340
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "f1c57db6YOUR_ID",
+      "name": "¿Escaneado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        -360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tipo === 'pdf' && $json.guardar === true && $json.ya_existe === false && String($json.motivo || '').includes('escaneado') && Number($json.bytes || 0) > 0 && Number($json.bytes || 0) <= 1900000 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8af8a797YOUR_ID",
+      "name": "Armar OCR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        -360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Arma un pedido multipart/related para Drive: crea el Google Doc con el OCR del PDF en una sola llamada (si falla, no queda un Doc vacío).\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const j = items[i].json;\n  const pdf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  const b = 'academia' + Date.now().toString(36) + 'x' + i;\n  const meta = { name: j.nombre, mimeType: 'application/vnd.google-apps.document', parents: [j.carpeta], description: 'Fuente oficial: ' + j.url + ' (texto por OCR de Drive)' };\n  const cuerpo = Buffer.concat([\n    Buffer.from('--' + b + '\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify(meta) + '\\r\\n--' + b + '\\r\\nContent-Type: application/pdf\\r\\n\\r\\n', 'utf8'),\n    pdf,\n    Buffer.from('\\r\\n--' + b + '--\\r\\n', 'utf8')\n  ]);\n  const mp = await this.helpers.prepareBinaryData(cuerpo, 'ocr.bin', 'multipart/related; boundary=' + b);\n  salida.push({ json: { nombre: j.nombre, url: j.url, carpeta: j.carpeta, boundary: b, bytes: j.bytes }, binary: { mp }, pairedItem: { item: i } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "b341fd12YOUR_ID",
+      "name": "OCR de a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2688,
+        -360
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "45587c61YOUR_ID",
+      "name": "Subir con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        -480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "multipart"
+            },
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "={{ 'multipart/related; boundary=' + $json.boundary }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "mp",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "300d3184YOUR_ID",
+      "name": "Esperar 5 s (OCR)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        -480
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "6054e679YOUR_ID",
+      "name": "Resultado OCR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        -280
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((it, i) => {\n  let meta = {};\n  try { meta = $('Armar OCR').itemMatching(i).json || {}; } catch (e) {}\n  return { json: { nombre: it.json.name || meta.nombre || null, id: it.json.id || null, guardado: !!it.json.id, ocr: true, tipo: it.json.mimeType || null, error: it.json.error ? JSON.stringify(it.json.error).slice(0, 300) : null } };\n});"
+      }
+    },
+    {
+      "id": "a738acecYOUR_ID",
+      "name": "Leer textos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1000
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "a0c58d34YOUR_ID",
+      "name": "Ids a leer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ids = ($('Leer textos').first().json.body || {}).ids || [];\nreturn ids.filter(id => /^[A-Za-z0-9_-]{20,}$/.test(String(id))).slice(0, 50).map(id => ({ json: { id } }));"
+      }
+    },
+    {
+      "id": "830603e0YOUR_ID",
+      "name": "Exportar texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        1000
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + $json.id + '/export' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          },
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0122a6b5YOUR_ID",
+      "name": "Resumen textos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1000
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ids = $('Ids a leer').all();\nreturn $input.all().map((it, i) => {\n  const t = String(it.json.texto || '').replace(/^﻿/, '');\n  const plano = t.replace(/\\s+/g, ' ').trim();\n  return { json: { id: (ids[i] || {}).json ? ids[i].json.id : null, caracteres: plano.length, inicio: plano.slice(0, 500), final: plano.slice(-250), error: it.json.error ? JSON.stringify(it.json.error).slice(0, 200) : null } };\n});"
+      }
+    },
+    {
+      "id": "19dbe452YOUR_ID",
+      "name": "Bajar de a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        784,
+        96
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "b1d2e03aYOUR_ID",
+      "name": "Unir datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        -120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une los datos del documento (nombre, url, carpeta...) con el archivo descargado, para que viajen juntos por el bucle.\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  let meta = null;\n  try { meta = $('Bajar de a uno').itemMatching(i).json; } catch (e) {}\n  if (!meta || !meta.url) meta = $('Bajar de a uno').first(1).json;\n  const j = Object.assign({}, meta);\n  if (items[i].json && items[i].json.error) j.error = items[i].json.error;\n  salida.push({ json: j, binary: items[i].binary, pairedItem: { item: i } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "fe723277YOUR_ID",
+      "name": "Esperar 5 s (descarga)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1456,
+        -120
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "b622edc5YOUR_ID",
+      "name": "Crear Doc vacío",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "b0d7ee21YOUR_ID",
+      "name": "Crear Doc en Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        1300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,parents"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: String($json.body.nombre || '').trim(), mimeType: 'application/vnd.google-apps.document', parents: [$json.body.carpeta], description: String($json.body.descripcion || '') }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "Lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista": {
+      "main": [
+        [
+          {
+            "node": "Buscar en carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en carpeta": {
+      "main": [
+        [
+          {
+            "node": "Marcar existentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar": {
+      "main": [
+        [
+          {
+            "node": "¿Es PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es PDF?": {
+      "main": [
+        [
+          {
+            "node": "Leer PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Guardar texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer PDF": {
+      "main": [
+        [
+          {
+            "node": "Resumen PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumen PDF": {
+      "main": [
+        [
+          {
+            "node": "¿Guardar PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta": {
+      "main": [
+        [
+          {
+            "node": "Buscar carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar carpeta": {
+      "main": [
+        [
+          {
+            "node": "¿Falta la carpeta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Falta la carpeta?": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Guardar PDF?": {
+      "main": [
+        [
+          {
+            "node": "Subir de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Escaneado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir de a uno": {
+      "main": [
+        [
+          {
+            "node": "Resultado PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Subir PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s (PDF)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s (PDF)": {
+      "main": [
+        [
+          {
+            "node": "Subir de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Guardar texto?": {
+      "main": [
+        [
+          {
+            "node": "Crear de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear de a uno": {
+      "main": [
+        [
+          {
+            "node": "Resultado texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Doc": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s (Doc)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s (Doc)": {
+      "main": [
+        [
+          {
+            "node": "Crear de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Escaneado?": {
+      "main": [
+        [
+          {
+            "node": "Armar OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar OCR": {
+      "main": [
+        [
+          {
+            "node": "OCR de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OCR de a uno": {
+      "main": [
+        [
+          {
+            "node": "Resultado OCR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Subir con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir con OCR": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s (OCR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s (OCR)": {
+      "main": [
+        [
+          {
+            "node": "OCR de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer textos": {
+      "main": [
+        [
+          {
+            "node": "Ids a leer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ids a leer": {
+      "main": [
+        [
+          {
+            "node": "Exportar texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exportar texto": {
+      "main": [
+        [
+          {
+            "node": "Resumen textos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar existentes": {
+      "main": [
+        [
+          {
+            "node": "Bajar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bajar de a uno": {
+      "main": [
+        [
+          {
+            "node": "Preparar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar": {
+      "main": [
+        [
+          {
+            "node": "Unir datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir datos": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s (descarga)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s (descarga)": {
+      "main": [
+        [
+          {
+            "node": "Bajar de a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Doc vacío": {
+      "main": [
+        [
+          {
+            "node": "Crear Doc en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,421 @@
+{
+  "name": "Recepción datos Inscritos Evento Presencial",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 188680381,
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        80
+      ],
+      "id": "618718cfYOUR_ID",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "YOUR_ID": {
+          "name": "Tu credencial (YOUR_ID)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/'Env%C3%ADos%20WhatsApp'!A1%3AH",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "cccc38b7YOUR_ID",
+      "name": "Leer envíos anteriores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -432,
+        80
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepara cada inscrito nuevo: primer nombre (lo usa el flujo de ChatLevel), WhatsApp normalizado y si corresponde enviar.\n// Omite: número no válido, sin autorización de datos, un WhatsApp al que ya se le envió el flujo (hoja «Envíos WhatsApp»)\n// o si el evento ya empezó (el mensaje de ChatLevel es el recordatorio del evento).\nconst FIN_ENVIOS = '2026-11-26T09:00:00-05:00'; // inicio del evento (hora de Lima): después ya no se envía\nconst filas = $('Google Sheets Trigger').all().map((i) => i.json);\nconst log = (($input.first().json.values) || []).slice(1); // «Envíos WhatsApp»!A:H (sin encabezado)\nconst t = (x) => String(x ?? '').replace(/\\s+/g, ' ').trim();\nconst titulo = (s) => t(s).toLowerCase().replace(/(^|[\\s'’-])(\\p{L})/gu, (m, a, b) => a + b.toUpperCase());\nconst sinTildes = (s) => t(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();\n// Busca la columna por su título (tolera espacios o tildes distintos)\nconst campo = (fila, nombre) => { const k = Object.keys(fila).find((x) => sinTildes(x) === sinTildes(nombre)); return k ? fila[k] : ''; };\n// WhatsApp: deja solo dígitos con código de país (ChatLevel identifica al contacto así, sin «+»)\nconst normalizar = (raw) => {\n  let d = String(raw ?? '').replace(/\\D/g, '');\n  if (d.startsWith('00')) d = d.slice(2);\n  if (d.length === 9 && d.startsWith('9')) d = '51' + d;      // celular peruano sin código\n  if (/^51\\d{9}$/.test(d)) return d;                           // Perú: 51 + 9 dígitos\n  if (!d.startsWith('51') && d.length >= 10 && d.length <= 15) return d; // otro país con su código\n  return null;\n};\nconst enviados = new Map();\nlog.forEach((r) => { if (t(r[5]) === 'Enviado' && t(r[3])) enviados.set(t(r[3]), t(r[0])); });\nconst enEsteLote = new Set();\n\nreturn filas.map((f) => {\n  const nombre = titulo(campo(f, 'Nombre y apellido'));\n  const partes = nombre.split(' ').filter(Boolean);\n  const original = t(campo(f, 'WhatsApp'));\n  const telefono = normalizar(original);\n  const correo = t(campo(f, 'Correo electrónico')).toLowerCase();\n  let motivo = '';\n  if (Date.now() >= Date.parse(FIN_ENVIOS)) motivo = 'El evento ya empezó: no se envía el recordatorio';\n  else if (!telefono) motivo = 'Número de WhatsApp no válido: «' + original + '»';\n  else if (!t(campo(f, 'Autorización de datos'))) motivo = 'No marcó la autorización de datos';\n  else if (enviados.has(telefono)) motivo = 'Ya se le envió el flujo el ' + enviados.get(telefono) + ' (inscripción repetida)';\n  else if (enEsteLote.has(telefono)) motivo = 'Inscripción repetida en el mismo minuto';\n  if (!motivo) enEsteLote.add(telefono);\n  return { json: {\n    marca: t(campo(f, 'Marca temporal')), nombre_completo: nombre, primer_nombre: partes[0] || '', apellidos: partes.slice(1).join(' '),\n    correo, whatsapp_original: original, telefono: telefono || '', empresa: t(campo(f, 'Empresa')), cargo: t(campo(f, 'Cargo')),\n    enviar: !motivo, motivo,\n  } };\n});\n"
+      },
+      "id": "cb9aa26dYOUR_ID",
+      "name": "Preparar inscritos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.enviar }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a5c1e273YOUR_ID",
+      "name": "¿Enviar recordatorio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $json.telefono }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          }
+        }
+      },
+      "id": "62710aabYOUR_ID",
+      "name": "Buscar contacto en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        352,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "32e43c44YOUR_ID",
+      "name": "¿Ya existe en ChatLevel?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.chatlevel.ai/api/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: '+' + $('Preparar inscritos').item.json.telefono, first_name: $('Preparar inscritos').item.json.primer_nombre, last_name: $('Preparar inscritos').item.json.apellidos, email: $('Preparar inscritos').item.json.correo }) }}",
+        "options": {}
+      },
+      "id": "c6119f4dYOUR_ID",
+      "name": "Crear contacto en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -16
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "1e62980fYOUR_ID",
+      "name": "Esperar contacto nuevo",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('Preparar inscritos').item.json.telefono }}/send/1234567890?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          }
+        }
+      },
+      "id": "e916538fYOUR_ID",
+      "name": "Enviar flujo de ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Arma la fila para «Envíos WhatsApp» con el resultado de cada inscrito\nconst p = $('Preparar inscritos').item.json;\nconst r = $json;\nconst ahora = $now.setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss');\nconst texto = (e) => (typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify(e)).slice(0, 300);\nlet estado, detalle;\nif (!p.enviar) {\n  estado = 'Omitido'; detalle = p.motivo;\n} else {\n  // ¿El contacto ya existía o se creó? (si el nodo no corrió para este inscrito, se ignora)\n  let existia = null, errorCrear = null;\n  try { existia = !!$('Buscar contacto en ChatLevel').item.json.id; } catch (e) {}\n  if (existia === false) { try { const c = $('Crear contacto en ChatLevel').item.json; if (c.error) errorCrear = texto(c.error); } catch (e) {} }\n  // ChatLevel responde los errores con código 200 y { error: { code, message } }\n  const err = r.error || (r.body && r.body.error);\n  if (err) { estado = 'Error'; detalle = 'No se envió el flujo: ' + texto(err) + (errorCrear ? ' · Al crear el contacto: ' + errorCrear : ''); }\n  else { estado = 'Enviado'; detalle = 'Flujo enviado' + (existia === false ? ' · contacto nuevo creado en ChatLevel' : ' · el contacto ya existía en ChatLevel'); }\n}\nreturn { json: { fila: [ahora, p.nombre_completo, p.primer_nombre, p.telefono || p.whatsapp_original, p.correo, estado, detalle, p.marca] } };\n"
+      },
+      "id": "f231092eYOUR_ID",
+      "name": "Armar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/'Env%C3%ADos%20WhatsApp'!A%3AH:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [$json.fila] }) }}",
+        "options": {}
+      },
+      "id": "1d9833fdYOUR_ID",
+      "name": "Guardar en Envíos WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Leer envíos anteriores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer envíos anteriores": {
+      "main": [
+        [
+          {
+            "node": "Preparar inscritos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar inscritos": {
+      "main": [
+        [
+          {
+            "node": "¿Enviar recordatorio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Enviar recordatorio?": {
+      "main": [
+        [
+          {
+            "node": "Buscar contacto en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar contacto en ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe en ChatLevel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe en ChatLevel?": {
+      "main": [
+        [
+          {
+            "node": "Enviar flujo de ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear contacto en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear contacto en ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "Esperar contacto nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar contacto nuevo": {
+      "main": [
+        [
+          {
+            "node": "Enviar flujo de ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar flujo de ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "Armar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar registro": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Envíos WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

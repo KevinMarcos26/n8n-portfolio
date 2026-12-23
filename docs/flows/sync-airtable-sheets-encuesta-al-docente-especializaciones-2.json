@@ -1,0 +1,163 @@
+{
+  "name": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (24c)",
+  "nodes": [
+    {
+      "id": "951091cdYOUR_ID",
+      "name": "Nuevo registro Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "triggerField": "Creado",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "1da56f7cYOUR_ID",
+      "name": "Traer registro completo",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "id": "={{ $json.id }}",
+        "authentication": "airtableOAuth2Api"
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "3c55560dYOUR_ID",
+      "name": "Mapear a Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r = $json.fields || $json;\nconst af = [\"Marca temporal\", \"Puntuación\", \"Coloca tus apellidos y nombres completos:\", \"Coloca tu número de DNI:\", \"Pregunta 1. Bono convertible (NIC 32): ¿cómo debe contabilizarse este instrumento?\", \"Pregunta 2. Criterio principal para clasificar un activo financiero a costo amortizado según NIIF 9\", \"Pregunta 3. Para aplicar contabilidad de coberturas según NIIF 9 es obligatorio que:\", \"Pregunta 4. La medición de la mayoría de los pasivos financieros según NIIF 9 se realiza:\", \"Pregunta 5. El modelo de pérdida de crédito esperada (ECL) en NIIF 9 requiere que la entidad:\", \"Pregunta 6. Revelación de riesgos financieros bajo NIIF 7: afirmación correcta\", \"Pregunta 7. ¿Qué elemento debe revelarse según NIIF 7 respecto al riesgo de liquidez?\", \"Pregunta 8. Requerimiento de revelación bajo NIIF 7 relacionado con el valor razonable\", \"Pregunta 9. Propósito de revelar info cuantitativa y cualitativa sobre riesgos financieros (NIIF 7)\", \"Pregunta 10. NIIF 7: info a revelar sobre garantías y colaterales de instrumentos financieros\", \"Pregunta 11. Criterio para clasificar un activo financiero a valor razonable con cambios en resultados (NIIF 9)\", \"Pregunta 12. Pérdida esperada por deterioro: reconocimiento de provisiones en activos financieros (NIIF 9)\", \"Pregunta 13. Criterio principal para clasificar un activo financiero a costo amortizado\", \"Pregunta 14. Efecto de una reclasificación de activos financieros según NIIF 9 y su momento\", \"Pregunta 15. Condición para designar un pasivo financiero a valor razonable con cambios en resultados (NIIF 9)\", \"Pregunta 16. La base fiscal de un activo o pasivo según NIC 12 se define como:\", \"Pregunta 17. Cambio en la tasa impositiva: efecto sobre impuestos diferidos (NIC 12)\", \"Pregunta 18. Una diferencia temporaria imponible genera:\", \"Pregunta 19. Condición para reconocer un activo por impuestos diferidos (NIC 12)\", \"Pregunta 20. Según NIC 12, los impuestos diferidos se reconocen sobre:\"];\nconst qh = [\"Marca temporal\", \"Puntuación\", \"Coloca tus apellidos y nombres completos:\", \"Coloca tu número de DNI:\", \"Pregunta 1. \\nUna empresa emite un bono convertible, el cual otorga al tenedor la opción de convertir el bono en un número fijo de acciones a un precio predeterminado. \\nSegún NIC 32, ¿cómo debe contabilizarse este instrumento?\", \"Pregunta 2. \\n¿Cuál es el criterio principal para clasificar un activo financiero a costo amortizado según NIIF 9? \", \"Pregunta 3. \\nPara aplicar la contabilidad de coberturas según NIIF 9 es obligatorio que: \", \"Pregunta 4.\\nLa medición de la mayoría de los pasivos financieros según NIIF 9 se realiza: \", \"Pregunta 5. \\nEl modelo de pérdida de crédito esperada (ECL) en NIIF 9 requiere que la entidad: \", \"Pregunta 6. \\nRespecto a la revelación de riesgos financieros bajo la NIIF 7, ¿cuál de las siguientes afirmaciones es correcta?\", \"Pregunta 7. \\n¿Cuál de los siguientes elementos debe revelarse según la NIIF 7 respecto al riesgo de liquidez?\", \"Pregunta 8. \\n¿Cuál de las siguientes situaciones representa un requerimiento específico de revelación bajo la NIIF 7 relacionado con el valor razonable?\", \"Pregunta 9. \\n¿Qué propósito tiene la revelación de información cuantitativa y cualitativa sobre los riesgos financieros en los estados financieros, según la NIIF 7?       \", \"Pregunta 10. \\nSegún la NIIF 7, ¿qué información debe revelar una entidad en relación con garantías y colaterales relacionados con instrumentos financieros?           \", \"Pregunta 11. \\n¿Cuál es el criterio determinante para clasificar un activo financiero en la categoría de \\\"valor razonable con cambios en resultados\\\", según la NIIF 9?               \", \"Pregunta 12. \\nRespecto a la pérdida esperada por deterioro, ¿qué establece la NIIF 9 sobre el reconocimiento de provisiones en activos financieros?               \", \"Pregunta 13. \\n¿Cuál es el criterio principal para clasificar un activo financiero en la categoría de \\\"costo amortizado\\\"?   \", \"Pregunta 14. \\n¿Cuál es el efecto de una reclasificación de activos financieros según la NIIF 9, y en qué momento debe hacerse?              \", \"Pregunta 15. \\n¿Qué condición debe cumplirse para que un pasivo financiero sea designado a valor razonable con cambios en resultados según la NIIF 9?         \", \"Pregunta 16. \\nLa base fiscal de un activo o pasivo, según la NIC 12, se define como: \", \"Pregunta 17. \\nSi se produce un cambio en la tasa impositiva, según la NIC 12, el efecto sobre los activos y pasivos por impuestos diferidos se refleja: \", \"Pregunta 18. \\nUna diferencia temporaria imponible genera: \", \"Pregunta 19. \\nPara reconocer un activo por impuestos diferidos, la NIC 12 establece que debe ser probable que: \", \"Pregunta 20. \\nSegún la NIC 12, los impuestos diferidos se reconocen sobre: \"];\nconst out = {};\nout['categoria'] = \"Encuesta al Docente - Especializaciones\";\nout['cuenta'] = '';\nout['docente'] = (r['Docente'] !== undefined ? r['Docente'] : '');\nout['curso'] = '';\nout['tipo de curso'] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '' ? r['tipo de curso'] : 'Especialización');\nout['formulario'] = \"Encuesta al Docente - Especializaciones (24c) (Airtable)\";\nout['formId'] = '';\nfor (let i=0;i<af.length;i++){ out[qh[i]] = (r[af[i]] !== undefined ? r[af[i]] : ''); }\nconst _c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ($json.createdTime || '');\nif (!out['Marca temporal'] && _c) { try { out['Marca temporal'] = DateTime.fromISO(_c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { out['Marca temporal'] = _c; } }\nout['airtable_id'] = $json.id || '';\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "6ddbaa9bYOUR_ID",
+      "name": "Escribir en pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Encuesta al Docente - Especializaciones (24c)"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Nuevo registro Airtable": {
+      "main": [
+        [
+          {
+            "node": "Traer registro completo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer registro completo": {
+      "main": [
+        [
+          {
+            "node": "Mapear a Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapear a Sheet": {
+      "main": [
+        [
+          {
+            "node": "Escribir en pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

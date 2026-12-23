@@ -1,0 +1,221 @@
+{
+  "name": "Base Normativa · Extraer enlaces de páginas (gob.pe / El Peruano)",
+  "nodes": [
+    {
+      "id": "71600e45YOUR_ID",
+      "name": "Extraer enlaces",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "3aad9257YOUR_ID",
+      "name": "Páginas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Solo lectura. body: { paginas: [url de gob.pe o elperuano.pe, ...] (máx. 30), filtro?, subpaginas?, solo_url?, buscar? }\nconst body = $('Extraer enlaces').first().json.body || {};\nconst lista = (Array.isArray(body.paginas) ? body.paginas : [])\n  .map(u => String(u || '').trim())\n  .filter(u => /^https:\\/\\/([a-z0-9-]+\\.)*(gob\\.pe|elperuano\\.pe)(\\/|$)/i.test(u))\n  .slice(0, 30);\nif (!lista.length) throw new Error('Manda body.paginas con 1 a 30 URLs de gob.pe o elperuano.pe');\nreturn lista.map(u => ({ json: { pagina: u } }));"
+      }
+    },
+    {
+      "id": "e7ee15f6YOUR_ID",
+      "name": "Resultado enlaces",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p = $input.all().map(i => i.json);\nreturn [{ json: { paginas: p.length, total_enlaces: p.reduce((s, x) => s + (x.total || 0), 0), resultados: p } }];"
+      }
+    },
+    {
+      "id": "242afef7YOUR_ID",
+      "name": "Esperar 6 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 6,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "ec26c9beYOUR_ID",
+      "name": "Abrir página",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pagina }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "BaseNormativa-Agentes/1.0 (robot de consulta de Firma Contable via n8n; lee normas publicas, 1 pagina cada 6 s)"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "es-PE,es;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "outputPropertyName": "data",
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "00f63a76YOUR_ID",
+      "name": "Enlaces de la página",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Enlaces a documentos: <a href>, URLs de cdn.www.gob.pe dentro de los datos de la página y, en El Peruano, el PDF de la norma.\n// Con body.subpaginas = true también devuelve los enlaces a otras páginas de gob.pe como \"ruta | texto\".\n// Con body.buscar = \"regex\" devuelve hasta 15 fragmentos del HTML donde aparece (diagnóstico).\n// body.filtro (regex) se aplica a la URL y al texto de cada enlace.\nconst r = $input.first().json || {};\nlet pagina = '';\ntry { pagina = $('Esperar 6 s').first().json.pagina || ''; } catch (e) {}\nconst body = $('Extraer enlaces').first().json.body || {};\nlet html = '';\ntry { const buf = await this.helpers.getBinaryDataBuffer(0, 'data'); html = buf.toString('utf8'); } catch (e) { html = String(r.body ?? r.data ?? ''); }\nconst estado = r.statusCode || (r.error ? 'error: ' + String(r.error.message || r.error).slice(0, 120) : 'sin respuesta');\nconst ENT = { nbsp: ' ', amp: '&', quot: '\"', lt: '<', gt: '>', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', deg: '°', ordm: 'º', uuml: 'ü' };\nconst ent = s => String(s)\n  .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))\n  .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n  .replace(/&([a-z]+);/gi, (m, k) => ENT[k] !== undefined ? ENT[k] : m);\nconst texto = s => ent(String(s).replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\\s+/g, ' ').trim();\nconst corto = s => String(s).replace(/^[^<>]*>\\s*/, '').split('Disponible en formato')[0].trim().slice(0, 220);\nconst nombreArchivo = u => { let a = u.split(/[?#]/)[0].split('/').pop(); try { a = decodeURIComponent(a); } catch (e) {} return a; };\nconst DOC = /(cdn\\.www\\.gob\\.pe\\/uploads\\/document\\/file\\/|\\/api\\/archivo\\/file\\/|\\.(pdf|docx?|xlsx?)(\\?|#|$))/i;\nconst SUB = /^https:\\/\\/www\\.gob\\.pe\\/(?:es\\/)?(?:[a-z]\\/\\d+|institucion\\/[^\\/]+\\/(?:normas-legales|informes-publicaciones|publicaciones|colecciones)\\/)/i;\nlet filtro = null;\nif (body.filtro) { try { filtro = new RegExp(String(body.filtro), 'i'); } catch (e) {} }\nconst mapa = new Map();\nconst sub = new Map();\nlet m;\nconst reA = /<a\\b([^>]*?)>([\\s\\S]*?)<\\/a>/gi;\nwhile ((m = reA.exec(html)) && mapa.size < 300) {\n  const attrs = m[1];\n  const h = attrs.match(/href\\s*=\\s*[\"']([^\"']+)[\"']/i);\n  if (!h) continue;\n  let u = ent(h[1]).trim();\n  try { u = new URL(u, pagina || 'https://www.gob.pe/').href; } catch (e) { continue; }\n  if (!DOC.test(u)) {\n    if (body.subpaginas && SUB.test(u) && u.split('#')[0] !== pagina && !sub.has(u)) {\n      const t = texto(m[2]).slice(0, 200);\n      const d = corto(texto(html.slice(m.index + m[0].length, m.index + m[0].length + 1500)));\n      if (t || d) sub.set(u, { t, d });\n    }\n    continue;\n  }\n  const etiqueta = (attrs.match(/(?:aria-label|title|data-title)\\s*=\\s*[\"']([^\"']+)[\"']/i) || [])[1] || '';\n  const prev = mapa.get(u) || {};\n  mapa.set(u, { url: u, archivo: nombreArchivo(u), texto_enlace: texto(m[2]).slice(0, 160) || prev.texto_enlace || '', etiqueta: ent(etiqueta) || prev.etiqueta || '', contexto: texto(html.slice(Math.max(0, m.index - 2500), m.index)).slice(-260) || prev.contexto || '' });\n}\nconst crudo = ent(html.replace(/\\\\u([0-9a-fA-F]{4})/g, (x, c) => String.fromCharCode(parseInt(c, 16))).replace(/\\\\\\//g, '/').replace(/\\\\\"/g, '\"'));\nconst reCdn = /https?:\\/\\/cdn\\.www\\.gob\\.pe\\/uploads\\/document\\/file\\/[^\"'\\s<>\\\\]+/gi;\nconst reCampo = /\"(?:title|name|nombre|filename|file_name|description|descripcion|label|caption|summary)\"\\s*:\\s*\"([^\"]{4,220})\"/gi;\nwhile ((m = reCdn.exec(crudo)) && mapa.size < 300) {\n  const u = m[0].replace(/[),;.]+$/, '');\n  const zona = crudo.slice(Math.max(0, m.index - 900), m.index + 600);\n  const campos = [];\n  let c;\n  reCampo.lastIndex = 0;\n  while ((c = reCampo.exec(zona)) && campos.length < 6) if (!campos.includes(c[1])) campos.push(c[1]);\n  const prev = mapa.get(u);\n  if (prev) { if (!prev.etiqueta && campos.length) prev.etiqueta = campos.join(' | ').slice(0, 300); continue; }\n  mapa.set(u, { url: u, archivo: nombreArchivo(u), texto_enlace: '', etiqueta: campos.join(' | ').slice(0, 300), contexto: texto(crudo.slice(Math.max(0, m.index - 1500), m.index)).slice(-260) });\n}\nif (body.subpaginas) {\n  const reSub = /(?:https?:\\/\\/www\\.gob\\.pe)?(\\/(?:es\\/)?(?:institucion\\/[a-z0-9-]+\\/(?:informes-publicaciones|normas-legales)\\/\\d+[a-z0-9%-]*|[il]\\/\\d+))/gi;\n  while ((m = reSub.exec(crudo)) && sub.size < 400) {\n    const u = 'https://www.gob.pe' + m[1];\n    if (sub.has(u) || u === pagina) continue;\n    const zona = crudo.slice(Math.max(0, m.index - 600), m.index + 900);\n    const campos = [];\n    let c;\n    reCampo.lastIndex = 0;\n    while ((c = reCampo.exec(zona)) && campos.length < 4) if (!campos.includes(c[1])) campos.push(c[1]);\n    sub.set(u, { t: campos.join(' | ').slice(0, 300), d: corto(texto(crudo.slice(m.index, m.index + 900))) });\n  }\n}\nlet debug = null;\nif (body.buscar) { try { const rb = new RegExp(String(body.buscar), 'gi'); debug = []; let x; while ((x = rb.exec(crudo)) && debug.length < 15) { debug.push(crudo.slice(Math.max(0, x.index - 150), x.index + 250)); if (!x[0].length) rb.lastIndex++; } } catch (e) { debug = ['regex inválida']; } }\nconst og = html.match(/\\/api\\/archivo\\/thumbnail\\/([^\\/\"'\\s]+)\\/\\*\\/([0-9]+-[0-9]+)_thumb\\.jpg/);\nif (og) {\n  const u = 'https://busquedas.elperuano.pe/api/archivo/file/' + og[1] + '/%2A/' + og[2] + '.pdf';\n  const t = (html.match(/<title>([\\s\\S]*?)<\\/title>/i) || [])[1] || '';\n  mapa.set(u, { url: u, archivo: og[2] + '.pdf', texto_enlace: 'PDF de El Peruano', etiqueta: texto(t).slice(0, 300), contexto: '' });\n}\nlet lista = [...mapa.values()].filter(e => !/\\/preview_[^\\/]*\\.(jpe?g|png)(\\?|$)/i.test(e.url));\nif (filtro) lista = lista.filter(e => filtro.test(e.url + ' ' + e.archivo + ' ' + e.texto_enlace + ' ' + e.etiqueta + ' ' + e.contexto));\nconst salida = { pagina, estado, bytes: html.length, total: lista.length, enlaces: body.solo_url ? lista.slice(0, 150).map(e => e.url) : lista.slice(0, 150) };\nif (body.subpaginas) { const todas = [...sub]; const ok = todas.filter(([u, v]) => !filtro || filtro.test(u + ' ' + v.t + ' ' + v.d)); salida.subpaginas_total = todas.length; salida.subpaginas = ok.slice(0, 200).map(([u, v]) => u.replace(/^https:\\/\\/www\\.gob\\.pe/, '') + ' | ' + (v.d || v.t)); }\nif (debug) salida.debug = debug;\nif (!lista.length && !sub.size && !debug) salida.nota = texto(html).slice(0, 300);\nreturn [{ json: salida }];"
+      }
+    },
+    {
+      "id": "d8db486fYOUR_ID",
+      "name": "De a una",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Extraer enlaces": {
+      "main": [
+        [
+          {
+            "node": "Páginas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Páginas": {
+      "main": [
+        [
+          {
+            "node": "De a una",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 6 s": {
+      "main": [
+        [
+          {
+            "node": "Abrir página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abrir página": {
+      "main": [
+        [
+          {
+            "node": "Enlaces de la página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enlaces de la página": {
+      "main": [
+        [
+          {
+            "node": "De a una",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a una": {
+      "main": [
+        [
+          {
+            "node": "Resultado enlaces",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar 6 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

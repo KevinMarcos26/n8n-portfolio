@@ -1,0 +1,1765 @@
+[
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Academia - El peruano scraper",
+  "slug": "academia-el-peruano-scraper",
+  "nodos": 23,
+  "integraciones": [
+   "Data Tables de n8n",
+   "El Peruano",
+   "GitHub Actions",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "OpenAI",
+   "Programación (cron)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, Programado (cron)",
+  "descripcion": "Scraper de El Peruano que detecta normas nuevas relevantes y envía alertas normativas.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga adicional de documentos (2)",
+  "slug": "base-normativa-carga-adicional-de-documentos-2",
+  "nodos": 13,
+  "integraciones": [
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SUNAT",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Segunda carga de la base: NIIF y NIC vigentes, convenios de doble imposición, índices y boletines de jurisprudencia.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga de informes SUNAT",
+  "slug": "base-normativa-carga-de-informes-sunat",
+  "nodos": 13,
+  "integraciones": [
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "SUNAT",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Carga los informes y oficios jurídicos de SUNAT (2015-2026) leyendo los índices anuales oficiales.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga de jurisprudencia",
+  "slug": "base-normativa-carga-de-jurisprudencia",
+  "nodos": 5,
+  "integraciones": [
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Carga jurisprudencia oficial: boletines del Tribunal Fiscal, precedentes laborales y plenos supremos.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga de pendientes",
+  "slug": "base-normativa-carga-de-pendientes",
+  "nodos": 16,
+  "integraciones": [
+   "El Peruano",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Carga documentos pendientes de la base (precedentes y plenos laborales), con OCR para PDF escaneados.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga de RTF desde boletines",
+  "slug": "base-normativa-carga-de-rtf-desde-boletines",
+  "nodos": 19,
+  "integraciones": [
+   "Extracción de archivos",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Subflujos"
+  ],
+  "disparador": "Manual, Llamado por otro flujo (subflujo)",
+  "descripcion": "Lee los boletines del Tribunal Fiscal, extrae las resoluciones citadas (número, tema y sumilla) y carga con OCR las que faltan.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga inicial de documentos oficiales",
+  "slug": "base-normativa-carga-inicial-de-documentos-oficiales",
+  "nodos": 10,
+  "integraciones": [
+   "El Peruano",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SUNAT",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Descarga normas oficiales (SUNAT, MEF, El Peruano) y las sube a las subcarpetas de la base en Google Drive.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Carga Laboral",
+  "slug": "base-normativa-carga-laboral",
+  "nodos": 12,
+  "integraciones": [
+   "El Peruano",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Carga la base laboral: normas consolidadas, compilaciones oficiales y secciones de compendios divididas por norma.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Cargar normas desde lista",
+  "slug": "base-normativa-cargar-normas-desde-lista",
+  "nodos": 38,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "SUNAT",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Carga normas oficiales desde una lista (PDF tal cual, HTML convertido a Google Doc), con vista previa y control de duplicados.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Cargar PDF grandes por partes",
+  "slug": "base-normativa-cargar-pdf-grandes-por-partes",
+  "nodos": 60,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Descarga PDF oficiales grandes por partes (Range) y los sube con OCR como Google Docs; incluye utilidades de renombre y limpieza.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Contar RTF guardadas",
+  "slug": "base-normativa-contar-rtf-guardadas",
+  "nodos": 5,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Manual",
+  "descripcion": "Cuenta las resoluciones del Tribunal Fiscal guardadas, en total y por año.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Extraer enlaces de páginas (gob.pe / El Peruano)",
+  "slug": "base-normativa-extraer-enlaces-de-paginas-gob-pe-el-peruano",
+  "nodos": 7,
+  "integraciones": [
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Solo lectura: abre páginas de gob.pe o El Peruano de a una y devuelve los enlaces a PDF con su contexto.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · Actualización (maestro)",
+  "slug": "base-normativa-mensual-actualizacion-maestro",
+  "nodos": 21,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Programación (cron)",
+   "Subflujos"
+  ],
+  "disparador": "Programado (cron), Manual",
+  "descripcion": "Orquestador mensual: corre los flujos de normas, SUNAT y Tribunal Fiscal, actualiza el registro y deja un informe en un Google Doc.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · Casaciones El Peruano",
+  "slug": "base-normativa-mensual-casaciones-el-peruano",
+  "nodos": 42,
+  "integraciones": [
+   "Data Tables de n8n",
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo), Manual",
+  "descripcion": "Mensual: busca cuadernillos de casaciones nuevos en El Peruano y los indexa de a uno, con pausas y control de memoria.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · Guardar documentos",
+  "slug": "base-normativa-mensual-guardar-documentos",
+  "nodos": 16,
+  "integraciones": [
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "SUNAT",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo), Manual",
+  "descripcion": "Subflujo del mantenimiento mensual: revisa duplicados, descarga con reintentos y sube a Drive como PDF o Google Doc (con OCR).",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · Normas El Peruano",
+  "slug": "base-normativa-mensual-normas-el-peruano",
+  "nodos": 16,
+  "integraciones": [
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo), Manual",
+  "descripcion": "Busca en El Peruano las normas del último mes, elige las tributarias, laborales y contables que faltan y las manda a guardar.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · RTF del Tribunal Fiscal",
+  "slug": "base-normativa-mensual-rtf-del-tribunal-fiscal",
+  "nodos": 15,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo), Manual",
+  "descripcion": "Busca los boletines recientes del Tribunal Fiscal, extrae las resoluciones citadas y envía a guardar las que faltan en la base.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Mensual · SUNAT",
+  "slug": "base-normativa-mensual-sunat",
+  "nodos": 13,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "SUNAT",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo), Manual",
+  "descripcion": "Revisa los índices de SUNAT del año, elige lo nuevo que falta en la base y lo manda a guardar.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Operaciones Drive (subflujo)",
+  "slug": "base-normativa-operaciones-drive-subflujo",
+  "nodos": 26,
+  "integraciones": [
+   "Extracción de archivos",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo)",
+  "descripcion": "Subflujo del servidor MCP: lista, busca y lee documentos solo dentro de la carpeta de Drive de la base normativa.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Precedentes desde El Peruano",
+  "slug": "base-normativa-precedentes-desde-el-peruano",
+  "nodos": 12,
+  "integraciones": [
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Indexa separatas de El Peruano (precedentes, plenos y casaciones), las divide por código y guarda recortes como Google Docs.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Registro de documentos",
+  "slug": "base-normativa-registro-de-documentos",
+  "nodos": 28,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SUNAT",
+   "Subflujos"
+  ],
+  "disparador": "Manual, Llamado por otro flujo (subflujo)",
+  "descripcion": "Inventaría los documentos tributarios y laborales de la base, los clasifica con las listas de fuentes oficiales y llena una hoja de registro.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · RTF por número (subflujo)",
+  "slug": "base-normativa-rtf-por-numero-subflujo",
+  "nodos": 15,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo)",
+  "descripcion": "Subflujo de un agente: busca una resolución del Tribunal Fiscal por número; si falta, descarga el PDF oficial, le aplica OCR y devuelve los párrafos pertinentes.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Servidor MCP para agentes",
+  "slug": "base-normativa-servidor-mcp-para-agentes",
+  "nodos": 6,
+  "integraciones": [
+   "Herramientas del agente",
+   "Servidor MCP"
+  ],
+  "disparador": "Servidor MCP",
+  "descripcion": "Servidor MCP protegido con token que conecta agentes de OpenAI con la carpeta de Drive de la base normativa (listar, buscar y leer).",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Verificar informes SUNAT",
+  "slug": "base-normativa-verificar-informes-sunat",
+  "nodos": 7,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SUNAT"
+  ],
+  "disparador": "Manual",
+  "descripcion": "Compara los informes guardados con los índices oficiales de SUNAT y devuelve los que faltan o sobran.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Verificar índice de casaciones",
+  "slug": "base-normativa-verificar-indice-de-casaciones",
+  "nodos": 6,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Solo lectura: cuenta cuadernillos y fallos por año y lista faltantes, filas descuadradas y documentos repetidos.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Base normativa y agentes de IA (RAG + MCP)",
+  "nombre": "Base Normativa · Índice de casaciones El Peruano",
+  "slug": "base-normativa-indice-de-casaciones-el-peruano",
+  "nodos": 29,
+  "integraciones": [
+   "El Peruano",
+   "Esperas y aprobaciones",
+   "Extracción de archivos",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Subflujos",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, Llamado por otro flujo (subflujo)",
+  "descripcion": "Arma el índice de casaciones de El Peruano 2015-2026: hojas por año y documentos con los fallos de fondo para los agentes.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Inteligencia artificial",
+  "nombre": "Academia - Competitive Intelligence Report",
+  "slug": "academia-competitive-intelligence-report",
+  "nodos": 16,
+  "integraciones": [
+   "AI Agent",
+   "Apify",
+   "Esperas y aprobaciones",
+   "GitHub Actions",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Modelos de lenguaje",
+   "OpenAI",
+   "Programación (cron)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, Programado (cron)",
+  "descripcion": "**Inteligencia competitiva con IA**. Cada dos semanas dispara scrapers (GitHub Actions + tareas de Apify de LinkedIn y Facebook) sobre la oferta de los competidores. n8n prepara el contexto (fechas de inicio, rangos de precio, temas en tendencia, cambios vs. el período anterior, engagement en redes) y un **AI Agent (OpenAI)** con rol de analista de growth genera un reporte ejecutivo: tabla comparativa de precios y fechas, patrones, oportunidades, recomendaciones accionables y una biblioteca de *hooks*. El resultado se convierte a HTML y se envía por email.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Inteligencia artificial",
+  "nombre": "🤖 Meta Ads - Chat IA con Lenguaje Natural",
+  "slug": "meta-ads-chat-ia-con-lenguaje-natural",
+  "nodos": 15,
+  "integraciones": [
+   "AI Agent",
+   "Chat de n8n",
+   "Google Analytics",
+   "HTTP / APIs REST",
+   "Herramientas del agente",
+   "Memoria de conversación",
+   "Meta Graph API",
+   "Modelos de lenguaje",
+   "OpenAI"
+  ],
+  "disparador": "Chat",
+  "descripcion": "**Agente conversacional para consultar Meta Ads en lenguaje natural**. Un AI Agent con memoria de conversación y seis herramientas HTTP (insights de campañas, conjuntos y anuncios, lista de campañas, resumen de cuenta y rangos de fechas personalizados) responde preguntas como *“¿qué campaña tuvo mejor CPL esta semana?”*.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Inteligencia artificial",
+  "nombre": "🎙️ Transcribir audio (OpenAI)",
+  "slug": "transcribir-audio-openai",
+  "nodos": 6,
+  "integraciones": [
+   "Formularios n8n",
+   "JavaScript (Code)",
+   "OpenAI"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario para subir un audio (WhatsApp, reunión, entrevista) y obtener la transcripción con Whisper de OpenAI.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Inteligencia artificial",
+  "nombre": "🔧 WhatsApp - Gasto y mensajes (herramienta del chat)",
+  "slug": "whatsapp-gasto-y-mensajes-herramienta-del-chat",
+  "nodos": 5,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Meta Graph API",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo)",
+  "descripcion": "Herramienta del chat de IA: consulta mensajes y gasto de WhatsApp Business por rango de fechas y convierte el gasto a soles.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "LI Agentes 1 · Tendencias LinkedIn + Alarma 10x",
+  "slug": "li-agentes-1-tendencias-linkedin-alarma-10x",
+  "nodos": 9,
+  "integraciones": [
+   "Apify",
+   "Data Tables de n8n",
+   "Gmail",
+   "JavaScript (Code)",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada día lee posts públicos del nicho contable en LinkedIn (Apify), calcula la media de interacción y alerta si un post la supera 10 veces.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "LI Agentes 2 · Redactor experto",
+  "slug": "li-agentes-2-redactor-experto",
+  "nodos": 16,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Formularios n8n",
+   "JavaScript (Code)",
+   "Modelos de lenguaje",
+   "OpenAI",
+   "SUNAT",
+   "Subflujos"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario: un equipo de agentes expertos (NIIF, NIA, SUNAT, IA) redacta el post, un revisor técnico lo audita con fuentes oficiales y se envía a aprobación.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "LI Agentes 3 · Aprobar y publicar",
+  "slug": "li-agentes-3-aprobar-y-publicar",
+  "nodos": 22,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Drive",
+   "JavaScript (Code)",
+   "LinkedIn",
+   "OpenAI",
+   "Subflujos",
+   "YouTube"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo)",
+  "descripcion": "Subflujo por post: genera la imagen, pide aprobación por correo, espera la hora ideal y publica en LinkedIn.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "LI Agentes 4 · Rendimiento que avisa al Redactor",
+  "slug": "li-agentes-4-rendimiento-que-avisa-al-redactor",
+  "nodos": 11,
+  "integraciones": [
+   "Apify",
+   "Data Tables de n8n",
+   "Gmail",
+   "JavaScript (Code)",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada día mide el rendimiento de los posts publicados (métricas públicas vía Apify), lo compara con la media y guarda el aprendizaje para el redactor.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "LI Agentes 5 · Entregar carrusel al PC (disco D)",
+  "slug": "li-agentes-5-entregar-carrusel-al-pc-disco-d",
+  "nodos": 4,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Webhooks",
+   "YouTube"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Webhook con token que devuelve las slides de un post de carrusel para que un script local arme el PDF.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 1 · Tendencias + Alarma 10x",
+  "slug": "yt-agentes-1-tendencias-alarma-10x",
+  "nodos": 9,
+  "integraciones": [
+   "Apify",
+   "Data Tables de n8n",
+   "Gmail",
+   "JavaScript (Code)",
+   "Programación (cron)",
+   "YouTube"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada día busca videos del nicho contable en YouTube (Apify), calcula la media y alerta si un video la supera 10 veces.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 2 · Guionista con gancho",
+  "slug": "yt-agentes-2-guionista-con-gancho",
+  "nodos": 16,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Formularios n8n",
+   "Gmail",
+   "JavaScript (Code)",
+   "Modelos de lenguaje",
+   "OpenAI",
+   "SUNAT",
+   "YouTube",
+   "Zoom"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario que genera un guion por escenas con gancho en el primer segundo, usando tendencias del nicho y aprendizajes de retención.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 3 · Miniaturas y escenas",
+  "slug": "yt-agentes-3-miniaturas-y-escenas",
+  "nodos": 16,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Formularios n8n",
+   "Gmail",
+   "Google Drive",
+   "JavaScript (Code)",
+   "OpenAI",
+   "YouTube"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Con el ID de un guion genera 10 miniaturas (la IA puntúa y elige las 3 mejores) y una imagen por escena en Drive.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 4 · Subida a la hora ideal",
+  "slug": "yt-agentes-4-subida-a-la-hora-ideal",
+  "nodos": 13,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Formularios n8n",
+   "Gmail",
+   "JavaScript (Code)",
+   "YouTube"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Recibe el video final, lo sube a YouTube como privado, pide aprobación por correo y lo programa a la hora de mayor audiencia.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 5 · Retención que avisa al guionista",
+  "slug": "yt-agentes-5-retencion-que-avisa-al-guionista",
+  "nodos": 11,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Programación (cron)",
+   "YouTube"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada día mide la retención de los videos (YouTube Analytics), guarda el aprendizaje para el guionista y avisa si la gente se va al inicio.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Agentes de contenido (YouTube y LinkedIn)",
+  "nombre": "YT Agentes 6 · Entregar carpeta al PC (disco D)",
+  "slug": "yt-agentes-6-entregar-carpeta-al-pc-disco-d",
+  "nodos": 8,
+  "integraciones": [
+   "Compresión (ZIP)",
+   "Data Tables de n8n",
+   "Google Drive",
+   "JavaScript (Code)",
+   "Webhooks",
+   "YouTube"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Webhook con token que empaqueta en ZIP la carpeta de un guion (miniaturas, escenas y guion) para descargarla en la PC.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia",
+  "slug": "aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-4",
+  "nodos": 70,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Correo nuevo",
+  "descripcion": "Convierte correos entrantes en **leads accionables**. Vigila un buzón de Gmail y clasifica cada correo: **solicitudes de cotización** de entidades (extrae entidad, plazo y remitente con reglas y regex), **descargas de brochure** desde la web (nombre, curso, correo, teléfono) y reenvíos internos. Registra cada lead en Google Sheets, actualiza campos personalizados del contacto en el **CRM conversacional ChatLevel** vía API y dispara un flujo de **WhatsApp** al vendedor asignado.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia Asesora",
+  "slug": "aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure",
+  "nodos": 70,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Correo nuevo",
+  "descripcion": "Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón de una vendedora: misma lógica de clasificación de correos, registro en Google Sheets, actualización del contacto en ChatLevel y aviso por WhatsApp.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia Director",
+  "slug": "aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-3",
+  "nodos": 70,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Correo nuevo",
+  "descripcion": "Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón de otro vendedor, con un filtro de asunto más flexible para los avisos de brochure.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia email capacitacion",
+  "slug": "aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-2",
+  "nodos": 52,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Correo nuevo",
+  "descripcion": "Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón general del área de capacitación (sin la rama de reenvíos internos).",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Avisos Linkedin API IO",
+  "slug": "avisos-linkedin-api-io",
+  "nodos": 4,
+  "integraciones": [
+   "Gmail",
+   "Google Sheets",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Recibe por webhook los eventos de la herramienta de outreach de LinkedIn, filtra solo las **respuestas de prospectos**, avisa al vendedor por Gmail y marca en Google Sheets que el lead respondió.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Ofertas_laborales Academia",
+  "slug": "ofertas-laborales-academia",
+  "nodos": 83,
+  "integraciones": [
+   "Airtable",
+   "Esperas y aprobaciones",
+   "Firecrawl",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Monitor programado de **ofertas laborales por perfil** (contabilidad, finanzas, analista, controller, compliance, costos, ERP/SAP, etc.). Para cada perfil consulta portales de empleo y Firecrawl, normaliza las ofertas con código y las sincroniza (upsert) en **Airtable**, con pausas entre llamadas para respetar límites.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "Prospección Leads Linkedin",
+  "slug": "prospeccion-leads-linkedin",
+  "nodos": 19,
+  "integraciones": [
+   "Apify",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Waalaxy",
+   "Webhooks"
+  ],
+  "disparador": "Manual, Webhook",
+  "descripcion": "Pipeline de **identificación de decisores B2B en LinkedIn**. Una tarea de Apify busca perfiles por cargo objetivo (p. ej. *Gerente de Administración y Finanzas*), se filtran solo perfiles reales, se separa nombre y cargo, y cada lead se guarda sin duplicados en Google Sheets con un estado de pipeline. Luego un loop por lotes (con pausas para respetar límites de API) los importa a una lista de **Waalaxy** para el outreach. Cuando un prospecto responde, Waalaxy dispara un webhook: n8n avisa al equipo comercial por email y registra el lead en *Leads Calificados*.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "SEACE Cotizar - Descargar Archivos",
+  "slug": "seace-cotizar-descargar-archivos",
+  "nodos": 10,
+  "integraciones": [
+   "Apify",
+   "Formularios n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SEACE",
+   "Webhooks"
+  ],
+  "disparador": "Formulario, Webhook",
+  "descripcion": "Formulario que dispara un actor de Apify para **descargar automáticamente los documentos de una contratación menor** en SEACE (requerimiento y archivos de la sección Cotizar). El actor devuelve los archivos en base64 a un webhook; n8n los convierte en adjuntos y los envía por Gmail (o avisa si no hubo archivos).",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "SEACE Multi-Keyword Monitor 2.0",
+  "slug": "seace-multi-keyword-monitor-2-0",
+  "nodos": 7,
+  "integraciones": [
+   "Gmail",
+   "JavaScript (Code)",
+   "SEACE",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Detección de **oportunidades B2B en compras públicas** (SEACE, Perú). Scrapers en Apify (Playwright + proxy residencial) buscan ~20 palabras clave varias veces al día y envían los resultados a este webhook. n8n deduplica por ID de procedimiento, agrupa por palabra clave y envía un reporte HTML al equipo comercial. Cada oportunidad trae un botón que abre el formulario de descarga **precargado** con los datos del procedimiento.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Prospección y generación de leads",
+  "nombre": "SEACE PRO - Descargar Documentos",
+  "slug": "seace-pro-descargar-documentos",
+  "nodos": 8,
+  "integraciones": [
+   "Apify",
+   "Formularios n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "SEACE",
+   "Webhooks"
+  ],
+  "disparador": "Formulario, Webhook",
+  "descripcion": "Versión para **SEACE PRO** (procedimientos de más de 8 UIT): el formulario recibe ID de referencia, entidad y servicio, ejecuta un actor de Apify que busca el procedimiento con varias estrategias y descarga todos sus documentos, y n8n los envía por correo como adjuntos.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Cobranza ChatLevel WhatsApp - Loop Seguro 3.0",
+  "slug": "cobranza-chatlevel-whatsapp-loop-seguro-3-0",
+  "nodos": 38,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "**Cobranza automática semanal**. Lee las matrículas en cuotas desde Google Sheets, calcula para cada alumno la deuda vencida (cuotas, vencimientos y días de atraso), y para quienes tienen deuda actualiza los campos del contacto en ChatLevel (curso, total, cantidad y detalle de cuotas) y envía una plantilla de WhatsApp de cobranza. Procesa uno por uno con pausas para no saturar la API.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "eventos_mercado_pago",
+  "slug": "eventos-mercado-pago",
+  "nodos": 2,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "Mercado Pago",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Webhook receptor de eventos de **Mercado Pago** (notificaciones de pago), base para conciliar pagos con las ventas.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Recepción datos Inscritos Evento Presencial",
+  "slug": "recepcion-datos-inscritos-evento-presencial",
+  "nodos": 11,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Cambio en Google Sheets",
+  "descripcion": "Recibe los inscritos de un evento presencial y los registra en Google Sheets y en el CRM.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Recepción datos inscritos web",
+  "slug": "recepcion-datos-inscritos-web",
+  "nodos": 43,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Sincronización de **matrículas** desde el sistema de ventas. Recibe cada negociación por webhook, la transforma (una fila por curso, valor de venta e IGV, cuotas y vencimientos dinámicos, teléfono normalizado con código de país) y la registra en Google Sheets. Después hace un **upsert del contacto en ChatLevel** (busca por teléfono; actualiza o crea) y dispara un flujo de bienvenida por WhatsApp. Las actualizaciones de datos personales se tratan en una rama aparte (append-or-update por documento).",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Recepción de Datos de Ventas - Portal Academia 2.0",
+  "slug": "recepcion-de-datos-de-ventas-portal-academia-2-0",
+  "nodos": 22,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Recibe ventas del portal por webhook, las registra en Google Sheets según su tipo y sincroniza el contacto en ChatLevel (busca, crea si no existe) disparando el flujo de WhatsApp correspondiente.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Recepción de Leads de Chat Level",
+  "slug": "recepcion-de-leads-de-chat-level",
+  "nodos": 4,
+  "integraciones": [
+   "Google Contacts",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Webhook que recibe los leads capturados por el chatbot de ChatLevel y los crea como contactos en **Google Contacts**, respondiendo al webhook al terminar.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "SUS · Encuesta comunidad → ChatLevel",
+  "slug": "sus-encuesta-comunidad-chatlevel",
+  "nodos": 17,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Data Tables de n8n",
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Recibe cada respuesta de una encuesta de Google Forms (vía Apps Script), busca o crea el contacto en ChatLevel y dispara el flujo de bienvenida.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "SUS · Formulario Meta → ChatLevel",
+  "slug": "sus-formulario-meta-chatlevel",
+  "nodos": 23,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Data Tables de n8n",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, Cambio en Google Sheets",
+  "descripcion": "Recibe los leads de formularios de Meta Ads y los carga en ChatLevel (busca o crea el contacto y dispara el flujo de entrada).",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "CRM, ventas y cobranza",
+  "nombre": "Webhook Zoom Academia Webinar 3.0",
+  "slug": "webhook-zoom-academia-webinar-3-0",
+  "nodos": 101,
+  "integraciones": [
+   "ChatLevel (CRM + WhatsApp)",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks",
+   "Zoom"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Gestión de **inscritos a webinars de Zoom**. Recibe los eventos del webhook de Zoom, normaliza los datos del registrante según el webinar, los registra en Google Sheets y sincroniza el contacto en ChatLevel para enviar confirmaciones y recordatorios por WhatsApp.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "Academia - Dashboard de Métricas",
+  "slug": "academia-dashboard-de-metricas",
+  "nodos": 11,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Dashboard web servido por n8n: un webhook GET lee leads, eventos y ventas desde Google Sheets, combina los datos, calcula métricas y responde con una página HTML del dashboard.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "📈 Academia - Gasto de Meta Ads por curso",
+  "slug": "academia-gasto-de-meta-ads-por-curso",
+  "nodos": 6,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Meta Graph API",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada día trae de la Graph API el gasto mensual por conjunto de anuncios y actualiza el presupuesto con el curso sugerido por palabras clave.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "📅 Academia - Panel de finanzas (costos, cursos y resultados)",
+  "slug": "academia-panel-de-finanzas-costos-cursos-y-resultados",
+  "nodos": 25,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Subflujos",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Panel de finanzas con pestañas de costos, cursos y estado de resultados, más una API para editar; al crear un curso agenda sus clases en Google Calendar.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "Academia - Portal & Auth 2.0",
+  "slug": "academia-portal-auth-2-0",
+  "nodos": 11,
+  "integraciones": [
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "respondToWebhook, Webhook",
+  "descripcion": "**Portal interno con login** construido solo con n8n: página de login, validación de credenciales, emisión de un token firmado con HMAC y verificación del token en cada visita al portal (que enlaza a los dashboards y herramientas del equipo).",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "Academia - Simulador IFRS 18",
+  "slug": "academia-simulador-ifrs-18",
+  "nodos": 3,
+  "integraciones": [
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Simulador interactivo de **NIIF 18 (IFRS 18)** servido como página web desde un webhook de n8n, usado como recurso educativo y de captación.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "Academia - Simulador IFRS 18 v2 (Fases 1 y 2)",
+  "slug": "academia-simulador-ifrs-18-v2-fases-1-y-2",
+  "nodos": 8,
+  "integraciones": [
+   "Google Sheets",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Simulador NIIF 18: página HTML que calcula en el navegador y una API que lee el mapeo del plan contable a NIIF 18.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "🎓 Dashboard Educativo - Academia",
+  "slug": "dashboard-educativo-academia",
+  "nodos": 6,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks",
+   "Zoom"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Dashboard educativo que unifica encuestas a docentes, iniciales y finales: satisfacción, programas, tendencia y voz del alumno.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "Dashboard Ventas Academia 3.0",
+  "slug": "dashboard-ventas-academia-3-0",
+  "nodos": 6,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Dashboard de ventas servido como página web desde un webhook: lee las ventas de Google Sheets, calcula métricas y genera el HTML.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "🔐 Firma Contable - Portal & Auth",
+  "slug": "firma-contable-portal-auth",
+  "nodos": 10,
+  "integraciones": [
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Portal con acceso por correo y contraseña (token de 12 h) que enlaza el panel y los formularios internos sin pedir otra clave.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "📊 Meta Ads Dashboard - Academia",
+  "slug": "meta-ads-dashboard-academia",
+  "nodos": 18,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Google Analytics",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Meta Graph API",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Dashboard web de Meta Ads: un webhook consulta la Graph API en lote y responde una página con KPIs, campañas, audiencia y un chatbot de IA.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Dashboards y paneles",
+  "nombre": "🗂️ Panel Firma Contable - Clientes, Propuestas, Servicios y Proyectos",
+  "slug": "panel-firma-contable-clientes-propuestas-servicios-y-proyect",
+  "nodos": 20,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Panel web de clientes y propuestas sobre Google Sheets: edita solo columnas manuales, con clave de acceso y control de conflictos.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "📧 Academia - Aviso de pagos de la semana",
+  "slug": "academia-aviso-de-pagos-de-la-semana",
+  "nodos": 5,
+  "integraciones": [
+   "Gmail",
+   "JavaScript (Code)",
+   "Programación (cron)",
+   "Subflujos"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada lunes lee la hoja de costos con un subflujo y envía por correo los pagos de la semana al equipo.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "🧾 Alta de clientes - Clientes maestro",
+  "slug": "alta-de-clientes-clientes-maestro",
+  "nodos": 15,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Formularios n8n",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario de alta de clientes con código automático, validación de RUC, bloqueo de duplicados y control de altas simultáneas.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "🔄 Cambio de estado de propuesta - Propuestas",
+  "slug": "cambio-de-estado-de-propuesta-propuestas",
+  "nodos": 18,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Formularios n8n",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario para cambiar el estado de una propuesta; si se gana crea el servicio vinculado y si se pierde exige el motivo.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "Costos Academia: leer costos y gastos",
+  "slug": "costos-academia-leer-costos-y-gastos",
+  "nodos": 6,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Subflujos"
+  ],
+  "disparador": "Llamado por otro flujo (subflujo)",
+  "descripcion": "Subflujo que lee la hoja de costos y gastos fijos y devuelve categorías, ítems y fechas de pago estructurados.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "Facturas No Domiciliados → Drive (capacitacion)",
+  "slug": "facturas-no-domiciliados-drive-capacitacion",
+  "nodos": 31,
+  "integraciones": [
+   "Apify",
+   "ChatLevel (CRM + WhatsApp)",
+   "Gmail",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "IMAP",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Programación (cron)",
+   "Vimeo",
+   "Zoom"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Lee el correo una vez por día y sube a Drive, por año y mes, las facturas de proveedores del exterior (pasa a PDF los enlaces de pago).",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "📝 Nueva propuesta - Propuestas",
+  "slug": "nueva-propuesta-propuestas",
+  "nodos": 16,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Formularios n8n",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario de dos páginas para registrar propuestas comerciales con numeración automática y listas vivas de clientes y servicios.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "📅 Programar trabajo - Programación",
+  "slug": "programar-trabajo-programacion",
+  "nodos": 15,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Formularios n8n",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario para programar horas por colaborador, proyecto y día: reparte rangos, salta feriados y avisa sobrecargas.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "⏱️ Registro semanal de horas - Form1",
+  "slug": "registro-semanal-de-horas-form1",
+  "nodos": 15,
+  "integraciones": [
+   "Esperas y aprobaciones",
+   "Formularios n8n",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario público de dos páginas que registra horas semanales por proyecto y bloquea semanas duplicadas.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "📝 Tareas: asignar tarea",
+  "slug": "tareas-asignar-tarea",
+  "nodos": 13,
+  "integraciones": [
+   "Formularios n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario del portal para asignar tareas: valida la sesión, guarda la tarea en una hoja y envía un correo con botón para completarla.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "✅ Tareas: completar tarea",
+  "slug": "tareas-completar-tarea",
+  "nodos": 15,
+  "integraciones": [
+   "Formularios n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario al que se entra desde el correo de la tarea: pide horas y comentario, la marca como completada y avisa a quien la asignó.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "📧 Tareas: resumen diario",
+  "slug": "tareas-resumen-diario",
+  "nodos": 4,
+  "integraciones": [
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "De lunes a viernes envía a cada colaborador un correo con sus tareas vencidas, de hoy y por vencer, con botón para completarlas.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Gestión interna (tareas, horas, propuestas y finanzas)",
+  "nombre": "🔎 Tareas: revisar tarea",
+  "slug": "tareas-revisar-tarea",
+  "nodos": 13,
+  "integraciones": [
+   "Formularios n8n",
+   "Gmail",
+   "HTTP / APIs REST",
+   "JavaScript (Code)"
+  ],
+  "disparador": "Formulario",
+  "descripcion": "Formulario para revisar tareas completadas: marcarlas como revisadas o devolverlas con comentario y aviso por correo.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Reconciliación nocturna de encuestas (Airtable→Sheets)",
+  "slug": "reconciliacion-nocturna-de-encuestas-airtablesheets",
+  "nodos": 13,
+  "integraciones": [
+   "Airtable",
+   "Esperas y aprobaciones",
+   "Gmail",
+   "Google Sheets",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Cada noche compara Airtable con Google Sheets y completa las respuestas de encuestas que no se sincronizaron.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (11c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-especializaciones-1-2",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (especializaciones, 11 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (13c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-especializaciones-1",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (especializaciones, 13 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (24c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-especializaciones-2",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (especializaciones, 24 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Talleres (10c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-talleres-10c",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (talleres, 10 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Talleres (13c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-talleres-13c",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (talleres, 13 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta al Docente - Talleres (9c)",
+  "slug": "sync-airtable-sheets-encuesta-al-docente-talleres-9c",
+  "nodos": 5,
+  "integraciones": [
+   "Airtable",
+   "Esperas y aprobaciones",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta al docente (talleres, 9 criterios) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta Final (genérica)",
+  "slug": "sync-airtable-sheets-encuesta-final-generica",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta final (genérica) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta Final - IA Contable",
+  "slug": "sync-airtable-sheets-encuesta-final-ia-contable",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta final del curso de IA contable de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta Inicial (genérica)",
+  "slug": "sync-airtable-sheets-encuesta-inicial-generica",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta inicial (genérica) de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta Inicial - IA Contable",
+  "slug": "sync-airtable-sheets-encuesta-inicial-ia-contable",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta inicial del curso de IA contable de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Encuestas y datos académicos",
+  "nombre": "Sync Airtable-Sheets - Encuesta Inicial - NIIF",
+  "slug": "sync-airtable-sheets-encuesta-inicial-niif",
+  "nodos": 4,
+  "integraciones": [
+   "Airtable",
+   "Google Sheets",
+   "JavaScript (Code)"
+  ],
+  "disparador": "airtableTrigger",
+  "descripcion": "Sincroniza las respuestas de la encuesta inicial del curso de NIIF de Airtable a Google Sheets.",
+  "activo": false,
+  "nuevo": true
+ },
+ {
+  "categoria": "Contenido y medios",
+  "nombre": "Meet Drive a Vimeo",
+  "slug": "meet-drive-a-vimeo",
+  "nodos": 26,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Esperas y aprobaciones",
+   "Google Drive",
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Procesamiento por lotes",
+   "Programación (cron)",
+   "Vimeo",
+   "Webhooks",
+   "Zoom"
+  ],
+  "disparador": "Webhook, respondToWebhook, Programado (cron)",
+  "descripcion": "Publica automáticamente las **grabaciones de clases** en Vimeo: busca videos nuevos en Google Drive, los registra en una Data Table de n8n, los comparte y crea el video en Vimeo por *pull* (Vimeo descarga desde la URL), marcando cada clase como subida o con error. Incluye la validación del webhook de Zoom para grabaciones.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Contenido y medios",
+  "nombre": "Publicación en Redes Sociales",
+  "slug": "publicacion-en-redes-sociales",
+  "nodos": 25,
+  "integraciones": [
+   "Airtable",
+   "Esperas y aprobaciones",
+   "HTTP / APIs REST",
+   "LinkedIn",
+   "Meta Graph API",
+   "Programación (cron)"
+  ],
+  "disparador": "Programado (cron)",
+  "descripcion": "Publicación programada en **redes sociales** desde un calendario editorial en Airtable: busca las publicaciones pendientes, las enruta por red (LinkedIn, Facebook, Instagram) y actualiza el estado de cada registro.",
+  "activo": false,
+  "nuevo": false
+ },
+ {
+  "categoria": "Contenido y medios",
+  "nombre": "Zoom Recording to Vimeo (Pull) informes",
+  "slug": "zoom-recording-to-vimeo-pull-informes",
+  "nodos": 10,
+  "integraciones": [
+   "HTTP / APIs REST",
+   "JavaScript (Code)",
+   "Vimeo",
+   "Webhooks",
+   "Zoom"
+  ],
+  "disparador": "Webhook, respondToWebhook",
+  "descripcion": "Webhook de Zoom que, cuando una grabación termina de procesarse, toma el MP4 y lo sube a **Vimeo por pull**. Incluye la validación de URL que exige Zoom.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Automatización de Calendario",
+  "slug": "automatizacion-de-calendario",
+  "nodos": 3,
+  "integraciones": [
+   "Google Calendar"
+  ],
+  "disparador": "Manual",
+  "descripcion": "Prueba de concepto para crear eventos en **Google Calendar** desde n8n.",
+  "activo": false,
+  "nuevo": false
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Error WF",
+  "slug": "error-wf",
+  "nodos": 3,
+  "integraciones": [
+   "Error Trigger",
+   "Gmail"
+  ],
+  "disparador": "Error de otro flujo",
+  "descripcion": "**Flujo central de manejo de errores**: lo usan los demás flujos como *Error Workflow* y envía un email con el detalle cada vez que una ejecución en producción falla.",
+  "activo": true,
+  "nuevo": false
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Inventario de Formularios Google (SLS + Academia)",
+  "slug": "inventario-de-formularios-google-sls-academia",
+  "nodos": 8,
+  "integraciones": [
+   "Google Drive",
+   "Google Sheets"
+  ],
+  "disparador": "Manual",
+  "descripcion": "Inventario de **Google Forms** de dos cuentas: lista los formularios de cada cuenta en Google Drive, los etiqueta, los une y los escribe en una hoja de cálculo nueva.",
+  "activo": false,
+  "nuevo": false
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Listar Sheets (detección de respuestas vinculadas)",
+  "slug": "listar-sheets-deteccion-de-respuestas-vinculadas",
+  "nodos": 6,
+  "integraciones": [
+   "Google Drive"
+  ],
+  "disparador": "Manual",
+  "descripcion": "Lista las hojas de cálculo de dos cuentas de Google Drive y las etiqueta para detectar cuáles están vinculadas como respuestas de formularios.",
+  "activo": false,
+  "nuevo": false
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Utilidad · Cargar lista en contactos especiales",
+  "slug": "utilidad-cargar-lista-en-contactos-especiales",
+  "nodos": 5,
+  "integraciones": [
+   "Data Tables de n8n",
+   "JavaScript (Code)",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Utilidad para cargar una lista de números en la tabla de contactos especiales con un mismo tipo.",
+  "activo": true,
+  "nuevo": true
+ },
+ {
+  "categoria": "Operaciones y utilidades",
+  "nombre": "Utilidad · Sacar número de contactos especiales",
+  "slug": "utilidad-sacar-numero-de-contactos-especiales",
+  "nodos": 6,
+  "integraciones": [
+   "Data Tables de n8n",
+   "Webhooks"
+  ],
+  "disparador": "Webhook",
+  "descripcion": "Utilidad para borrar un número de la tabla de contactos especiales (limpiar pruebas o aplicar \"no contactar\").",
+  "activo": false,
+  "nuevo": true
+ }
+]

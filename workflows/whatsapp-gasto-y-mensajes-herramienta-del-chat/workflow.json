@@ -1,0 +1,163 @@
+{
+  "name": "🔧 WhatsApp - Gasto y mensajes (herramienta del chat)",
+  "nodes": [
+    {
+      "id": "733c2b62YOUR_ID",
+      "name": "Cuando lo llama el chat",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "start_date",
+              "type": "string"
+            },
+            {
+              "name": "end_date",
+              "type": "string"
+            },
+            {
+              "name": "detalle_diario",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6c26f5f0YOUR_ID",
+      "name": "Preparar consultas WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Arma las consultas a la API de WhatsApp para el rango que pidió el chat (fechas de Lima)\nconst WABA = '1234567890'; // cuenta nueva desde el 01/12/2026 (antes 1234567890)\n// Se pide a través del portfolio de la empresa: la conexión de n8n no puede leer la cuenta nueva directamente.\n// «Elegir cuenta de WhatsApp» deja solo la cuenta WABA de cada lista.\nconst PORTFOLIO = '1234567890'; // Firma Contable Business School SAC\nconst deCuenta = (campos) => PORTFOLIO + '/owned_whatsapp_business_accounts?fields=id,' + campos + '&limit=50';\nconst q = $input.first().json;\nconst esFecha = (s) => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);\nlet desde = String(q.start_date || '').trim().slice(0, 10), hasta = String(q.end_date || '').trim().slice(0, 10);\nif (!esFecha(desde) || !esFecha(hasta)) throw new Error('Fechas inválidas: start_date y end_date deben ser YYYY-MM-DD');\nif (hasta < desde) [desde, hasta] = [hasta, desde];\nconst ts = (iso, dias) => Math.floor(Date.parse(iso + 'T05:00:00Z') / 1000) + (dias || 0) * 86400;\nconst ini = ts(desde), fin = Math.min(ts(hasta, 1), Math.floor(Date.now() / 1000));\nconst dims = (...a) => '[' + a.map((x) => '%22' + x + '%22').join(',') + ']';\nconst precios = (d) => deCuenta('pricing_analytics.start(' + ini + ').end(' + fin + ').granularity(DAILY).dimensions(' + d + ')');\nconst consultas = [\n  ['cuenta', deCuenta('currency')],\n  ['mensajes', deCuenta('analytics.start(' + ini + ').end(' + fin + ').granularity(DAY)')],\n  ['precios', precios(dims('PRICING_CATEGORY', 'PRICING_TYPE'))],\n  ['precios_pais', precios(dims('COUNTRY'))],\n];\nconst diario = q.detalle_diario === true || String(q.detalle_diario).toLowerCase() === 'true';\nreturn [{ json: { batch: JSON.stringify(consultas.map(([, u]) => ({ method: 'GET', relative_url: u }))), claves: consultas.map(([k]) => k), viaPortfolio: ['cuenta', 'mensajes', 'precios', 'precios_pais'], waba: WABA, desde, hasta, diario } }];\n"
+      }
+    },
+    {
+      "id": "b36df61cYOUR_ID",
+      "name": "WhatsApp API (batch)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "batch",
+              "value": "={{ $json.batch }}"
+            },
+            {
+              "name": "include_headers",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "45b9c149YOUR_ID",
+      "name": "Sumar y convertir a soles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Suma todos los datos de WhatsApp del rango y convierte el gasto a soles.\n// Así el chat recibe totales ya calculados y no tiene que sumar cientos de datos diarios.\nconst prep = $('Preparar consultas WhatsApp').first().json;\nconst items = $input.all().map((i) => i.json);\nconst R = {}; const errores = [];\nconst global = items.length === 1 && !('code' in items[0]) && (items[0].error || items[0].message);\nif (global) errores.push('WhatsApp: ' + String((items[0].error && items[0].error.message) || items[0].message).slice(0, 300));\nprep.claves.forEach((k, i) => {\n  const r = items[i];\n  if (!r || global) return;\n  let b = r.body;\n  try { b = typeof b === 'string' ? JSON.parse(b) : b; } catch (e) { b = null; }\n  if (!r.code || r.code >= 400 || !b || b.error) {\n    const e = (b && b.error) || {};\n    errores.push(k + ': ' + String(e.message || ('HTTP ' + (r.code || 'sin respuesta'))).slice(0, 300) + (e.code === 190 ? ' (el token de WhatsApp venció: hay que renovarlo en la credencial de n8n)' : ''));\n    return;\n  }\n  R[k] = b;\n});\n\nconst num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };\nconst r2 = (n) => Math.round(n * 100) / 100;\nconst r4 = (n) => Math.round(n * 10000) / 10000;\nconst div = (a, b) => (b ? a / b : 0);\nconst dmy = (iso) => iso.split('-').reverse().join('/');\nconst diaLima = (s) => new Date((num(s) - 5 * 3600) * 1000).toISOString().slice(0, 10);\n\n// Tipo de cambio del día (open.er-api.com), guardado 6 h\nconst MONEDA = 'PEN';\nconst monedaCuenta = String((R.cuenta && R.cuenta.currency) || 'AUD').toUpperCase();\nlet tc = null;\nif (monedaCuenta !== MONEDA) {\n  const st = $getWorkflowStaticData('global');\n  const guardado = st.tipoCambio && st.tipoCambio.de === monedaCuenta && st.tipoCambio.a === MONEDA ? st.tipoCambio : null;\n  if (guardado && Date.now() - guardado.ts < 6 * 3600 * 1000) tc = guardado;\n  else {\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url: 'https://open.er-api.com/v6/latest/' + monedaCuenta, json: true, timeout: 8000 });\n      const v = Number(r && r.rates && r.rates[MONEDA]);\n      const f = new Date(Number(r && r.time_last_update_unix) * 1000);\n      if (r && r.result === 'success' && v > 0) {\n        tc = { de: monedaCuenta, a: MONEDA, tasa: v, fecha: isNaN(f) ? '' : f.toISOString().slice(0, 10).split('-').reverse().join('/'), ts: Date.now() };\n        st.tipoCambio = tc;\n      }\n    } catch (e) {}\n    if (!tc && guardado) tc = guardado;\n  }\n}\nconst tasa = monedaCuenta === MONEDA ? 1 : (tc ? tc.tasa : 1);\nconst moneda = monedaCuenta === MONEDA || tc ? MONEDA : monedaCuenta;\nconst SIMBOLO = moneda === 'PEN' ? 'S/' : (moneda === 'AUD' ? 'A$' : moneda);\n\n// Mensajes enviados y entregados\nconst puntosM = (R.mensajes && R.mensajes.analytics && R.mensajes.analytics.data_points) || [];\nlet enviados = 0, entregados = 0; const dias = {};\nconst dia = (k) => dias[k] || (dias[k] = { fecha: dmy(k), enviados: 0, entregados: 0, mensajes_tarifados: 0, gasto: 0 });\npuntosM.forEach((d) => { enviados += num(d.sent); entregados += num(d.delivered); const o = dia(diaLima(d.start)); o.enviados += num(d.sent); o.entregados += num(d.delivered); });\n\n// Gasto por categoría y tipo\nconst pp = (k) => ((R[k] && R[k].pricing_analytics && R[k].pricing_analytics.data) || []).flatMap((d) => d.data_points || []);\nconst CATEG = { MARKETING: 'Marketing', MARKETING_LITE: 'Marketing (lite)', UTILITY: 'Utilidad', SERVICE: 'Servicio', AUTHENTICATION: 'Autenticación', AUTHENTICATION_INTERNATIONAL: 'Autenticación internacional', REFERRAL_CONVERSION: 'Conversión de referidos' };\nconst TIPO = { REGULAR: 'Cobrado', FREE_CUSTOMER_SERVICE: 'Gratis: respuesta dentro de 24 h', FREE_ENTRY_POINT: 'Gratis: conversación iniciada desde un anuncio o botón de WhatsApp' };\nlet gastoOrig = 0, tarifados = 0; const porCat = {}, porTipo = {};\npp('precios').forEach((x) => {\n  const v = num(x.volume), c = num(x.cost), t = x.pricing_type || 'REGULAR', k = x.pricing_category || 'OTRO';\n  gastoOrig += c; tarifados += v;\n  const g = porCat[k] || (porCat[k] = { categoria: CATEG[k] || k, mensajes: 0, cobrados: 0, gratis: 0, c: 0 });\n  g.mensajes += v; g.c += c; if (t === 'REGULAR') g.cobrados += v; else g.gratis += v;\n  const p = porTipo[t] || (porTipo[t] = { tipo: TIPO[t] || t, mensajes: 0, c: 0 });\n  p.mensajes += v; p.c += c;\n  const o = dia(diaLima(x.start)); o.mensajes_tarifados += v; o.gasto += c;\n});\nconst PAISES = { PE: 'Perú', VE: 'Venezuela', CO: 'Colombia', EC: 'Ecuador', MX: 'México', CL: 'Chile', AR: 'Argentina', BO: 'Bolivia', GT: 'Guatemala', CR: 'Costa Rica', SV: 'El Salvador', HN: 'Honduras', PY: 'Paraguay', UY: 'Uruguay', PA: 'Panamá', NI: 'Nicaragua', DO: 'República Dominicana', ES: 'España', US: 'Estados Unidos', BR: 'Brasil', PR: 'Puerto Rico', CU: 'Cuba', CA: 'Canadá', IT: 'Italia', FR: 'Francia', DE: 'Alemania', GB: 'Reino Unido' };\nconst porPais = {};\npp('precios_pais').forEach((x) => { const k = x.country || '—'; const g = porPais[k] || (porPais[k] = { pais: PAISES[k] || k, mensajes: 0, c: 0 }); g.mensajes += num(x.volume); g.c += num(x.cost); });\n\nconst enMoneda = (c) => r2(c * tasa);\nconst mk = porCat.MARKETING || { c: 0, cobrados: 0, mensajes: 0 };\nconst hayPrecios = !!(R.precios && R.precios.pricing_analytics);\nconst resultado = {\n  periodo: { desde: dmy(prep.desde), hasta: dmy(prep.hasta) },\n  moneda_del_gasto: moneda === 'PEN' ? 'soles (S/)' : moneda,\n  simbolo: SIMBOLO,\n  nota_moneda: monedaCuenta === MONEDA ? 'La cuenta de WhatsApp factura en soles.'\n    : (tc ? 'Meta factura WhatsApp en ' + monedaCuenta + '. Gasto convertido a soles al tipo de cambio del ' + tc.fecha + ' (1 ' + monedaCuenta + ' = S/ ' + r4(tc.tasa) + '); es aproximado y el monto exacto está en Meta Business Suite → Facturación.'\n      : 'No se pudo obtener el tipo de cambio: el gasto está en ' + monedaCuenta + ', no en soles.'),\n  totales: {\n    mensajes_enviados: enviados, mensajes_entregados: entregados, tasa_entrega_pct: r2(div(entregados, enviados) * 100),\n    gasto_total: enMoneda(gastoOrig), gasto_total_en_moneda_de_facturacion: r2(gastoOrig) + ' ' + monedaCuenta,\n    mensajes_tarifados: tarifados,\n    mensajes_cobrados: (porTipo.REGULAR || { mensajes: 0 }).mensajes,\n    YOUR_ID: (porTipo.FREE_CUSTOMER_SERVICE || { mensajes: 0 }).mensajes,\n    mensajes_gratis_desde_anuncios_o_boton: (porTipo.FREE_ENTRY_POINT || { mensajes: 0 }).mensajes,\n    gasto_marketing: enMoneda(mk.c), mensajes_marketing_cobrados: mk.cobrados,\n    costo_por_mensaje_marketing: r4(div(mk.c * tasa, mk.cobrados)),\n  },\n  por_categoria: Object.values(porCat).sort((a, b) => b.c - a.c).map((g) => ({ categoria: g.categoria, mensajes: g.mensajes, cobrados: g.cobrados, gratis: g.gratis, gasto: enMoneda(g.c), pct_del_gasto: r2(div(g.c, gastoOrig) * 100), costo_por_mensaje_cobrado: r4(div(g.c * tasa, g.cobrados)) })),\n  por_tipo: Object.values(porTipo).sort((a, b) => b.mensajes - a.mensajes).map((g) => ({ tipo: g.tipo, mensajes: g.mensajes, gasto: enMoneda(g.c) })),\n  por_pais: Object.values(porPais).sort((a, b) => b.mensajes - a.mensajes).slice(0, 15).map((g) => ({ pais: g.pais, mensajes: g.mensajes, gasto: enMoneda(g.c) })),\n  dias_con_datos: Object.keys(dias).length,\n};\nif (prep.diario) resultado.por_dia = Object.keys(dias).sort().filter((k) => k >= prep.desde && k <= prep.hasta).map((k) => Object.assign(dias[k], { gasto: enMoneda(dias[k].gasto) }));\nif (!hayPrecios && !errores.length) resultado.aviso = 'Meta no devolvió datos de gasto para este rango (puede no haber mensajes tarifados o el rango es muy reciente). No informes el gasto como 0: di que no hay datos.';\nif (errores.length) resultado.errores = errores;\nreturn [{ json: resultado }];\n"
+      }
+    },
+    {
+      "id": "c1dd0f33YOUR_ID",
+      "name": "Elegir cuenta de WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Las consultas llegan como la lista de cuentas de WhatsApp del portfolio.\n// Aquí se deja solo la cuenta WABA, con la misma forma que tendría la consulta directa.\nconst prep = $('Preparar consultas WhatsApp').first().json;\nconst via = new Set(prep.viaPortfolio || []);\nconst waba = String(prep.waba);\nconst items = $input.all();\nif (items.length === 1 && !('code' in (items[0].json || {}))) return items; // error de la conexión: lo maneja el paso siguiente\nreturn items.map((it, i) => {\n  const r = it.json || {};\n  if (!via.has(prep.claves[i]) || !r.code || r.code >= 400) return it;\n  let b;\n  try { b = typeof r.body === 'string' ? JSON.parse(r.body) : r.body; } catch (e) { return it; }\n  const cuenta = ((b && b.data) || []).find((x) => String(x.id) === waba);\n  const body = cuenta\n    ? JSON.stringify(cuenta)\n    : JSON.stringify({ error: { message: 'La cuenta de WhatsApp ' + waba + ' no aparece en el portfolio de la empresa.' } });\n  return { json: { code: cuenta ? 200 : 404, body }, pairedItem: it.pairedItem };\n});\n"
+      }
+    }
+  ],
+  "connections": {
+    "Cuando lo llama el chat": {
+      "main": [
+        [
+          {
+            "node": "Preparar consultas WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consultas WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp API (batch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp API (batch)": {
+      "main": [
+        [
+          {
+            "node": "Elegir cuenta de WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir cuenta de WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Sumar y convertir a soles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

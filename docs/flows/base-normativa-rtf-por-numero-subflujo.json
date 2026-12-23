@@ -1,0 +1,703 @@
+{
+  "name": "Base Normativa · RTF por número (subflujo)",
+  "nodes": [
+    {
+      "id": "4efee95eYOUR_ID",
+      "name": "Entrada desde MCP",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        32
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "numero"
+            },
+            {
+              "name": "consulta"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5029a419YOUR_ID",
+      "name": "Preparar RTF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Acepta \"RTF N° 11458-9-2025\", \"11458-9-2025\" o \"549-Q-2024\" y arma la URL oficial del PDF en el MEF.\nconst e = $input.first().json;\nconst datos = e.body && typeof e.body === 'object' ? e.body : e;\nconst texto = String(datos.numero || '').toUpperCase();\nconst consulta = String(datos.consulta || '').trim();\nconst m = texto.match(/(\\d{1,5})\\s*[-–]\\s*(\\d{1,2}|[A-Z])\\s*[-–]\\s*((?:19|20)\\d\\d)/);\nif (!m) {\n  return [{ json: { valido: false, consulta, mensaje: 'Número de RTF no reconocido: usa el formato número-sala-año, por ejemplo 11458-9-2025 o 00549-Q-2024.' } }];\n}\nconst numero = m[1].padStart(5, '0');\nconst sala = /^\\d+$/.test(m[2]) ? String(Number(m[2])) : m[2];\nconst anio = m[3];\nconst codigo = numero + '-' + sala + '-' + anio;\nreturn [{ json: {\n  valido: true,\n  codigo,\n  consulta,\n  nombre: 'RTF ' + codigo,\n  url: 'https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/' + anio + '/' + sala + '/' + anio + '_' + sala + '_' + numero + '.pdf',\n  carpeta: 'YOUR_ID'\n} }];"
+      }
+    },
+    {
+      "id": "892f7a18YOUR_ID",
+      "name": "¿Número válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valido }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "761aaa35YOUR_ID",
+      "name": "Respuesta número inválido",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        32
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "i1",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "i2",
+              "name": "mensaje",
+              "value": "={{ $json.mensaje }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8a0b2c4bYOUR_ID",
+      "name": "Buscar RTF guardada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        224
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "='{{ $json.carpeta }}' in parents and name contains '{{ $json.nombre }}' and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "082e607fYOUR_ID",
+      "name": "¿Ya está guardada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.files || []).length > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b9e70660YOUR_ID",
+      "name": "Leer RTF",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "098veNM22rMc1vYV"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "leer",
+            "consulta": "={{ $('Preparar RTF').first().json.consulta }}",
+            "file_id": "={{ $json.id || (($json.files || [])[0] || {}).id }}",
+            "desde": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "file_id",
+              "displayName": "file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "desde",
+              "displayName": "desde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2d04070YOUR_ID",
+      "name": "Descargar PDF del MEF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        368
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Preparar RTF').first().json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "51666419YOUR_ID",
+      "name": "¿Es un PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        224
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($binary.data && $binary.data.mimeType || '').includes('pdf') }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d8170955YOUR_ID",
+      "name": "Respuesta RTF no encontrada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "n2",
+              "name": "rtf",
+              "value": "={{ $('Preparar RTF').first().json.codigo }}",
+              "type": "string"
+            },
+            {
+              "id": "n3",
+              "name": "mensaje",
+              "value": "={{ 'No se encontró la RTF ' + $('Preparar RTF').first().json.codigo + ' en el repositorio público del Tribunal Fiscal (' + $('Preparar RTF').first().json.url + '). Verifica el número, la sala y el año; si es correcta, puede no estar publicada. No cites su contenido sin haberla leído.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6ba8a733YOUR_ID",
+      "name": "Unir PDF y sesión de subida",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1792,
+        320
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "9cd0af55YOUR_ID",
+      "name": "Iniciar subida con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        384
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "resumable"
+            },
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "fields",
+              "value": "id,name"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Preparar RTF').first().json.nombre + ' - Tribunal Fiscal', mimeType: 'application/vnd.google-apps.document', parents: [$('Preparar RTF').first().json.carpeta], description: 'Fuente oficial: ' + $('Preparar RTF').first().json.url + ' | Texto obtenido por OCR del PDF escaneado; verificar cifras y nombres en el PDF oficial.' }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "ad46ae43YOUR_ID",
+      "name": "Subir PDF y convertir con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        320
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.headers.location }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "0423401dYOUR_ID",
+      "name": "Respuesta RTF",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2464,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "rtf",
+              "value": "={{ $('Preparar RTF').first().json.codigo }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "pdf_oficial",
+              "value": "={{ $('Preparar RTF').first().json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "nota",
+              "value": "Texto obtenido por OCR del PDF oficial escaneado: puede tener errores menores de lectura. Para cifras o nombres decisivos, remite al PDF oficial.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "56570269YOUR_ID",
+      "name": "Respuesta error de conversión",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        368
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "c2",
+              "name": "rtf",
+              "value": "={{ $('Preparar RTF').first().json.codigo }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "mensaje",
+              "value": "={{ 'La RTF existe pero no se pudo convertir a texto: ' + String($json.error && $json.error.message || 'error desconocido').slice(0, 150) + '. PDF oficial: ' + $('Preparar RTF').first().json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Entrada desde MCP": {
+      "main": [
+        [
+          {
+            "node": "Preparar RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar RTF": {
+      "main": [
+        [
+          {
+            "node": "¿Número válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Número válido?": {
+      "main": [
+        [
+          {
+            "node": "Buscar RTF guardada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta número inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar RTF guardada": {
+      "main": [
+        [
+          {
+            "node": "¿Ya está guardada?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar PDF del MEF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya está guardada?": {
+      "main": [
+        [
+          {
+            "node": "Leer RTF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar PDF del MEF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer RTF": {
+      "main": [
+        [
+          {
+            "node": "Respuesta RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF del MEF": {
+      "main": [
+        [
+          {
+            "node": "¿Es un PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta RTF no encontrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es un PDF?": {
+      "main": [
+        [
+          {
+            "node": "Unir PDF y sesión de subida",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Iniciar subida con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta RTF no encontrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir PDF y sesión de subida": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF y convertir con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar subida con OCR": {
+      "main": [
+        [
+          {
+            "node": "Unir PDF y sesión de subida",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Subir PDF y convertir con OCR": {
+      "main": [
+        [
+          {
+            "node": "Leer RTF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error de conversión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

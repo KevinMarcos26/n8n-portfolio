@@ -1,0 +1,611 @@
+{
+  "name": "🗂️ Panel Firma Contable - Clientes, Propuestas, Servicios y Proyectos",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f880e2f5YOUR_ID",
+      "name": "Abrir panel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = \"<!doctype html>\\n<html lang=\\\"es\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\n<title>Firma Contable · Panel de control</title>\\n<style>\\n:root{\\n  --bg:#f3f5f8; --panel:#ffffff; --ink:#14213a; --muted:#5b6780; --line:#e1e6ee; --soft:#f7f9fc;\\n  --brand:#0b2e59; --brand-2:#1d5fa8; --accent:#e8a33a;\\n  --ok:#1f8a5b; --ok-bg:#e5f5ed; --warn:#a86a00; --warn-bg:#fff4dd; --bad:#b4373a; --bad-bg:#fde9e9; --info:#1d5fa8; --info-bg:#e6f0fb; --gray-bg:#eef1f5;\\n  --auto:#f2f4f8; --edit:#fffdf5; --changed:#fff1c7;\\n  --radius:12px; --shadow:0 1px 2px rgba(16,30,54,.06),0 4px 16px rgba(16,30,54,.06);\\n}\\n*{box-sizing:border-box}\\nhtml,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 \\\"Segoe UI\\\",Roboto,Helvetica,Arial,sans-serif}\\nbutton,input,select,textarea{font:inherit;color:inherit}\\na{color:var(--brand-2)}\\n.oculto{display:none!important}\\n\\n/* Acceso */\\n#acceso{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,#0b2e59 0%,#14457f 60%,#1d5fa8 100%)}\\n.tarjeta-acceso{width:100%;max-width:380px;background:var(--panel);border-radius:16px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.25)}\\n.marca{display:flex;align-items:center;gap:10px;margin-bottom:18px}\\n.logo{width:40px;height:40px;border-radius:10px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.5px}\\n.marca b{display:block;font-size:17px}\\n.marca span{color:var(--muted);font-size:12.5px}\\n.campo-acceso label{display:block;font-weight:600;margin:6px 0}\\n.campo-acceso input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}\\n.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}\\n.btn:hover{border-color:#c5cfdd}\\n.btn.primario{background:var(--brand);border-color:var(--brand);color:#fff}\\n.btn.primario:hover{background:#0e3a70}\\n.btn:disabled{opacity:.5;cursor:not-allowed}\\n.btn.ancho{width:100%;justify-content:center;padding:11px;margin-top:14px}\\n.error{color:var(--bad);margin-top:10px;min-height:20px;font-size:13px}\\n\\n/* App */\\nheader.barra{background:var(--brand);color:#fff;position:sticky;top:0;z-index:20}\\n.barra-int{max-width:1400px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}\\n.barra .logo{background:#fff;color:var(--brand);width:34px;height:34px;font-size:13px}\\n.barra .titulo b{font-size:15px}\\n.barra .titulo span{display:block;font-size:12px;opacity:.75}\\nnav.pestanas{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}\\nnav.pestanas button{background:transparent;border:0;color:#fff;opacity:.75;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600}\\nnav.pestanas button.activa{opacity:1;background:rgba(255,255,255,.16)}\\n.barra .derecha{margin-left:auto;display:flex;gap:8px;align-items:center}\\n.barra .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}\\nmain{max-width:1400px;margin:0 auto;padding:18px 16px 60px}\\n.cabecera{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}\\n.cabecera h1{margin:0;font-size:21px}\\n.cabecera p{margin:2px 0 0;color:var(--muted);font-size:13px}\\n.resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}\\n.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;cursor:pointer;box-shadow:var(--shadow);text-align:left}\\n.kpi.activo{outline:2px solid var(--brand-2)}\\n.kpi small{display:block;color:var(--muted);font-size:12px}\\n.kpi b{font-size:20px}\\n.herramientas{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}\\n.buscar{flex:1;min-width:220px;position:relative}\\n.buscar input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}\\n.buscar svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5}\\n.contador{color:var(--muted);font-size:13px}\\n.leyenda{display:flex;gap:14px;color:var(--muted);font-size:12.5px;flex-wrap:wrap;margin:4px 0 10px}\\n.leyenda i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}\\n.caja-tabla{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto;max-height:calc(100vh - 300px);min-height:240px}\\ntable{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}\\nth,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}\\nth{position:sticky;top:0;background:#f8fafc;z-index:2;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;cursor:pointer;user-select:none;white-space:nowrap}\\nth .candado{margin-left:4px;opacity:.6}\\nth.ordenado{color:var(--brand)}\\ntd{font-size:13.5px;max-width:320px}\\ntd.auto{background:var(--auto)}\\ntd.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}\\ntd.llave{font-weight:600;white-space:nowrap;color:var(--brand)}\\ntbody tr{cursor:pointer}\\ntbody tr:hover td{background:#eef4fc}\\n.recorte{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\\n.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--gray-bg);color:var(--muted);white-space:nowrap}\\n.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.info{background:var(--info-bg);color:var(--info)}\\n.vacio{padding:40px;text-align:center;color:var(--muted)}\\n.cargando{padding:40px;text-align:center;color:var(--muted)}\\n\\n/* Ficha */\\n#velo{position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:40}\\n#ficha{position:fixed;top:0;right:0;height:100%;width:min(640px,100%);background:var(--panel);z-index:50;box-shadow:-10px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column}\\n.ficha-cab{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px}\\n.ficha-cab h2{margin:0;font-size:18px}\\n.ficha-cab p{margin:2px 0 0;color:var(--muted);font-size:13px}\\n.ficha-cab .cerrar{margin-left:auto}\\n.ficha-cuerpo{padding:14px 18px;overflow:auto;flex:1}\\n.ficha-cuerpo h3{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:16px 0 8px}\\n.grilla{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}\\n.f{display:flex;flex-direction:column;gap:4px}\\n.f.ancho{grid-column:1/-1}\\n.f label{font-size:12.5px;font-weight:600;color:#33405a}\\n.f input,.f select,.f textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--edit)}\\n.f textarea{min-height:70px;resize:vertical}\\n.f.cambiado input,.f.cambiado select,.f.cambiado textarea{background:var(--changed);border-color:#e0b84a}\\n.f .solo{padding:8px 10px;border-radius:9px;background:var(--auto);border:1px dashed #d6dce6;min-height:36px;color:#33405a;word-break:break-word}\\n.f .solo a{word-break:break-all}\\n.ficha-pie{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}\\n.ficha-pie .estado{color:var(--muted);font-size:13px;margin-right:auto}\\n.aviso{padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:10px}\\n.aviso.bad{background:var(--bad-bg);color:var(--bad)}.aviso.ok{background:var(--ok-bg);color:var(--ok)}\\n#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14213a;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;box-shadow:var(--shadow);font-size:13.5px}\\n@media (max-width:720px){\\n  .grilla{grid-template-columns:1fr}\\n  .caja-tabla{max-height:none}\\n  nav.pestanas{order:3;width:100%;margin:0}\\n  .barra .derecha{margin-left:auto}\\n}\\n</style>\\n</head>\\n<body>\\n\\n<section id=\\\"acceso\\\">\\n  <form class=\\\"tarjeta-acceso\\\" id=\\\"formAcceso\\\" autocomplete=\\\"off\\\">\\n    <div class=\\\"marca\\\"><div class=\\\"logo\\\">GC</div><div><b>Firma Contable</b><span>Panel de control de clientes y propuestas</span></div></div>\\n    <div class=\\\"campo-acceso\\\">\\n      <label for=\\\"clave\\\">Clave de acceso</label>\\n      <input id=\\\"clave\\\" type=\\\"password\\\" placeholder=\\\"Ingresa la clave del equipo\\\" required>\\n    </div>\\n    <button class=\\\"btn primario ancho\\\" type=\\\"submit\\\" id=\\\"btnIngresar\\\">Ingresar</button>\\n    <div class=\\\"error\\\" id=\\\"errorAcceso\\\"></div>\\n  </form>\\n</section>\\n\\n<div id=\\\"app\\\" class=\\\"oculto\\\">\\n  <header class=\\\"barra\\\">\\n    <div class=\\\"barra-int\\\">\\n      <div class=\\\"marca\\\" style=\\\"margin:0\\\"><div class=\\\"logo\\\">GC</div><div class=\\\"titulo\\\"><b>Firma Contable</b><span>Panel de control</span></div></div>\\n      <nav class=\\\"pestanas\\\" id=\\\"pestanas\\\"></nav>\\n      <div class=\\\"derecha\\\">\\n        <button class=\\\"btn\\\" id=\\\"btnRecargar\\\" title=\\\"Volver a leer la hoja\\\">⟳ Recargar</button>\\n        <button class=\\\"btn\\\" id=\\\"btnSalir\\\">Salir</button>\\n      </div>\\n    </div>\\n  </header>\\n  <main>\\n    <div class=\\\"cabecera\\\">\\n      <div><h1 id=\\\"tituloHoja\\\">—</h1><p id=\\\"subtitulo\\\"></p></div>\\n      <a class=\\\"btn primario\\\" id=\\\"btnNuevo\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\">＋ Nuevo</a>\\n    </div>\\n    <div class=\\\"resumen\\\" id=\\\"resumen\\\"></div>\\n    <div class=\\\"herramientas\\\">\\n      <div class=\\\"buscar\\\">\\n        <svg width=\\\"16\\\" height=\\\"16\\\" viewBox=\\\"0 0 24 24\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2\\\"><circle cx=\\\"11\\\" cy=\\\"11\\\" r=\\\"7\\\"/><path d=\\\"m20 20-3.5-3.5\\\"/></svg>\\n        <input id=\\\"buscar\\\" type=\\\"search\\\" placeholder=\\\"Buscar en todos los campos…\\\">\\n      </div>\\n      <span class=\\\"contador\\\" id=\\\"contador\\\"></span>\\n    </div>\\n    <div class=\\\"leyenda\\\"><span><i style=\\\"background:var(--edit)\\\"></i>Dato manual: se puede editar</span><span><i style=\\\"background:var(--auto)\\\"></i>🔒 Automático: lo calcula la hoja, solo lectura</span><span>Haz clic en una fila para ver y editar el registro completo.</span></div>\\n    <div class=\\\"caja-tabla\\\" id=\\\"cajaTabla\\\"><div class=\\\"cargando\\\">Cargando…</div></div>\\n  </main>\\n</div>\\n\\n<div id=\\\"velo\\\" class=\\\"oculto\\\"></div>\\n<aside id=\\\"ficha\\\" class=\\\"oculto\\\" aria-modal=\\\"true\\\" role=\\\"dialog\\\">\\n  <div class=\\\"ficha-cab\\\">\\n    <div><h2 id=\\\"fichaTitulo\\\"></h2><p id=\\\"fichaSub\\\"></p></div>\\n    <button class=\\\"btn cerrar\\\" id=\\\"btnCerrar\\\">✕</button>\\n  </div>\\n  <div class=\\\"ficha-cuerpo\\\" id=\\\"fichaCuerpo\\\"></div>\\n  <div class=\\\"ficha-pie\\\">\\n    <span class=\\\"estado\\\" id=\\\"fichaEstado\\\">Sin cambios</span>\\n    <button class=\\\"btn\\\" id=\\\"btnDescartar\\\">Descartar</button>\\n    <button class=\\\"btn primario\\\" id=\\\"btnGuardar\\\" disabled>Guardar cambios</button>\\n  </div>\\n</aside>\\n<div id=\\\"toast\\\" class=\\\"oculto\\\"></div>\\n\\n<script>\\n(function () {\\n  var API = 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path';\\n  var PESTANAS = [{ id: 'clientes', titulo: 'Clientes maestro' }, { id: 'propuestas', titulo: 'Propuestas' }];\\n  var estado = { clave: null, pestana: 'clientes', datos: {}, buscar: '', filtro: null, orden: null, ficha: null };\\n  var $ = function (id) { return document.getElementById(id); };\\n  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>\\\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\\\"': '&quot;', \\\"'\\\": '&#39;' }[c]; }); };\\n  var norm = function (s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };\\n\\n  function api(datos) {\\n    var cuerpo = new URLSearchParams();\\n    datos.clave = estado.clave;\\n    cuerpo.set('payload', JSON.stringify(datos));\\n    return fetch(API, { method: 'POST', body: cuerpo }).then(function (r) {\\n      return r.text().then(function (t) {\\n        var j = null; try { j = JSON.parse(t); } catch (e) { }\\n        if (!j) throw Object.assign(new Error('El servidor no respondió correctamente (código ' + r.status + ').'), { status: r.status });\\n        if (!r.ok || !j.ok) throw Object.assign(new Error(j.error || ('Error ' + r.status)), { status: r.status, datos: j });\\n        return j;\\n      });\\n    });\\n  }\\n  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.remove('oculto'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.add('oculto'); }, 3500); }\\n\\n  // ---------- Acceso ----------\\n  $('formAcceso').addEventListener('submit', function (e) {\\n    e.preventDefault();\\n    var btn = $('btnIngresar'); btn.disabled = true; btn.textContent = 'Verificando…'; $('errorAcceso').textContent = '';\\n    estado.clave = $('clave').value.trim();\\n    api({ accion: 'datos', hoja: estado.pestana }).then(function (j) {\\n      estado.datos[estado.pestana] = j;\\n      $('acceso').classList.add('oculto'); $('app').classList.remove('oculto');\\n      pintarPestanas(); pintar();\\n    }).catch(function (err) {\\n      estado.clave = null;\\n      $('errorAcceso').textContent = err.status === 401 ? 'La clave no es correcta.' : err.message;\\n    }).then(function () { btn.disabled = false; btn.textContent = 'Ingresar'; });\\n  });\\n  $('btnSalir').addEventListener('click', function () { estado.clave = null; estado.datos = {}; $('clave').value = ''; $('app').classList.add('oculto'); $('acceso').classList.remove('oculto'); });\\n\\n  // ---------- Pestañas ----------\\n  function pintarPestanas() {\\n    $('pestanas').innerHTML = PESTANAS.map(function (p) { return '<button data-p=\\\"' + p.id + '\\\" class=\\\"' + (p.id === estado.pestana ? 'activa' : '') + '\\\">' + esc(p.titulo) + '</button>'; }).join('');\\n  }\\n  $('pestanas').addEventListener('click', function (e) {\\n    var b = e.target.closest('button'); if (!b) return;\\n    estado.pestana = b.getAttribute('data-p'); estado.buscar = ''; estado.filtro = null; estado.orden = null; $('buscar').value = '';\\n    pintarPestanas();\\n    if (estado.datos[estado.pestana]) pintar(); else cargar();\\n  });\\n  $('btnRecargar').addEventListener('click', function () { cargar(); });\\n  function cargar() {\\n    $('cajaTabla').innerHTML = '<div class=\\\"cargando\\\">Leyendo la hoja…</div>';\\n    return api({ accion: 'datos', hoja: estado.pestana }).then(function (j) { estado.datos[estado.pestana] = j; pintar(); return j; })\\n      .catch(function (err) { if (err.status === 401) { $('btnSalir').click(); return; } $('cajaTabla').innerHTML = '<div class=\\\"vacio\\\">No se pudo leer la hoja: ' + esc(err.message) + '</div>'; });\\n  }\\n\\n  // ---------- Utilidades de columnas ----------\\n  function colPor(d, letra) { for (var i = 0; i < d.columnas.length; i++) if (d.columnas[i].letra === letra) return d.columnas[i]; return null; }\\n  function claseChip(v) {\\n    var n = norm(v);\\n    if (/^(ganada|cliente ganado|ok|en ejecucion|bajo)$/.test(n)) return 'ok';\\n    if (/^(perdida|cliente perdido|alto)$/.test(n) || /no registrado|repetido|sin motivo|vencido/.test(n)) return 'bad';\\n    if (/^(enviada|en negociacion|por iniciar)$/.test(n)) return 'info';\\n    if (/^(borrador|por revisar|pendiente|medio)$/.test(n) || /^(falta|enviada sin|ganada sin|sin horas)/.test(n)) return 'warn';\\n    return '';\\n  }\\n  var ESTADOS = /situaci|estado|control|riesgo|alerta/i;\\n  function esNumero(col) { return col.tipo === 'numero' || col.tipo === 'porcentaje' || col.moneda; }\\n  function aNumero(s) { var t = String(s || '').replace(/[S\\\\/\\\\s,%]/g, '').replace(/^\\\\((.*)\\\\)$/, '-$1'); var n = parseFloat(t); return isNaN(n) ? null : n; }\\n\\n  // ---------- Pintar pestaña ----------\\n  function filasVisibles(d) {\\n    var q = norm(estado.buscar), res = d.resumen ? colPor(d, d.resumen) : null;\\n    var filas = d.filas.filter(function (f) {\\n      if (estado.filtro !== null && res && f.mostrar[res.indice] !== estado.filtro) return false;\\n      if (!q) return true;\\n      return norm(f.mostrar.join(' | ')).indexOf(q) !== -1;\\n    });\\n    if (estado.orden) {\\n      var c = colPor(d, estado.orden.col), dir = estado.orden.asc ? 1 : -1;\\n      filas = filas.slice().sort(function (a, b) {\\n        var x = a.mostrar[c.indice], y = b.mostrar[c.indice];\\n        if (esNumero(c)) { x = aNumero(x); y = aNumero(y); if (x === null) return 1; if (y === null) return -1; return (x - y) * dir; }\\n        return String(x).localeCompare(String(y), 'es', { numeric: true }) * dir;\\n      });\\n    }\\n    return filas;\\n  }\\n  function pintar() {\\n    var d = estado.datos[estado.pestana]; if (!d) return;\\n    $('tituloHoja').textContent = d.titulo;\\n    $('subtitulo').textContent = d.filas.length + ' registros · leído de la hoja el ' + d.actualizado;\\n    var nuevo = $('btnNuevo');\\n    if (d.nuevo && d.nuevo.url) { nuevo.href = d.nuevo.url; nuevo.textContent = '＋ ' + d.nuevo.texto; nuevo.classList.remove('oculto'); } else nuevo.classList.add('oculto');\\n    pintarResumen(d); pintarTabla(d);\\n  }\\n  function pintarResumen(d) {\\n    var res = d.resumen ? colPor(d, d.resumen) : null, sum = d.sumar ? colPor(d, d.sumar) : null;\\n    if (!res) { $('resumen').innerHTML = ''; return; }\\n    var cuenta = {}, total = {};\\n    d.filas.forEach(function (f) { var k = f.mostrar[res.indice] || '(sin dato)'; cuenta[k] = (cuenta[k] || 0) + 1; if (sum) total[k] = (total[k] || 0) + (aNumero(f.mostrar[sum.indice]) || 0); });\\n    var fmt = function (n) { return 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); };\\n    var html = '<button class=\\\"kpi ' + (estado.filtro === null ? 'activo' : '') + '\\\" data-f=\\\"\\\"><small>Todos</small><b>' + d.filas.length + '</b>' + (sum ? '<small>' + fmt(d.filas.reduce(function (a, f) { return a + (aNumero(f.mostrar[sum.indice]) || 0); }, 0)) + '</small>' : '') + '</button>';\\n    Object.keys(cuenta).sort(function (a, b) { return cuenta[b] - cuenta[a]; }).forEach(function (k) {\\n      html += '<button class=\\\"kpi ' + (estado.filtro === k ? 'activo' : '') + '\\\" data-f=\\\"' + esc(k) + '\\\"><small>' + esc(k) + '</small><b>' + cuenta[k] + '</b>' + (sum ? '<small>' + fmt(total[k] || 0) + '</small>' : '') + '</button>';\\n    });\\n    $('resumen').innerHTML = html;\\n  }\\n  $('resumen').addEventListener('click', function (e) {\\n    var b = e.target.closest('.kpi'); if (!b) return;\\n    var f = b.getAttribute('data-f'); estado.filtro = f === '' ? null : f; pintar();\\n  });\\n  function celdaHtml(col, valor) {\\n    if (!valor) return '';\\n    if (ESTADOS.test(col.etiqueta) && col.tipo !== 'textoLargo') { var c = claseChip(valor); return '<span class=\\\"chip ' + c + '\\\">' + esc(valor) + '</span>'; }\\n    if (col.tipo === 'url' || /^https?:\\\\/\\\\//i.test(valor)) return '<a href=\\\"' + esc(valor) + '\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\" onclick=\\\"event.stopPropagation()\\\">Abrir ↗</a>';\\n    return '<span class=\\\"recorte\\\">' + esc(valor) + '</span>';\\n  }\\n  function pintarTabla(d) {\\n    var cols = d.tabla.map(function (l) { return colPor(d, l); }).filter(Boolean);\\n    var filas = filasVisibles(d);\\n    $('contador').textContent = filas.length === d.filas.length ? d.filas.length + ' registros' : filas.length + ' de ' + d.filas.length + ' registros';\\n    if (!filas.length) { $('cajaTabla').innerHTML = '<div class=\\\"vacio\\\">No hay registros que coincidan con la búsqueda.</div>'; return; }\\n    var h = '<table><thead><tr>' + cols.map(function (c) {\\n      var ord = estado.orden && estado.orden.col === c.letra;\\n      return '<th data-c=\\\"' + c.letra + '\\\" class=\\\"' + (ord ? 'ordenado' : '') + '\\\" title=\\\"Columna ' + c.letra + (c.auto ? ' · automática' : ' · manual') + '\\\">' + esc(c.etiqueta) + (c.auto ? '<span class=\\\"candado\\\">🔒</span>' : '') + (ord ? (estado.orden.asc ? ' ▲' : ' ▼') : '') + '</th>';\\n    }).join('') + '</tr></thead><tbody>';\\n    filas.forEach(function (f) {\\n      h += '<tr data-fila=\\\"' + f.fila + '\\\">' + cols.map(function (c) {\\n        var cls = [c.auto ? 'auto' : '', esNumero(c) ? 'num' : '', c.tipo === 'llave' ? 'llave' : ''].join(' ');\\n        return '<td class=\\\"' + cls + '\\\">' + celdaHtml(c, f.mostrar[c.indice]) + '</td>';\\n      }).join('') + '</tr>';\\n    });\\n    $('cajaTabla').innerHTML = h + '</tbody></table>';\\n  }\\n  $('cajaTabla').addEventListener('click', function (e) {\\n    var th = e.target.closest('th');\\n    if (th) { var c = th.getAttribute('data-c'); estado.orden = estado.orden && estado.orden.col === c ? { col: c, asc: !estado.orden.asc } : { col: c, asc: true }; pintarTabla(estado.datos[estado.pestana]); return; }\\n    var tr = e.target.closest('tr[data-fila]'); if (tr) abrirFicha(Number(tr.getAttribute('data-fila')));\\n  });\\n  var tBuscar;\\n  $('buscar').addEventListener('input', function (e) { clearTimeout(tBuscar); tBuscar = setTimeout(function () { estado.buscar = e.target.value; pintarTabla(estado.datos[estado.pestana]); }, 150); });\\n\\n  // ---------- Ficha (ver y editar) ----------\\n  function campoEditable(col, valor) {\\n    var id = 'c_' + col.letra, v = valor == null ? '' : String(valor), inp;\\n    var ancho = col.tipo === 'textoLargo' || col.tipo === 'url' || (col.tipo === 'lista' && col.opciones && col.opciones.length > 40);\\n    if (col.tipo === 'lista') {\\n      var ops = (col.opciones || []).slice(), hay = ops.some(function (o) { return o.v === v; });\\n      if (v && !hay) ops.unshift({ v: v, l: v + ' (valor actual)' });\\n      inp = '<select id=\\\"' + id + '\\\" data-col=\\\"' + col.letra + '\\\"><option value=\\\"\\\">— Sin dato —</option>' + ops.map(function (o) { return '<option value=\\\"' + esc(o.v) + '\\\"' + (o.v === v ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join('') + '</select>';\\n    } else if (col.tipo === 'textoLargo') {\\n      inp = '<textarea id=\\\"' + id + '\\\" data-col=\\\"' + col.letra + '\\\">' + esc(v) + '</textarea>';\\n    } else if (col.tipo === 'fecha') {\\n      inp = '<input id=\\\"' + id + '\\\" data-col=\\\"' + col.letra + '\\\" type=\\\"date\\\" value=\\\"' + esc(/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(v) ? v : '') + '\\\">';\\n    } else {\\n      var extra = col.tipo === 'numero' || col.tipo === 'porcentaje' ? ' inputmode=\\\"decimal\\\"' : (col.tipo === 'url' ? ' type=\\\"url\\\" placeholder=\\\"https://…\\\"' : '');\\n      inp = '<input id=\\\"' + id + '\\\" data-col=\\\"' + col.letra + '\\\"' + (col.tipo === 'url' ? '' : ' type=\\\"text\\\"') + extra + ' value=\\\"' + esc(v) + '\\\">';\\n    }\\n    var suf = col.tipo === 'porcentaje' ? ' (%)' : '';\\n    return '<div class=\\\"f' + (ancho ? ' ancho' : '') + '\\\" data-f=\\\"' + col.letra + '\\\"><label for=\\\"' + id + '\\\">' + esc(col.etiqueta) + suf + '</label>' + inp + '</div>';\\n  }\\n  function campoSolo(col, valor) {\\n    var cont = valor ? (/^https?:\\\\/\\\\//i.test(valor) ? '<a href=\\\"' + esc(valor) + '\\\" target=\\\"_blank\\\" rel=\\\"noopener\\\">' + esc(valor) + '</a>' : (ESTADOS.test(col.etiqueta) ? '<span class=\\\"chip ' + claseChip(valor) + '\\\">' + esc(valor) + '</span>' : esc(valor))) : '<span style=\\\"opacity:.5\\\">—</span>';\\n    var ancho = col.tipo === 'textoLargo' || (valor && valor.length > 60);\\n    return '<div class=\\\"f' + (ancho ? ' ancho' : '') + '\\\"><label>' + esc(col.etiqueta) + (col.tipo === 'llave' ? '' : ' 🔒') + '</label><div class=\\\"solo\\\">' + cont + '</div></div>';\\n  }\\n  function abrirFicha(fila) {\\n    var d = estado.datos[estado.pestana]; var f = null;\\n    for (var i = 0; i < d.filas.length; i++) if (d.filas[i].fila === fila) f = d.filas[i];\\n    if (!f) return;\\n    estado.ficha = { fila: fila, llave: f.llave, original: f.valores };\\n    var nombre = '';\\n    var c2 = d.columnas[1], c3 = d.columnas[2];\\n    nombre = (c2 && f.mostrar[c2.indice]) || (c3 && f.mostrar[c3.indice]) || '';\\n    $('fichaTitulo').textContent = f.llave + (nombre ? ' · ' + nombre : '');\\n    $('fichaSub').textContent = d.titulo + ' · fila ' + fila + ' de la hoja';\\n    var manuales = d.columnas.filter(function (c) { return !c.auto && c.tipo !== 'llave'; });\\n    var autos = d.columnas.filter(function (c) { return c.auto; });\\n    var llave = d.columnas.filter(function (c) { return c.tipo === 'llave'; });\\n    var h = '<div id=\\\"fichaAviso\\\"></div>';\\n    h += '<div class=\\\"grilla\\\">' + llave.map(function (c) { return campoSolo(c, f.mostrar[c.indice]); }).join('') + '</div>';\\n    h += '<h3>Datos manuales · editables</h3><div class=\\\"grilla\\\">' + manuales.map(function (c) { return campoEditable(c, f.valores[c.letra]); }).join('') + '</div>';\\n    if (autos.length) h += '<h3>Calculados por la hoja · solo lectura</h3><div class=\\\"grilla\\\">' + autos.map(function (c) { return campoSolo(c, f.mostrar[c.indice]); }).join('') + '</div>';\\n    $('fichaCuerpo').innerHTML = h;\\n    $('velo').classList.remove('oculto'); $('ficha').classList.remove('oculto');\\n    actualizarEstadoFicha();\\n  }\\n  function cambiosFicha() {\\n    var out = [];\\n    if (!estado.ficha) return out;\\n    var campos = $('fichaCuerpo').querySelectorAll('[data-col]');\\n    for (var i = 0; i < campos.length; i++) {\\n      var el = campos[i], col = el.getAttribute('data-col');\\n      var orig = estado.ficha.original[col] == null ? '' : String(estado.ficha.original[col]);\\n      var val = el.value;\\n      var cambiado = val.trim() !== orig.trim();\\n      el.closest('.f').classList.toggle('cambiado', cambiado);\\n      if (cambiado) out.push({ col: col, valor: val, original: orig });\\n    }\\n    return out;\\n  }\\n  function actualizarEstadoFicha() {\\n    avisoCierre = false;\\n    var n = cambiosFicha().length;\\n    $('fichaEstado').textContent = n ? n + (n === 1 ? ' campo modificado' : ' campos modificados') : 'Sin cambios';\\n    $('btnGuardar').disabled = !n;\\n  }\\n  $('fichaCuerpo').addEventListener('input', actualizarEstadoFicha);\\n  $('fichaCuerpo').addEventListener('change', actualizarEstadoFicha);\\n  var avisoCierre = false;\\n  function cerrarFicha(forzar) {\\n    // Sin ventanas emergentes (la página corre en modo protegido): el primer intento avisa, el segundo cierra\\n    if (!forzar && cambiosFicha().length && !avisoCierre) {\\n      avisoCierre = true;\\n      $('fichaEstado').innerHTML = '<b style=\\\"color:var(--bad)\\\">Tienes cambios sin guardar. Pulsa ✕ otra vez para descartarlos.</b>';\\n      return;\\n    }\\n    avisoCierre = false; estado.ficha = null; $('ficha').classList.add('oculto'); $('velo').classList.add('oculto');\\n  }\\n  $('btnCerrar').addEventListener('click', function () { cerrarFicha(false); });\\n  $('velo').addEventListener('click', function () { cerrarFicha(false); });\\n  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && estado.ficha) cerrarFicha(false); });\\n  $('btnDescartar').addEventListener('click', function () { if (estado.ficha) abrirFicha(estado.ficha.fila); });\\n  $('btnGuardar').addEventListener('click', function () {\\n    var cambios = cambiosFicha(); if (!cambios.length || !estado.ficha) return;\\n    var btn = $('btnGuardar'); btn.disabled = true; btn.textContent = 'Guardando…';\\n    var f = estado.ficha;\\n    api({ accion: 'guardar', hoja: estado.pestana, fila: f.fila, llave: f.llave, cambios: cambios }).then(function (j) {\\n      toast('✅ Se guardaron ' + j.guardados + (j.guardados === 1 ? ' campo' : ' campos') + ' de ' + j.llave + '.');\\n      return cargar().then(function () { var d = estado.datos[estado.pestana]; if (d && d.filas.some(function (x) { return x.fila === f.fila && x.llave === f.llave; })) abrirFicha(f.fila); else cerrarFicha(true); });\\n    }).catch(function (err) {\\n      if (err.status === 401) { $('btnSalir').click(); return; }\\n      $('fichaAviso').innerHTML = '<div class=\\\"aviso bad\\\">' + esc(err.message) + (err.status === 409 ? ' <button class=\\\"btn\\\" id=\\\"btnRecargarFicha\\\" style=\\\"margin-left:6px\\\">Recargar registro</button>' : '') + '</div>';\\n      var rb = $('btnRecargarFicha'); if (rb) rb.onclick = function () { cargar().then(function () { abrirFicha(f.fila); }); };\\n    }).then(function () { btn.textContent = 'Guardar cambios'; actualizarEstadoFicha(); });\\n  });\\n})();\\n</script>\\n</body>\\n</html>\\n\";\nreturn [{ json: { html } }];\n"
+      },
+      "id": "e15fd0a5YOUR_ID",
+      "name": "Página del panel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "aa2c084bYOUR_ID",
+      "name": "Enviar página",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "d446f761YOUR_ID",
+      "name": "API del panel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Panel Firma Contable — valida la solicitud y arma la lectura de la hoja pedida\n// Para agregar o quitar pestañas del panel basta con editar CONFIG.hojas (la página toma la lista de aquí).\nconst CONFIG = {\n  clave: 'CHANGE_ME', // clave de acceso del equipo (cámbiala aquí si hace falta)\n  sid: 'YOUR_ID',\n  hojas: {\n    clientes: {\n      titulo: 'Clientes maestro', hoja: 'Clientes maestro', sheetId: 1234567890, rango: 'A1:Z', llave: 0,\n      tabla: ['A', 'B', 'C', 'D', 'E', 'N', 'P', 'Q', 'R', 'U', 'V'],\n      resumen: 'P', sumar: null, nombre: 'B',\n      nuevo: { texto: 'Nuevo cliente', url: 'https://your-instance.app.n8n.cloud/form/alta-clientes-firma' },\n      ajustes: {},\n    },\n    propuestas: {\n      titulo: 'Propuestas', hoja: 'Propuestas', sheetId: 1234567890, rango: 'A1:AP', llave: 0,\n      tabla: ['A', 'C', 'D', 'F', 'G', 'H', 'L', 'X', 'AC', 'AE', 'AO'],\n      resumen: 'H', sumar: 'AC', nombre: 'C',\n      nuevo: { texto: 'Nueva propuesta', url: 'https://your-instance.app.n8n.cloud/form/nueva-propuesta-firma' },\n      ajustes: {\n        B: { tipo: 'lista', rango: \"'Clientes maestro'!A2:B\" }, // código + nombre del cliente\n        I: { tipo: 'url' },                                     // la hoja tiene por error la lista de estados\n      },\n    },\n    servicios: {\n      titulo: 'Maestro Servicios', hoja: 'Maestro Servicios', sheetId: 1234567890, rango: 'A1:T', llave: 16, // Q: N.° de engagement\n      tabla: ['Q', 'B', 'E', 'P', 'R', 'S', 'T'],\n      resumen: 'R', sumar: null, nombre: 'E',\n      nuevo: { texto: 'Nuevo engagement (ganar propuesta)', url: 'https://your-instance.app.n8n.cloud/form/estado-propuesta-firma' },\n      ajustes: {\n        B: { tipo: 'lista', rango: \"'Clientes maestro'!A2:B\" }, // código + nombre del cliente\n        P: { tipo: 'lista', rango: 'Listas!B2:B' },              // tipo de servicio\n        R: { tipo: 'lista', opciones: ['Facturable', 'No Facturable'] },\n        S: { tipo: 'numero' },                                   // año\n      },\n    },\n    proyectos: {\n      titulo: 'Proyectos', hoja: 'Proyectos', sheetId: 731663657, rango: 'A1:AA', llave: 0,\n      tabla: ['A', 'C', 'E', 'I', 'K', 'L', 'M', 'R', 'W', 'Z'],\n      resumen: 'I', sumar: 'T', nombre: 'C', soloLectura: true, // todo se calcula en la hoja\n      nuevo: { texto: 'Registrar horas', url: 'https://your-instance.app.n8n.cloud/form/horas-semanales-firma' },\n      ajustes: {},\n    },\n    avance: {\n      titulo: 'Avance por cliente', hoja: 'Avance por cliente', sheetId: 1234567890, rango: 'A1:K', llave: 0, // A: código de cliente\n      tabla: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'],\n      resumen: null, sumar: null, nombre: 'B', soloLectura: true, // todo se calcula en la hoja\n      ajustes: {},\n    },\n    realvspres: {\n      titulo: 'Real vs Presupuesto', hoja: 'Real vs Presupuesto', sheetId: 1234567890, rango: 'A1:M', llave: 0, // A: N.° de engagement\n      tabla: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'],\n      resumen: 'M', sumar: 'I', nombre: 'B', soloLectura: true, // resumen por «Lectura» con el honorario neto\n      ajustes: {},\n    },\n    horas: {\n      titulo: 'Registro de horas', hoja: 'Form1', sheetId: 1234567890, rango: 'A1:Z', llave: 0, // A: ID del registro\n      tabla: ['A', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'],\n      resumen: 'F', sumar: null, nombre: 'F',\n      validar: 'horas', // al guardar: sin semanas duplicadas por colaborador y horas válidas\n      // Form1 tiene las columnas desordenadas (Engagement 7 antes que el 6, Horas 5 después de Horas 6): la ficha las muestra en pares 1 a 8\n      orden: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'T', 'R', 'S', 'Q', 'U', 'V', 'W', 'X'],\n      nuevo: { texto: 'Registrar horas', url: 'https://your-instance.app.n8n.cloud/form/horas-semanales-firma' },\n      ajustes: {\n        B: { tipo: 'fecha', bloqueada: true }, C: { tipo: 'fecha', bloqueada: true }, // hora de inicio y fin del formulario\n        D: { bloqueada: true }, E: { bloqueada: true },                               // datos que pone el formulario\n        F: { tipo: 'lista', rango: 'Listas!L2:L', hastaVacio: true },                  // colaboradores (Listas L, hasta la primera celda vacía)\n        G: { tipo: 'fecha' },\n        H: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" }, J: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" },\n        L: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" }, N: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" },\n        P: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" }, R: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" },\n        Q: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" }, V: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" },\n        I: { tipo: 'numero' }, K: { tipo: 'numero' }, M: { tipo: 'numero' }, O: { tipo: 'numero' },\n        T: { tipo: 'numero' }, S: { tipo: 'numero' }, U: { tipo: 'numero' }, W: { tipo: 'numero' },\n      },\n    },\n    categoria: {\n      titulo: 'Detalle por categoría', tipo: 'categoria', soloLectura: true, // reporte: horas presupuestadas vs reales por categoría (réplica de la hoja)\n      hoja: 'Listas', // solo para la lectura auxiliar de listas; el reporte lo calcula «Responder datos» con los rangos de abajo\n      // Proyectos (engagements), Propuestas L–T (horas presupuestadas), Horas semanales (horas reales) y Listas O (categorías)\n      rangos: ['Proyectos!A2:I', 'Propuestas!L2:T', \"'Horas semanales'!A2:E\", 'Listas!O2:O9'],\n      nuevo: { texto: 'Registrar horas', url: 'https://your-instance.app.n8n.cloud/form/horas-semanales-firma' },\n    },\n    programacion: {\n      titulo: 'Programación', hoja: 'Programación', sheetId: 210000001, rango: 'A1:R', llave: 0, // A: ID (PRG-000001), una fila por colaborador, día y engagement\n      tabla: ['A', 'B', 'D', 'E', 'G', 'H', 'L', 'M'],\n      resumen: 'E', sumar: 'M', nombre: 'E',\n      nuevo: { texto: 'Programar trabajo', url: 'https://your-instance.app.n8n.cloud/form/programar-trabajo-firma' },\n      ajustes: {\n        B: { tipo: 'fecha' },\n        E: { tipo: 'lista', rango: 'Listas!L2:L', hastaVacio: true },     // colaboradores\n        G: { tipo: 'lista', rango: \"'Ajustes programación'!J2:K\" },        // engagements abiertos y ausencias\n        K: { tipo: 'lista', rango: 'Listas!D2:D' },                        // gerente / responsable\n        M: { tipo: 'numero' },\n        N: { bloqueada: true }, O: { tipo: 'fecha', bloqueada: true },     // los pone el formulario\n      },\n    },\n    carga: {\n      titulo: 'Carga de trabajo', tipo: 'carga', soloLectura: true, // reporte: programación semanal y diaria por colaborador vs capacidad y horas reales\n      hoja: 'Listas', // solo para la lectura auxiliar de listas; el reporte lo arma «Responder datos» con los rangos de abajo\n      // Programación (A–M), Horas semanales (horas reales con colaborador), Listas L:N (colaboradores), Ajustes programación (parámetros, capacidad, feriados), Proyectos (presupuesto) y Tareas (horas estimadas)\n      rangos: ['Programación!A2:M', \"'Horas semanales'!A2:F\", 'Listas!L2:N', \"'Ajustes programación'!A2:H\", 'Proyectos!A2:K', 'Tareas!A2:T'],\n      nuevo: { texto: 'Programar trabajo', url: 'https://your-instance.app.n8n.cloud/form/programar-trabajo-firma' },\n    },\n    tareas: {\n      titulo: 'Tareas', hoja: 'Tareas', sheetId: 210000005, rango: 'A1:Z', llave: 0, // A: ID (TAR-000001); E, F, J, R y S se calculan en la hoja; U:Z las llena la revisión\n      tabla: ['A', 'G', 'E', 'I', 'L', 'N', 'S', 'P'],\n      resumen: 'S', sumar: 'P', nombre: 'G',\n      // {token} se cambia por la sesión del portal (si se entró con la clave del equipo queda vacío y el formulario pide entrar por el portal)\n      nuevo: { texto: 'Asignar tarea', url: 'https://your-instance.app.n8n.cloud/form/asignar-tarea-firma?token={token}' },\n      nuevo2: { texto: '🔎 Revisar tareas', url: 'https://your-instance.app.n8n.cloud/form/revisar-tarea-firma?token={token}' }, // la revisión solo se marca ahí (según la categoría)\n      ajustes: {\n        B: { tipo: 'fecha', bloqueada: true }, C: { bloqueada: true },          // los pone el formulario\n        D: { tipo: 'lista', rango: \"'Real vs Presupuesto'!A2:B\" },              // engagement\n        I: { tipo: 'lista', rango: 'Listas!L2:L', hastaVacio: true },           // colaboradores\n        K: { tipo: 'fecha' }, L: { tipo: 'fecha' }, O: { tipo: 'fecha' },\n        M: { tipo: 'numero' }, P: { tipo: 'numero' },\n        N: { tipo: 'lista', opciones: ['Pendiente', 'En curso', 'Completada', 'Cancelada'] },\n        T: { bloqueada: true },                                                  // código del enlace del correo\n        U: { bloqueada: true }, V: { bloqueada: true }, W: { tipo: 'fecha', bloqueada: true }, X: { bloqueada: true }, // revisión (formulario «Revisar tareas»)\n        Y: { tipo: 'numero', bloqueada: true }, Z: { tipo: 'fecha', bloqueada: true },                               // horas y fecha de corrección\n      },\n    },\n  },\n};\n\n// Sesión del Portal Firma Contable: el panel también acepta el token que entrega el portal\nconst crypto = require('crypto');\nconst PORTAL_SECRET = 'CHANGE_ME';\nconst PORTAL_USUARIOS = ['user@example.com', 'user@example.com', 'user@example.com', 'user@example.com', 'user@example.com'];\nconst usuarioPortal = (token) => {\n  try {\n    const [payload, sig] = String(token || '').split('.');\n    if (!payload || !sig) return null;\n    const esperado = crypto.createHmac('sha256', PORTAL_SECRET).update(payload).digest('hex');\n    const x = Buffer.from(sig), y = Buffer.from(esperado);\n    if (x.length !== y.length || !crypto.timingSafeEqual(x, y)) return null;\n    const d = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));\n    if (d.p !== 'firma' || !d.exp || Date.now() > d.exp) return null;\n    return PORTAL_USUARIOS.includes(String(d.e).toLowerCase()) ? d.e : null;\n  } catch (e) { return null; }\n};\n\nconst req = $input.first().json;\nlet b = req.body || {};\nif (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }\nif (b && typeof b.payload === 'string') { try { b = JSON.parse(b.payload); } catch (e) { b = {}; } }\n\nconst salir = (status, error) => [{ json: { valido: false, status, respuesta: { ok: false, error } } }];\nconst usuario = !b ? null : (b.clave === CONFIG.clave ? 'clave del equipo' : usuarioPortal(b.clave));\nif (!usuario) return salir(401, 'Clave de acceso incorrecta o sesión del portal vencida.');\nif (!['datos', 'guardar'].includes(b.accion)) return salir(400, 'Acción no válida.');\nconst cfg = CONFIG.hojas[b.hoja];\nif (!cfg) return salir(400, 'Pestaña no válida.');\nif (cfg.tipo && b.accion !== 'datos') return salir(400, 'Esta pestaña es solo de lectura.'); // pestañas de reporte (categoria, carga)\n\nconst campos = 'sheets(properties(title,sheetId,gridProperties),data(startRow,rowData(values(userEnteredValue,formattedValue,effectiveValue,dataValidation,userEnteredFormat.numberFormat))))';\nconst url = cfg.tipo\n  ? 'https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.sid + '/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&' + cfg.rangos.map((r) => 'ranges=' + encodeURIComponent(r)).join('&')\n  : 'https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.sid + '?includeGridData=true'\n  + '&ranges=' + encodeURIComponent(\"'\" + cfg.hoja + \"'!\" + cfg.rango) + '&fields=' + encodeURIComponent(campos);\nconst pestanas = Object.keys(CONFIG.hojas).map((id) => ({ id, titulo: CONFIG.hojas[id].titulo }));\nreturn [{ json: { valido: true, usuario, peticion: b, hojaId: b.hoja, cfg, sid: CONFIG.sid, url, pestanas } }];\n"
+      },
+      "id": "a1242f98YOUR_ID",
+      "name": "Validar solicitud",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valido }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c57b179fYOUR_ID",
+      "name": "¿Solicitud válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "c13cc273YOUR_ID",
+      "name": "Leer hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        736,
+        704
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convierte la hoja en un modelo: columnas (manual / automática, tipo) y registros\nconst v = $('Validar solicitud').first().json;\nconst cfg = v.cfg;\nconst sh = (($input.first().json.sheets) || [])[0] || {};\nconst filasHoja = ((sh.data || [])[0] || {}).rowData || [];\nconst letra = (j) => { let s = ''; j += 1; while (j) { const r = (j - 1) % 26; s = String.fromCharCode(65 + r) + s; j = Math.floor((j - 1) / 26); } return s; };\nconst limpio = (x) => String(x ?? '').trim();\nconst formula = (c) => limpio(c && c.userEnteredValue && c.userEnteredValue.formulaValue);\n\nconst encabezado = (filasHoja[0] && filasHoja[0].values) || [];\nlet ncols = encabezado.length;\nwhile (ncols > 0 && !limpio((encabezado[ncols - 1] || {}).formattedValue)) ncols--;\nconst cuerpo = filasHoja.slice(1).map((r, i) => ({ fila: i + 2, celdas: r.values || [] }));\nconst registros = cuerpo.filter((r) => limpio((r.celdas[cfg.llave] || {}).formattedValue));\n\nconst LARGO = /alcance|observ|coment|actividad|direcci|descrip|pendiente|motivo/i;\nconst columnas = [];\nfor (let j = 0; j < ncols; j++) {\n  const h = encabezado[j] || {};\n  const L = letra(j);\n  const etiqueta = limpio(h.formattedValue) || L;\n  const ajuste = (cfg.ajustes || {})[L] || {};\n  const auto = !!cfg.soloLectura || !!ajuste.bloqueada || /ARRAYFORMULA/i.test(formula(h)) || registros.some((r) => formula(r.celdas[j]));\n  let dv = null, nf = null;\n  for (const r of cuerpo) { const c = r.celdas[j]; if (!c) continue; if (!dv && c.dataValidation) dv = c.dataValidation; if (!nf && c.userEnteredFormat && c.userEnteredFormat.numberFormat) nf = c.userEnteredFormat.numberFormat; if (dv && nf) break; }\n  let tipo = 'texto', opciones = null, rango = null;\n  const cond = (dv && dv.condition) || {};\n  const nfTipo = (nf && nf.type) || '';\n  if (j === cfg.llave) tipo = 'llave';\n  else if (ajuste.tipo) { tipo = ajuste.tipo; rango = ajuste.rango || null; opciones = ajuste.opciones ? ajuste.opciones.map((o) => ({ v: o, l: o })) : null; }\n  else if (cond.type === 'ONE_OF_LIST') { tipo = 'lista'; opciones = (cond.values || []).map((x) => ({ v: limpio(x.userEnteredValue), l: limpio(x.userEnteredValue) })); }\n  else if (cond.type === 'ONE_OF_RANGE') { tipo = 'lista'; rango = limpio((cond.values || [])[0] && cond.values[0].userEnteredValue).replace(/^=/, '').replace(/\\$/g, ''); }\n  else if (nfTipo === 'DATE' || nfTipo === 'DATE_TIME') tipo = 'fecha';\n  else if (nfTipo === 'PERCENT') tipo = 'porcentaje';\n  else if (['NUMBER', 'CURRENCY'].includes(nfTipo) || /^NUMBER_/.test(cond.type || '')) tipo = 'numero';\n  if (tipo === 'texto' && LARGO.test(etiqueta)) tipo = 'textoLargo';\n  if (tipo === 'lista' && !opciones && !rango) tipo = 'texto';\n  columnas.push({ letra: L, indice: j, etiqueta, auto: auto && j !== cfg.llave, tipo, opciones, rango, moneda: /S\\//.test((nf && nf.pattern) || '') });\n}\n\n// Valor \"crudo\" que se edita, según el tipo\nconst redondear = (n) => Math.round(n * 1e8) / 1e8;\nconst iso = (serial) => { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000); return d.toISOString().slice(0, 10); };\nconst crudo = (col, c) => {\n  if (!c) return '';\n  const ev = c.effectiveValue || {};\n  const num = typeof ev.numberValue === 'number' ? ev.numberValue : null;\n  if (col.tipo === 'fecha') return num === null ? limpio(c.formattedValue) : iso(num);\n  if (col.tipo === 'porcentaje') return num === null ? limpio(c.formattedValue) : String(redondear(num * 100));\n  if (col.tipo === 'numero') return num === null ? limpio(c.formattedValue) : String(redondear(num));\n  const uv = c.userEnteredValue || {};\n  if (typeof uv.stringValue === 'string') return uv.stringValue;\n  return limpio(c.formattedValue);\n};\n// Fechas guardadas como número sin formato (ej. 46328 o 46332.557) se muestran como dd/mm/aaaa [hh:mm]\nconst verFecha = (col, t) => {\n  if (col.tipo !== 'fecha' || !/^\\d+(\\.\\d+)?$/.test(t)) return t;\n  const n = Number(t); const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n * 86400) * 1000);\n  const dos = (x) => String(x).padStart(2, '0');\n  const base = dos(d.getUTCDate()) + '/' + dos(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();\n  return n % 1 ? base + ' ' + dos(d.getUTCHours()) + ':' + dos(d.getUTCMinutes()) : base;\n};\nconst filas = registros.map((r) => {\n  const mostrar = columnas.map((col) => verFecha(col, limpio((r.celdas[col.indice] || {}).formattedValue)));\n  const valores = {};\n  columnas.forEach((col) => { if (!col.auto) valores[col.letra] = crudo(col, r.celdas[col.indice]); });\n  return { fila: r.fila, llave: mostrar[cfg.llave], mostrar, valores };\n});\n\n// Rangos de las listas desplegables que hay que traer\nconst rangos = [...new Set(columnas.filter((c) => c.rango && !c.auto).map((c) => c.rango))];\nconst listas = rangos.length ? rangos : [\"'\" + cfg.hoja + \"'!A1\"];\nconst urlListas = 'https://sheets.googleapis.com/v4/spreadsheets/' + v.sid + '/values:batchGet?' + listas.map((x) => 'ranges=' + encodeURIComponent(x)).join('&');\n// Orden de las columnas en la ficha (opcional, CONFIG.orden). Las filas usan col.indice, así que reordenar no las afecta.\nconst orden = Array.isArray(cfg.orden) ? cfg.orden : null;\nconst columnasSalida = orden ? columnas.slice().sort((x, y) => { const a = orden.indexOf(x.letra), b = orden.indexOf(y.letra); return (a < 0 ? 999 + x.indice : a) - (b < 0 ? 999 + y.indice : b); }) : columnas;\nreturn [{ json: { accion: v.peticion.accion, modelo: { columnas: columnasSalida, filas }, rangos, urlListas, filasHoja: (sh.properties && sh.properties.gridProperties && sh.properties.gridProperties.rowCount) || 0 } }];\n"
+      },
+      "id": "b07bd53cYOUR_ID",
+      "name": "Modelo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.accion }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "guardar"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4635d88dYOUR_ID",
+      "name": "¿Es guardar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida los cambios contra la hoja actual y arma la escritura (solo columnas manuales)\nconst v = $('Validar solicitud').first().json;\nconst m = $('Modelo').first().json.modelo;\nconst b = v.peticion;\nconst cfg = v.cfg;\nconst limpio = (x) => String(x ?? '').trim();\nconst fin = (status, respuesta) => [{ json: { escribir: false, status, respuesta } }];\n\nconst fila = Number(b.fila);\nconst reg = m.filas.find((r) => r.fila === fila);\nif (!reg) return fin(409, { ok: false, error: 'El registro ya no está en la fila ' + fila + '. Recarga la pestaña.' });\nif (reg.llave !== limpio(b.llave)) return fin(409, { ok: false, error: 'La fila ' + fila + ' ahora corresponde a ' + reg.llave + ', no a ' + b.llave + '. Recarga la pestaña.' });\n\nconst cambios = Array.isArray(b.cambios) ? b.cambios : [];\nif (!cambios.length) return fin(400, { ok: false, error: 'No hay cambios para guardar.' });\n\nconst errores = [], conflictos = [], celdas = [];\nconst serial = (iso) => { const p = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(iso); if (!p) return null; return (Date.UTC(+p[1], +p[2] - 1, +p[3]) - Date.UTC(1899, 11, 30)) / 86400000; };\nconst numero = (s) => { const t = limpio(s).replace(/^S\\/\\s*/i, '').replace(/%$/, '').replace(/,/g, ''); if (t === '') return null; const n = Number(t); return isFinite(n) ? n : NaN; };\nfor (const c of cambios) {\n  const col = m.columnas.find((x) => x.letra === c.col);\n  if (!col) { errores.push('Columna ' + c.col + ' no existe.'); continue; }\n  if (col.auto || col.tipo === 'llave') { errores.push('«' + col.etiqueta + '» es automática y no se puede editar.'); continue; }\n  const actual = limpio(reg.valores[col.letra]);\n  if (actual !== limpio(c.original)) { conflictos.push({ col: col.letra, etiqueta: col.etiqueta, actual: reg.mostrar[col.indice] }); continue; }\n  const valor = limpio(c.valor);\n  let celda = {};\n  if (valor !== '') {\n    if (col.tipo === 'fecha') { const s = serial(valor); if (s === null) { errores.push('«' + col.etiqueta + '»: fecha no válida.'); continue; } celda = { userEnteredValue: { numberValue: s } }; }\n    else if (col.tipo === 'numero' || col.tipo === 'porcentaje') {\n      const n = numero(valor);\n      if (Number.isNaN(n)) { errores.push('«' + col.etiqueta + '»: debe ser un número.'); continue; }\n      celda = { userEnteredValue: { numberValue: col.tipo === 'porcentaje' ? n / 100 : n } };\n    } else if (col.tipo === 'url' && !/^https?:\\/\\//i.test(valor)) { errores.push('«' + col.etiqueta + '»: el link debe empezar con http:// o https://'); continue; }\n    else celda = { userEnteredValue: { stringValue: valor } };\n  }\n  celdas.push({ updateCells: { range: { sheetId: cfg.sheetId, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: col.indice, endColumnIndex: col.indice + 1 }, rows: [{ values: [celda] }], fields: 'userEnteredValue' } });\n}\nif (conflictos.length) return fin(409, { ok: false, conflictos, error: 'Otra persona cambió estos datos mientras editabas: ' + conflictos.map((x) => x.etiqueta).join(', ') + '. Recarga para ver los valores actuales.' });\nif (errores.length) return fin(400, { ok: false, error: errores.join(' ') });\n\n// Registro de horas (Form1): las mismas reglas que el formulario semanal\nif (cfg.validar === 'horas') {\n  const nuevo = Object.assign({}, reg.valores);\n  cambios.forEach((c) => { nuevo[c.col] = limpio(c.valor); });\n  const porEtiqueta = (re) => m.columnas.find((x) => re.test(x.etiqueta));\n  const cColab = porEtiqueta(/^colaborador$/i);\n  const cNombre = porEtiqueta(/^name$/i);\n  const cFecha = porEtiqueta(/^fecha de inicio de semana$/i);\n  const numDe = (x) => Number((/(\\d+)\\s*$/.exec(x.etiqueta) || [])[1]);\n  const engs = m.columnas.filter((x) => /^engagement\\s*\\d+$/i.test(x.etiqueta)).sort((a, c) => numDe(a) - numDe(c));\n  const hrs = m.columnas.filter((x) => /^horas\\s*\\d+$/i.test(x.etiqueta));\n  const cambio = (col) => !!col && cambios.some((c) => c.col === col.letra);\n  const dos = (x) => String(x).padStart(2, '0');\n  const textoFecha = (d) => dos(d.getUTCDate()) + '/' + dos(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();\n  // Lunes de la semana de una fecha (ISO aaaa-mm-dd, número de serie o dd/mm/aaaa)\n  const lunesDe = (val) => {\n    const s = limpio(val); let d = null, p;\n    if ((p = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(s))) d = new Date(Date.UTC(+p[1], +p[2] - 1, +p[3]));\n    else if ((p = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(s))) d = new Date(Date.UTC(+p[3], +p[2] - 1, +p[1]));\n    else if (/^\\d+(\\.\\d+)?$/.test(s)) d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 86400000);\n    if (!d || isNaN(d)) return null;\n    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));\n    return d;\n  };\n  const persona = (vals) => limpio(cColab && vals[cColab.letra]) || limpio(cNombre && vals[cNombre.letra]);\n  const err = [];\n\n  // 1) Colaborador y semana (y que no exista otro registro de la misma persona en esa semana)\n  if (cambio(cColab) || cambio(cFecha)) {\n    const quien = persona(nuevo);\n    const lunes = lunesDe(cFecha && nuevo[cFecha.letra]);\n    if (!quien) err.push('Elige el colaborador.');\n    if (!lunes) err.push('La fecha de inicio de semana no es válida.');\n    if (quien && lunes) {\n      const hoy = new Date(Date.now() - 5 * 3600000); // hora de Lima\n      const lunesHoy = lunesDe(hoy.getUTCFullYear() + '-' + dos(hoy.getUTCMonth() + 1) + '-' + dos(hoy.getUTCDate()));\n      if (lunes > lunesHoy) err.push('No se pueden registrar horas de una semana futura (semana del ' + textoFecha(lunes) + ').');\n      const otro = m.filas.find((r) => r.fila !== fila && persona(r.valores).toLowerCase() === quien.toLowerCase()\n        && (() => { const l = lunesDe(cFecha && r.valores[cFecha.letra]); return l && l.getTime() === lunes.getTime(); })());\n      if (otro) err.push(quien + ' ya tiene un registro para la semana del ' + textoFecha(lunes) + ' (ID ' + otro.llave + ', fila ' + otro.fila + '). Edita ese registro en lugar de crear otro igual.');\n    }\n  }\n\n  // 2) Engagements y horas (solo si se tocó alguno)\n  if (engs.some(cambio) || hrs.some(cambio)) {\n    const vistos = {}; let total = 0, pares = 0;\n    engs.forEach((e) => {\n      const k = numDe(e);\n      const h = hrs.find((x) => numDe(x) === k);\n      const eng = limpio(nuevo[e.letra]);\n      const horasTxt = h ? limpio(nuevo[h.letra]) : '';\n      const horas = horasTxt === '' ? 0 : Number(horasTxt.replace(',', '.'));\n      if (!eng && (!horasTxt || horas === 0)) return;\n      if (!eng) { err.push('Horas ' + k + ' tiene horas pero no tiene engagement.'); return; }\n      if (!isFinite(horas) || horas <= 0) { err.push('Engagement ' + k + ': pon las horas (mayor que 0).'); return; }\n      if (horas > 80) err.push('Horas ' + k + ': máximo 80 horas por engagement en una semana.');\n      const codigo = eng.slice(0, 9).toUpperCase();\n      if (vistos[codigo]) err.push(codigo + ' está repetido (Engagement ' + vistos[codigo] + ' y ' + k + '): junta las horas en uno solo.');\n      vistos[codigo] = k; total += horas; pares++;\n    });\n    if (!pares) err.push('El registro debe tener al menos un engagement con horas. Si quieres anularlo, bórralo en la hoja Form1.');\n    if (total > 100) err.push('El total de la semana suma ' + total + ' horas: el máximo es 100.');\n  }\n  if (err.length) return fin(400, { ok: false, error: err.join(' ') });\n}\n\nreturn [{ json: { escribir: true, cuerpo: { requests: celdas }, status: 200, respuesta: { ok: true, guardados: celdas.length, fila, llave: reg.llave } } }];\n"
+      },
+      "id": "1737d42cYOUR_ID",
+      "name": "Preparar guardado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.escribir }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1da355dYOUR_ID",
+      "name": "¿Escribir?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "id": "3fde54fcYOUR_ID",
+      "name": "Guardar en hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1968,
+        448
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Devuelve el resultado del guardado (o el error de Google Sheets si lo rechazó)\nconst p = $('Preparar guardado').first().json;\nconst r = $input.first().json || {};\nif (r.error) {\n  const msg = (r.error && (r.error.message || r.error.description)) || 'error desconocido';\n  return [{ json: { status: 502, respuesta: { ok: false, error: 'Google Sheets no aceptó el cambio: ' + msg } } }];\n}\nreturn [{ json: { status: p.status, respuesta: p.respuesta } }];\n"
+      },
+      "id": "520a4ba3YOUR_ID",
+      "name": "Resultado guardado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.respuesta) }}",
+        "options": {
+          "responseCode": "={{ $json.status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "353c6beaYOUR_ID",
+      "name": "Responder API",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2464,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urlListas }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "69d0d1efYOUR_ID",
+      "name": "Leer listas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1968,
+        960
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Completa las opciones de las listas desplegables y arma la respuesta para el panel\nconst v = $('Validar solicitud').first().json;\nconst m = $('Modelo').first().json;\nconst cfg = v.cfg;\n// Pestaña de reporte «Detalle por categoría»: horas presupuestadas (Propuestas M–T) vs reales (Horas semanales) por categoría.\n// Replica la hoja «Detalle por categoría», pero calcula todos los engagements a la vez (no toca la celda B3 de la hoja).\nif (cfg.tipo === 'categoria') {\n  const vr = $('Leer hoja').first().json.valueRanges || [];\n  const val = (i) => (vr[i] && vr[i].values) || [];\n  const txt = (x) => String(x ?? '').trim();\n  const num = (x) => { if (typeof x === 'number') return x; const n = Number(String(x ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };\n  const r2 = (n) => Math.round(n * 100) / 100;\n  // Categorías: Listas!O2:O9 (los mismos nombres que Tarifas y que los encabezados M–T de Propuestas)\n  const categorias = val(3).map((x) => txt(x && x[0])).slice(0, 8);\n  while (categorias.length < 8) categorias.push('Categoría ' + (categorias.length + 1));\n  // Presupuesto: primera fila de Propuestas con ese N.° de engagement (como MATCH) y solo valores numéricos (como N())\n  const presu = {};\n  val(1).forEach((r) => { const e = txt(r[0]); if (!e || presu[e]) return; presu[e] = categorias.map((_, k) => (typeof r[k + 1] === 'number' ? r[k + 1] : 0)); });\n  // Horas reales por engagement y categoría del colaborador\n  const reales = {};\n  val(2).forEach((r) => { const e = txt(r[0]); const h = num(r[1]); if (!e || !h) return; const c = txt(r[4]) || 'Sin categoría'; const o = reales[e] || (reales[e] = {}); o[c] = (o[c] || 0) + h; });\n  const engagements = []; const vistos = new Set();\n  val(0).forEach((r) => {\n    const e = txt(r[0]); if (!e || vistos.has(e)) return; vistos.add(e);\n    const p = presu[e] || categorias.map(() => 0); const re = reales[e] || {};\n    const filas = categorias.map((c, k) => ({ categoria: c, presupuesto: r2(p[k]), reales: r2(re[c] || 0) }));\n    filas.push({ categoria: 'Sin categoría (colaborador sin categoría en Listas)', corto: 'Sin categoría', presupuesto: 0, reales: r2(re['Sin categoría'] || 0), sinCategoria: true });\n    // Categorías que no figuran en Listas O (por ejemplo, un nombre mal escrito en Listas N): se muestran aparte para no perder horas\n    Object.keys(re).filter((c) => c !== 'Sin categoría' && !categorias.includes(c))\n      .forEach((c) => filas.push({ categoria: c + ' (no figura en Listas, columna O)', corto: c, presupuesto: 0, reales: r2(re[c]), otra: true }));\n    engagements.push({ id: e, cliente: txt(r[2]), servicio: txt(r[4]), estado: txt(r[8]), filas });\n  });\n  return [{ json: { status: 200, respuesta: { ok: true, hoja: v.hojaId, tipo: cfg.tipo, titulo: cfg.titulo, nuevo: cfg.nuevo || null, pestanas: v.pestanas,\n    actualizado: $now.setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm'), categorias, engagements } } }];\n}\n// Pestaña de reporte «Carga de trabajo»: manda la programación diaria (más las horas estimadas de las tareas), las horas reales, la capacidad y los feriados;\n// la página arma las vistas semanal, diaria y por engagement.\nif (cfg.tipo === 'carga') {\n  const vr = $('Leer hoja').first().json.valueRanges || [];\n  const val = (i) => (vr[i] && vr[i].values) || [];\n  const txt = (x) => String(x ?? '').trim();\n  const num = (x) => { if (typeof x === 'number') return x; const n = Number(String(x ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };\n  const r2 = (n) => Math.round(n * 100) / 100;\n  const eng = {};\n  // Programación: A ID, B Fecha, E Colaborador, G Engagement, H Cliente, I Servicio, J Socio, K Gerente, L Tarea, M Horas\n  const prog = [];\n  val(0).forEach((r) => {\n    const c = txt(r[4]), e = txt(r[6]), h = num(r[12]);\n    if (!c || !e || typeof r[1] !== 'number' || !(h > 0)) return;\n    prog.push({ id: txt(r[0]), f: Math.floor(r[1]), c, e, h: r2(h), t: txt(r[11]), g: txt(r[10]) });\n    if (!eng[e]) eng[e] = { cliente: txt(r[7]), servicio: txt(r[8]), socio: txt(r[9]) };\n  });\n  // Horas reales (Horas semanales): A Engagement, B Horas, C Lunes, F Colaborador\n  const real = [];\n  val(1).forEach((r) => { const e = txt(r[0]), h = num(r[1]); if (e && h > 0 && typeof r[2] === 'number') real.push({ e, h: r2(h), s: Math.floor(r[2]), c: txt(r[5]) }); });\n  // Colaboradores (Listas L:N hasta la primera celda vacía)\n  const colaboradores = [];\n  for (const r of val(2)) { const n = txt(r[0]); if (!n) break; colaboradores.push({ nombre: n, categoria: txt(r[2]) }); }\n  // Ajustes programación (desde la fila 2): A:B parámetros, D:E capacidad distinta, G:H feriados\n  const aj = val(3);\n  const par = (i, d) => { const n = Number(aj[i] && aj[i][1]); return Number.isFinite(n) && n > 0 ? n : d; };\n  const param = { horasDia: par(0, 8), semAtras: Math.round(par(1, 4)), semTotal: Math.min(30, Math.round(par(2, 16))), sobre: par(3, 1), baja: par(4, 0.5) };\n  const capacidad = {}, feriados = [];\n  aj.forEach((r) => {\n    const n = txt(r[3]), h = Number(r[4]); if (n && Number.isFinite(h) && h > 0) capacidad[n] = h;\n    const f = Number(r[6]); if (Number.isFinite(f) && f > 40000) feriados.push({ f: Math.floor(f), m: txt(r[7]) });\n  });\n  // Proyectos: A Engagement, C Cliente, E Tipo, F Alcance, I Estado, K Horas presupuestadas\n  val(4).forEach((r) => {\n    const e = txt(r[0]); if (!e) return;\n    eng[e] = Object.assign(eng[e] || {}, { cliente: txt(r[2]), servicio: txt(r[4]) + (txt(r[5]) ? ' · ' + txt(r[5]) : ''), estado: txt(r[8]), presupuesto: r2(num(r[10])) });\n  });\n  // Tareas: A ID, D Engagement, E Cliente, F Servicio, G Tarea, I Asignada a, K Inicio, L Límite, M Horas estimadas, N Estado, O Completada.\n  // Las horas estimadas se reparten por igual en los días hábiles (lun–vie sin feriados) entre el inicio y la fecha límite;\n  // si la tarea se completó antes, solo hasta el día en que se completó. Las canceladas no cuentan.\n  const esFeriado = {}; feriados.forEach((x) => { esFeriado[x.f] = true; });\n  const habil = (s) => { const d = new Date(Date.UTC(1899, 11, 30) + s * 86400000).getUTCDay(); return d > 0 && d < 6 && !esFeriado[s]; };\n  val(5).forEach((r) => {\n    const id = txt(r[0]), e = txt(r[3]), c = txt(r[8]), h = num(r[12]), est = txt(r[13]);\n    if (!id || !e || !c || !(h > 0) || est === 'Cancelada' || typeof r[11] !== 'number') return;\n    const fin0 = Math.floor(r[11]);\n    let ini = typeof r[10] === 'number' ? Math.floor(r[10]) : fin0;\n    let fin = est === 'Completada' && typeof r[14] === 'number' ? Math.min(fin0, Math.floor(r[14])) : fin0;\n    if (ini > fin) ini = fin;\n    let dias = [];\n    for (let s = ini; s <= fin && dias.length < 400; s++) if (habil(s)) dias.push(s);\n    if (!dias.length) dias = [fin];\n    const parte = r2(h / dias.length);\n    dias.forEach((s, k) => prog.push({ id, f: s, c, e, h: k === dias.length - 1 ? r2(h - parte * (dias.length - 1)) : parte, t: 'Tarea ' + id + ' · ' + txt(r[6]) + (est === 'Completada' ? ' (completada)' : ''), g: '' }));\n    if (!eng[e]) eng[e] = { cliente: txt(r[4]), servicio: txt(r[5]) };\n  });\n  const ahora = $now.setZone('America/Lima');\n  const hoy = Math.round((Date.UTC(ahora.year, ahora.month - 1, ahora.day) - Date.UTC(1899, 11, 30)) / 86400000);\n  return [{ json: { status: 200, respuesta: { ok: true, hoja: v.hojaId, tipo: cfg.tipo, titulo: cfg.titulo, nuevo: cfg.nuevo || null, pestanas: v.pestanas,\n    actualizado: ahora.toFormat('dd/MM/yyyy HH:mm'), hoy, param, capacidad, feriados, colaboradores, prog, real, eng } } }];\n}\nconst rangos = $input.first().json.valueRanges || [];\nconst limpio = (x) => String(x ?? '').trim();\nconst porRango = {};\n// Listas que terminan en la primera celda vacía (ajuste hastaVacio): evita mostrar notas escritas más abajo\nconst cortar = new Set(Object.values(cfg.ajustes || {}).filter((a) => a && a.hastaVacio && a.rango).map((a) => a.rango));\nm.rangos.forEach((r, i) => {\n  let vals = (rangos[i] && rangos[i].values) || [];\n  if (cortar.has(r)) { const k = vals.findIndex((x) => !limpio(x && x[0])); if (k >= 0) vals = vals.slice(0, k); }\n  const vistos = new Set();\n  porRango[r] = vals.filter((x) => limpio(x[0])).map((x) => ({ v: limpio(x[0]), l: x.length > 1 && limpio(x[1]) ? limpio(x[0]) + ' · ' + limpio(x[1]) : limpio(x[0]) }))\n    .filter((o) => (vistos.has(o.v) ? false : (vistos.add(o.v), true)));\n});\nconst columnas = m.modelo.columnas.map((c) => (c.rango && porRango[c.rango] ? { ...c, opciones: porRango[c.rango] } : c));\nconst ahora = $now.setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm');\nreturn [{ json: { status: 200, respuesta: {\n  ok: true, hoja: v.hojaId, titulo: cfg.titulo, nuevo: cfg.nuevo, nuevo2: cfg.nuevo2 || null, tabla: cfg.tabla, resumen: cfg.resumen, sumar: cfg.sumar,\n  nombre: cfg.nombre || null, soloLectura: !!cfg.soloLectura, pestanas: v.pestanas,\n  columnas, filas: m.modelo.filas, actualizado: ahora,\n} } }];\n"
+      },
+      "id": "a6f02c86YOUR_ID",
+      "name": "Responder datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Si el panel se abre desde el Portal Firma Contable (?token=...), entra solo con esa sesión.\n// Los botones «＋ Nuevo» con {token} en la dirección (p. ej. «＋ Asignar tarea») se abren con esa misma sesión; con la clave del equipo, {token} queda vacío.\n// Algunas pestañas tienen un segundo botón (nuevo2), por ejemplo «🔎 Revisar tareas» en Tareas.\nlet html = $input.first().json.html;\nconst FUNCION = \"  // Enlace del botón «＋ Nuevo»: {token} se cambia por la sesión del portal\\n\"\n  + \"  function urlNuevo(u) { var k = String(estado.clave || ''); return String(u || '').split('{token}').join(k.indexOf('.') > 0 ? encodeURIComponent(k) : ''); }\\n\"\n  + \"  function pintarNuevo2(d) { var b = $('btnNuevo2'); if (!b) return; if (d && d.nuevo2 && d.nuevo2.url) { b.href = urlNuevo(d.nuevo2.url); b.textContent = d.nuevo2.texto; b.classList.remove('oculto'); } else b.classList.add('oculto'); }\\n\\n\";\nconst cambios = [\n  ['  // ---------- Pintar pestaña ----------', FUNCION + '  // ---------- Pintar pestaña ----------'],\n  ['{ nuevo.href = d.nuevo.url; nuevo.textContent', '{ nuevo.href = urlNuevo(d.nuevo.url); nuevo.textContent'],\n  ['<a class=\"btn primario\" id=\"btnNuevo\" target=\"_blank\" rel=\"noopener\">＋ Nuevo</a>', '<span style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><a class=\"btn oculto\" id=\"btnNuevo2\" target=\"_blank\" rel=\"noopener\"></a><a class=\"btn primario\" id=\"btnNuevo\" target=\"_blank\" rel=\"noopener\">＋ Nuevo</a></span>'],\n  [\"} else nuevo.classList.add('oculto');\", \"} else nuevo.classList.add('oculto'); pintarNuevo2(d);\"],\n  ['Las horas reales salen del registro semanal de horas.</p>', 'Lo programado incluye las horas estimadas de las tareas (repartidas en los días hábiles entre el inicio y la fecha límite). Las horas reales salen del registro semanal de horas y de las tareas completadas.</p>'],\n];\nconst sesionNoAplicado = [];\nfor (const [a, b] of cambios) { if (html.includes(a)) html = html.split(a).join(b); else sesionNoAplicado.push(a.slice(0, 40)); }\nconst script = '<script>(function(){try{var t=new URLSearchParams(location.search).get(\"token\");if(!t)return;'\n  + 'var i=document.getElementById(\"clave\"),f=document.getElementById(\"formAcceso\");if(!i||!f)return;'\n  + 'i.value=t;var l=document.querySelector(\"#acceso .campo-acceso label\");if(l)l.textContent=\"Entrando con tu sesión del portal…\";'\n  + 'f.requestSubmit();}catch(e){}})();</script>';\nreturn [{ json: { html: html.replace('</body>', script + '\\n</body>'), sesionNoAplicado } }];\n"
+      },
+      "id": "65048276YOUR_ID",
+      "name": "Entrar con sesión del portal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ajustes de la página del panel (v2): pestañas desde el servidor, título de la ficha y pestañas de solo lectura.\n// Si un reemplazo no encuentra su texto, la página sigue funcionando como antes (no se rompe).\nlet html = $input.first().json.html;\nconst cambios = [\n  // 1) La lista de pestañas la manda el servidor (CONFIG.hojas en «Validar solicitud»)\n  [\"        return j;\\n      });\\n    });\\n  }\",\n   \"        if (j.pestanas && j.pestanas.length) PESTANAS = j.pestanas;\\n        return j;\\n      });\\n    });\\n  }\"],\n  // 2) Título de la ficha: usa la columna «nombre» de la configuración\n  ['var c2 = d.columnas[1], c3 = d.columnas[2];',\n   'var cn = d.nombre ? colPor(d, d.nombre) : null, c2 = cn || d.columnas[1], c3 = cn ? null : d.columnas[2];'],\n  // 3) Pestañas de solo lectura: sin sección editable ni botones de guardar\n  [\"    h += '<h3>Datos manuales · editables</h3>\",\n   \"    $('btnGuardar').classList.toggle('oculto', !manuales.length); $('btnDescartar').classList.toggle('oculto', !manuales.length);\\n\"\n   + \"    if (!manuales.length) h += '<p style=\\\"color:var(--muted);margin:14px 0 0\\\">Esta pestaña es solo de lectura: todos sus datos se calculan en la hoja. Para cambiarlos, edita la hoja de origen (Propuestas, Maestro Servicios o el registro de horas).</p>';\\n\"\n   + \"    if (manuales.length) h += '<h3>Datos manuales · editables</h3>\"],\n  // 4) Subtítulo de la pantalla de acceso\n  ['Panel de control de clientes y propuestas', 'Clientes, propuestas, servicios y proyectos'],\n];\nconst faltaron = [];\nfor (const [a, b] of cambios) { if (html.includes(a)) html = html.split(a).join(b); else faltaron.push(a.slice(0, 40)); }\nreturn [{ json: { html, ajustesNoAplicados: faltaron } }];\n"
+      },
+      "id": "cc50d099YOUR_ID",
+      "name": "Ajustes de la página",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Página del panel · pestaña de reporte «Detalle por categoría» (horas presupuestadas vs reales por categoría).\n// Agrega los estilos, la función que dibuja el reporte y el desvío en pintar(). Si un reemplazo no encuentra su texto, la página sigue igual.\nlet html = $input.first().json.html;\nconst ESTILOS = `.rep{padding:16px}\n.rep-cab{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}\n.rep-sel{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:#33405a}\n.rep-sel select{min-width:300px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--edit);font-weight:400}\n.rep-info b{display:block;font-size:15px}.rep-info span{color:var(--muted);font-size:13px}\n.rep-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}\n.rep-tabla{overflow-x:auto}.rep-tabla table{min-width:0}.rep-tabla th{cursor:default;position:static;white-space:normal}.rep-tabla th.num{text-align:right}\n.rep-tabla tbody tr{cursor:default}.rep-tabla tbody tr:hover td{background:transparent}\n.rep-tabla tfoot td{font-weight:700;border-top:2px solid var(--line);background:#f8fafc}\n.rep-mas{color:var(--bad);font-weight:600}\n.rep-graf{border:1px solid var(--line);border-radius:10px;padding:12px}\n.rep-graf h3{margin:0 0 8px;font-size:14px}\n.rep-svg{width:100%;height:auto;display:block}\n.rep-leyenda{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:8px}\n.rep-leyenda i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}\n.rep-nota{color:var(--muted);font-size:12.5px;margin:10px 0 0}\n.caja-tabla.rep-caja{max-height:none}\n@media (max-width:1150px){.rep-grid{grid-template-columns:1fr}}\n@media (max-width:720px){.rep-sel select{min-width:0;width:100%}}\n`;\nconst FUNCION = `  // ---------- Pestaña de reporte: Detalle por categoría ----------\n  function pintarCategoria(d) {\n    $('tituloHoja').textContent = d.titulo;\n    $('subtitulo').textContent = 'Horas presupuestadas vs reales por categoría · leído de la hoja el ' + d.actualizado;\n    var nuevo = $('btnNuevo');\n    if (d.nuevo && d.nuevo.url) { nuevo.href = d.nuevo.url; nuevo.textContent = '＋ ' + d.nuevo.texto; nuevo.classList.remove('oculto'); } else nuevo.classList.add('oculto');\n    var engs = d.engagements || [];\n    if (!engs.length) { $('resumen').innerHTML = ''; $('cajaTabla').innerHTML = '<div class=\"vacio\">No hay engagements en la hoja Proyectos.</div>'; return; }\n    var tieneDatos = function (x) { return x.filas.some(function (f) { return f.presupuesto || f.reales; }); };\n    if (!estado.engCat || !engs.some(function (x) { return x.id === estado.engCat; })) { var conDatos = engs.filter(tieneDatos); estado.engCat = (conDatos[0] || engs[0]).id; }\n    var e = engs.filter(function (x) { return x.id === estado.engCat; })[0];\n    var red = function (v) { return Math.round(v * 100) / 100; };\n    var n = function (v) { return v ? v.toLocaleString('es-PE', { maximumFractionDigits: 2 }) : '–'; };\n    var pct = function (v) { return (v * 100).toLocaleString('es-PE', { maximumFractionDigits: 1 }) + '%'; };\n    var conSigno = function (v) { return (v > 0 ? '+' : '') + n(v); };\n    var tp = 0, tr = 0, sinCat = 0;\n    e.filas.forEach(function (f) { tp += f.presupuesto; tr += f.reales; if (f.sinCategoria) sinCat += f.reales; });\n    tp = red(tp); tr = red(tr);\n    var dt = red(tr - tp), ct = tp ? tr / tp : null;\n    var clase = function (c) { return c === null ? '' : (c > 1 ? 'bad' : (c >= 0.9 ? 'warn' : 'ok')); };\n    $('resumen').innerHTML = [['Horas presupuestadas', n(tp)], ['Horas reales', n(tr)], ['Desvío (h)', conSigno(dt)], ['% consumido', ct === null ? '—' : pct(ct)]]\n      .map(function (k) { return '<div class=\"kpi\" style=\"cursor:default\"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');\n    var ops = engs.map(function (x) { return '<option value=\"' + esc(x.id) + '\"' + (x.id === e.id ? ' selected' : '') + '>' + esc(x.id + ' · ' + (x.cliente || 'sin cliente')) + (tieneDatos(x) ? '' : ' (sin horas)') + '</option>'; }).join('');\n    var h = '<div class=\"rep\"><div class=\"rep-cab\"><label class=\"rep-sel\"><span>N.° Engagement</span><select id=\"selEngCat\">' + ops + '</select></label>'\n      + '<div class=\"rep-info\"><b>' + esc(e.cliente || '—') + '</b><span>' + esc([e.servicio, e.estado].filter(Boolean).join(' · ')) + '</span></div></div>';\n    // Tabla\n    h += '<div class=\"rep-grid\"><div class=\"rep-tabla\"><table><thead><tr><th>Categoría</th><th class=\"num\">Horas presupuestadas</th><th class=\"num\">Horas reales</th><th class=\"num\">Desvío (h)</th><th class=\"num\">% consumido</th></tr></thead><tbody>';\n    e.filas.forEach(function (f) {\n      var dv = red(f.reales - f.presupuesto), cp = f.presupuesto ? f.reales / f.presupuesto : null;\n      h += '<tr><td>' + esc(f.categoria) + '</td><td class=\"num\">' + n(f.presupuesto) + '</td><td class=\"num\">' + n(f.reales) + '</td>'\n        + '<td class=\"num' + (dv > 0 && f.presupuesto ? ' rep-mas' : '') + '\">' + conSigno(dv) + '</td>'\n        + '<td class=\"num\">' + (cp === null ? '' : '<span class=\"chip ' + clase(cp) + '\">' + pct(cp) + '</span>') + '</td></tr>';\n    });\n    h += '</tbody><tfoot><tr><td>Total</td><td class=\"num\">' + n(tp) + '</td><td class=\"num\">' + n(tr) + '</td><td class=\"num' + (dt > 0 && tp ? ' rep-mas' : '') + '\">' + conSigno(dt) + '</td>'\n      + '<td class=\"num\">' + (ct === null ? '' : '<span class=\"chip ' + clase(ct) + '\">' + pct(ct) + '</span>') + '</td></tr></tfoot></table></div>';\n    // Gráfico de barras horizontales (presupuestadas vs reales)\n    var filasG = e.filas.filter(function (f) { return !(f.sinCategoria || f.otra) || f.reales; });\n    var max = Math.max.apply(null, filasG.map(function (f) { return Math.max(f.presupuesto, f.reales); }).concat([0]));\n    var g = '<div class=\"rep-graf\"><h3>Horas presupuestadas vs reales</h3>';\n    if (!max) g += '<div class=\"vacio\">Este engagement todavía no tiene horas presupuestadas ni reales.</div>';\n    else {\n      var W = 560, L = 160, R = 24, alto = 34, H = filasG.length * alto + 28, ancho = W - L - R;\n      g += '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" class=\"rep-svg\" role=\"img\" aria-label=\"Horas presupuestadas vs reales por categoría\">';\n      for (var t = 0; t <= 4; t++) {\n        var xg = L + ancho * t / 4;\n        g += '<line x1=\"' + xg + '\" y1=\"0\" x2=\"' + xg + '\" y2=\"' + (H - 22) + '\" stroke=\"#e1e6ee\"/>'\n          + '<text x=\"' + xg + '\" y=\"' + (H - 6) + '\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5b6780\">' + (max * t / 4).toLocaleString('es-PE', { maximumFractionDigits: 1 }) + '</text>';\n      }\n      filasG.forEach(function (f, i) {\n        var y = i * alto + 4, et = f.corto || f.categoria;\n        g += '<text x=\"' + (L - 8) + '\" y=\"' + (y + 15) + '\" text-anchor=\"end\" font-size=\"11.5\" fill=\"#33405a\">' + esc(et.length > 26 ? et.slice(0, 25) + '…' : et) + '</text>';\n        g += '<rect x=\"' + L + '\" y=\"' + y + '\" width=\"' + (ancho * f.presupuesto / max) + '\" height=\"11\" rx=\"2\" fill=\"#a9c8ec\"><title>' + esc(et) + ' · presupuestadas: ' + n(f.presupuesto) + ' h</title></rect>';\n        g += '<rect x=\"' + L + '\" y=\"' + (y + 13) + '\" width=\"' + (ancho * f.reales / max) + '\" height=\"11\" rx=\"2\" fill=\"' + (f.presupuesto && f.reales > f.presupuesto ? '#b4373a' : '#0b2e59') + '\"><title>' + esc(et) + ' · reales: ' + n(f.reales) + ' h</title></rect>';\n      });\n      g += '</svg><div class=\"rep-leyenda\"><span><i style=\"background:#a9c8ec\"></i>Horas presupuestadas</span><span><i style=\"background:#0b2e59\"></i>Horas reales</span><span><i style=\"background:#b4373a\"></i>Reales por encima del presupuesto</span></div>';\n    }\n    h += g + '</div></div>';\n    // Notas\n    var notas = [];\n    if (!tp) notas.push('Este engagement no tiene horas presupuestadas: se cargan por categoría al registrar la propuesta (formulario «Nueva propuesta», hoja Propuestas columnas M a T).');\n    if (sinCat) notas.push('Hay ' + n(red(sinCat)) + ' h de colaboradores sin categoría: asígnales una en la hoja Listas (columna N) para que se cuenten en su categoría.');\n    notas.push('Las horas reales salen del registro semanal de horas y se asignan a la categoría de cada colaborador (hoja Listas).');\n    h += notas.map(function (x) { return '<p class=\"rep-nota\">' + esc(x) + '</p>'; }).join('') + '</div>';\n    $('cajaTabla').innerHTML = h;\n    $('selEngCat').onchange = function () { estado.engCat = this.value; pintarCategoria(d); };\n  }\n\n`;\nconst cambios = [\n  ['</style>', ESTILOS + '</style>'],\n  ['  // ---------- Pintar pestaña ----------', FUNCION + '  // ---------- Pintar pestaña ----------'],\n  [\"    var d = estado.datos[estado.pestana]; if (!d) return;\\n    $('tituloHoja').textContent = d.titulo;\",\n   \"    var d = estado.datos[estado.pestana]; if (!d) return;\\n\"\n   + \"    var esRep = d.tipo === 'categoria';\\n\"\n   + \"    document.querySelector('.herramientas').classList.toggle('oculto', esRep); document.querySelector('.leyenda').classList.toggle('oculto', esRep); $('cajaTabla').classList.toggle('rep-caja', esRep);\\n\"\n   + \"    if (esRep) { pintarCategoria(d); return; }\\n\"\n   + \"    $('tituloHoja').textContent = d.titulo;\"],\n  [\"    var th = e.target.closest('th');\", \"    if ((estado.datos[estado.pestana] || {}).tipo === 'categoria') return;\\n    var th = e.target.closest('th');\"],\n];\nconst faltaron = [];\nfor (const [a, b] of cambios) { if (html.includes(a)) html = html.split(a).join(b); else faltaron.push(a.slice(0, 40)); }\nreturn [{ json: { html, detalleCategoriaNoAplicado: faltaron } }];\n"
+      },
+      "id": "c349390cYOUR_ID",
+      "name": "Pestaña Detalle por categoría",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Página del panel · pestaña de reporte «Carga de trabajo» (programación semanal y diaria por colaborador).\r\n// Agrega los estilos, la función que dibuja el reporte y el desvío en pintar(). Si un reemplazo no encuentra su texto, la página sigue igual.\r\nlet html = $input.first().json.html;\r\n\r\nconst ESTILOS = `.cg-barra{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}\r\n.cg-vistas,.cg-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\r\n.cg-vistas button,.cg-nav button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}\r\n.cg-vistas button.on{background:var(--brand);color:#fff;border-color:var(--brand)}\r\n.cg-nav b{font-size:13.5px;margin-left:6px}\r\n.cg-tabla{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:62vh}\r\n.cg-tabla table{border-collapse:separate;border-spacing:0;width:100%;min-width:0;font-size:13px}\r\n.cg-tabla th,.cg-tabla td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:center}\r\n.cg-tabla th{background:var(--soft);font-size:12px;position:sticky;top:0;z-index:2;cursor:default}\r\n.cg-tabla .cg-izq{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1;max-width:260px;overflow:hidden;text-overflow:ellipsis}\r\n.cg-tabla th.cg-izq{z-index:3;background:var(--soft)}\r\n.cg-tabla td.cg-c{cursor:pointer}\r\n.cg-tabla td.cg-c:hover{outline:2px solid var(--info);outline-offset:-2px}\r\n.cg-verde{background:#d6efdc}.cg-amar{background:#fff1c2}.cg-rojo{background:#f6c9c9;font-weight:700}\r\n.cg-tabla th.cg-hoy{background:#ffe9a8}\r\n.cg-fer{background:repeating-linear-gradient(45deg,#f3f5f8,#f3f5f8 6px,#e6eaf0 6px,#e6eaf0 12px);color:var(--muted)}\r\n.cg-grupo td{background:#eef3fa;font-weight:700}.cg-grupo td.cg-izq{background:#eef3fa}\r\n.cg-sub{display:block;color:var(--muted);font-size:11px;font-weight:400}\r\n.cg-tabla tfoot td{font-weight:700;background:#f8fafc;border-top:2px solid var(--line);position:sticky;bottom:0}\r\n.cg-tabla tfoot td.cg-izq{background:#f8fafc}\r\n.cg-tabla tr.cg-sel td{box-shadow:inset 0 0 0 9999px rgba(29,95,168,.07)}\r\n.cg-tabla tbody tr.cg-fila{cursor:pointer}\r\n.cg-det{margin-top:18px}.cg-det h3{font-size:14px;margin:0 0 8px}\r\n.cg-det .cg-tabla td{text-align:left}.cg-det .cg-tabla td.num{text-align:right}\r\n.cg-leyenda{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:10px}\r\n.cg-leyenda i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid #d5dbe5}\r\n.cg-neg{color:var(--bad);font-weight:700}\r\n.cg-aus{background:#e9ecf2;color:#5b6780;font-style:italic}\r\n@media (max-width:720px){.cg-barra{gap:10px}.cg-tabla{max-height:none}}\r\n`;\r\n\r\nconst FUNCION = `  // ---------- Pestaña de reporte: Carga de trabajo ----------\r\n  function pintarCarga(d) {\r\n    $('tituloHoja').textContent = d.titulo;\r\n    $('subtitulo').textContent = 'Programación por colaborador, por semana y por día · leído de la hoja el ' + d.actualizado;\r\n    var nuevo = $('btnNuevo');\r\n    if (d.nuevo && d.nuevo.url) { nuevo.href = d.nuevo.url; nuevo.textContent = '＋ ' + d.nuevo.texto; nuevo.classList.remove('oculto'); } else nuevo.classList.add('oculto');\r\n    var P = d.param || { horasDia: 8, semAtras: 4, semTotal: 16, sobre: 1, baja: 0.5 };\r\n    var BASE = Date.UTC(1899, 11, 30), DIA = 86400000;\r\n    var DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];\r\n    var dow = function (s) { return new Date(BASE + s * DIA).getUTCDay(); };\r\n    var lunesDe = function (s) { return s - ((dow(s) + 6) % 7); };\r\n    var dm = function (s) { var x = new Date(BASE + s * DIA); return ('0' + x.getUTCDate()).slice(-2) + '/' + ('0' + (x.getUTCMonth() + 1)).slice(-2); };\r\n    var dma = function (s) { return dm(s) + '/' + new Date(BASE + s * DIA).getUTCFullYear(); };\r\n    var n = function (v) { return v ? (Math.round(v * 100) / 100).toLocaleString('es-PE', { maximumFractionDigits: 2 }) : ''; };\r\n    var pct = function (v) { return Math.round(v * 100) + '%'; };\r\n    var hoyL = lunesDe(d.hoy);\r\n    if (!estado.cargaVista) estado.cargaVista = 'semanal';\r\n    if (estado.cargaSemana == null) estado.cargaSemana = hoyL;\r\n    if (estado.cargaColab == null) estado.cargaColab = '';\r\n    var fer = {}; (d.feriados || []).forEach(function (f) { fer[f.f] = f.m || 'Feriado'; });\r\n    // Colaboradores: los de Listas y los que aparezcan en la programación o en las horas reales\r\n    var colabs = (d.colaboradores || []).map(function (c) { return c.nombre; }), cat = {};\r\n    (d.colaboradores || []).forEach(function (c) { cat[c.nombre] = c.categoria; });\r\n    (d.prog || []).concat(d.real || []).forEach(function (r) { if (r.c && colabs.indexOf(r.c) < 0) colabs.push(r.c); });\r\n    var capBase = function (c) { return (d.capacidad || {})[c] || P.horasDia * 5; };\r\n    var ferSemana = function (l) { var k = 0; for (var i = 0; i < 5; i++) if (fer[l + i]) k++; return k; };\r\n    var capSem = function (c, l) { return Math.max(0, capBase(c) * (5 - ferSemana(l)) / 5 - (ausSem[c + '|' + l] || 0)); };\r\n    var color = function (h, cap) { if (!h) return ''; if (!cap) return 'cg-rojo'; var p = h / cap; return p > P.sobre ? 'cg-rojo' : (p <= P.baja ? 'cg-amar' : 'cg-verde'); };\r\n    // Índices\r\n    var porDia = {}, porSem = {}, porSemEng = {}, totEng = {}, realSem = {}, realEng = {}, engs = {}, ausDia = {}, ausSem = {};\r\n    var esAus = function (e) { return !/^ENG[0-9]+/i.test(e); };\r\n    var suma = function (o, k, h) { o[k] = (o[k] || 0) + h; };\r\n    (d.prog || []).forEach(function (r) {\r\n      var l = lunesDe(r.f);\r\n      suma(porSemEng, r.c + '|' + r.e + '|' + l, r.h); suma(totEng, r.c + '|' + r.e, r.h);\r\n      if (esAus(r.e)) { suma(ausSem, r.c + '|' + l, r.h); ausDia[r.c + '|' + r.f] = (ausDia[r.c + '|' + r.f] ? ausDia[r.c + '|' + r.f] + ', ' : '') + r.e; }\r\n      else { suma(porDia, r.c + '|' + r.f, r.h); suma(porSem, r.c + '|' + l, r.h); }\r\n      engs[r.e] = true;\r\n    });\r\n    (d.real || []).forEach(function (r) { suma(realSem, r.c + '|' + r.s, r.h); suma(realEng, r.c + '|' + r.e, r.h); });\r\n    var nombreEng = function (e) { var x = (d.eng || {})[e] || {}; return x.cliente || (x.servicio ? '' : 'Ausencia'); };\r\n    var visibles = estado.cargaColab ? [estado.cargaColab] : colabs;\r\n    var sel = estado.cargaSemana;\r\n    // KPIs de la semana elegida\r\n    var tProg = 0, tCap = 0, tReal = 0, sobre = 0, baja = 0;\r\n    visibles.forEach(function (c) {\r\n      var h = porSem[c + '|' + sel] || 0, cap = capSem(c, sel); tProg += h; tCap += cap; tReal += realSem[c + '|' + sel] || 0;\r\n      if (!cap) { if (h) sobre++; } else if (h / cap > P.sobre) sobre++; else if (h / cap <= P.baja) baja++;\r\n    });\r\n    $('resumen').innerHTML = [['Semana', dm(sel) + ' – ' + dm(sel + 4)], ['Horas programadas', n(tProg) || '0'], ['Capacidad', n(tCap) || '0'],\r\n      ['Carga del equipo', tCap ? pct(tProg / tCap) : '—'], ['Sobrecargados', sobre], ['Carga baja', baja], ['Real registrado', n(tReal) || '0']]\r\n      .map(function (k) { return '<div class=\"kpi\" style=\"cursor:default\"><small>' + k[0] + '</small><b>' + k[1] + '</b></div>'; }).join('');\r\n    // Barra de controles\r\n    var v = estado.cargaVista;\r\n    var h = '<div class=\"rep\"><div class=\"cg-barra\"><div class=\"cg-vistas\">'\r\n      + [['semanal', 'Semanal'], ['diaria', 'Diaria'], ['engagement', 'Por engagement']].map(function (x) { return '<button type=\"button\" data-v=\"' + x[0] + '\"' + (v === x[0] ? ' class=\"on\"' : '') + '>' + x[1] + '</button>'; }).join('')\r\n      + '</div><div class=\"cg-nav\"><button type=\"button\" data-n=\"-1\" title=\"Semana anterior\">◀</button><button type=\"button\" data-n=\"0\">Hoy</button><button type=\"button\" data-n=\"1\" title=\"Semana siguiente\">▶</button>'\r\n      + '<b>Semana del ' + dm(sel) + ' al ' + dma(sel + 4) + (sel === hoyL ? ' (actual)' : '') + '</b></div>'\r\n      + '<label class=\"rep-sel\"><span>Colaborador</span><select id=\"selColCarga\"><option value=\"\">Todos</option>'\r\n      + colabs.map(function (c) { return '<option' + (c === estado.cargaColab ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label></div>';\r\n    var semanas = []; for (var i = 0; i < P.semTotal; i++) semanas.push(sel - 7 * P.semAtras + 7 * i);\r\n    var cabSem = semanas.map(function (l) { var f = ferSemana(l); return '<th class=\"' + (l === hoyL ? 'cg-hoy' : '') + '\" title=\"Semana del ' + dma(l) + (f ? ' · ' + f + ' feriado(s)' : '') + '\">' + dm(l) + (f ? ' *' : '') + '</th>'; }).join('');\r\n    if (!(d.prog || []).length) {\r\n      h += '<div class=\"vacio\">Todavía no hay nada programado. Usa el botón «＋ Programar trabajo» para cargar la programación de la semana.</div>';\r\n    } else if (v === 'semanal') {\r\n      h += '<div class=\"cg-tabla\"><table><thead><tr><th class=\"cg-izq\">Colaborador</th><th>Capacidad semanal</th>' + cabSem + '</tr></thead><tbody>';\r\n      var totS = semanas.map(function () { return 0; });\r\n      visibles.forEach(function (c) {\r\n        h += '<tr><td class=\"cg-izq\">' + esc(c) + (cat[c] ? '<span class=\"cg-sub\">' + esc(cat[c]) + '</span>' : '') + '</td><td>' + n(capBase(c)) + '</td>';\r\n        semanas.forEach(function (l, k) {\r\n          var x = porSem[c + '|' + l] || 0, cap = capSem(c, l), re = realSem[c + '|' + l] || 0; totS[k] += x;\r\n          var au = ausSem[c + '|' + l] || 0;\r\n          h += '<td class=\"cg-c ' + (!x && au && !cap ? 'cg-aus' : color(x, cap)) + '\" data-l=\"' + l + '\" title=\"' + esc(c) + ' · semana del ' + dma(l) + ': ' + (n(x) || '0') + ' h programadas de ' + (n(cap) || '0') + ' h disponibles' + (au ? ' · ausencia ' + n(au) + ' h' : '') + (re ? ' · real registrado ' + n(re) + ' h' : '') + '\">'\r\n            + (x ? n(x) : (au && !cap ? 'Ausente' : (re ? '' : '·'))) + (au && (x || cap) ? '<span class=\"cg-sub\">ausencia ' + n(au) + ' h</span>' : '') + (re ? '<span class=\"cg-sub\">real ' + n(re) + '</span>' : '') + '</td>';\r\n        });\r\n        h += '</tr>';\r\n      });\r\n      h += '</tbody><tfoot><tr><td class=\"cg-izq\">Total</td><td></td>' + totS.map(function (x) { return '<td>' + n(x) + '</td>'; }).join('') + '</tr></tfoot></table></div>';\r\n      h += '<div class=\"cg-leyenda\"><span><i class=\"cg-verde\"></i>Carga normal</span><span><i class=\"cg-rojo\"></i>Sobrecarga (más de ' + pct(P.sobre) + ' de la capacidad)</span><span><i class=\"cg-amar\"></i>Carga baja (≤ ' + pct(P.baja) + ')</span><span><i class=\"cg-aus\"></i>Ausente (vacaciones, descanso, permiso)</span><span>* semana con feriado · Haz clic en una semana para ver el detalle por día</span></div>';\r\n    } else if (v === 'diaria') {\r\n      var dias = [0, 1, 2, 3, 4, 5].map(function (k) { return sel + k; });\r\n      h += '<div class=\"cg-tabla\"><table><thead><tr><th class=\"cg-izq\">Colaborador</th>'\r\n        + dias.map(function (s) { return '<th class=\"' + (s === d.hoy ? 'cg-hoy ' : '') + (fer[s] ? 'cg-fer' : '') + '\" title=\"' + esc(fer[s] || '') + '\">' + DS[dow(s)] + ' ' + dm(s) + (fer[s] ? '<span class=\"cg-sub\">Feriado</span>' : '') + '</th>'; }).join('')\r\n        + '<th>Total semana</th><th>Capacidad</th><th>% carga</th><th>Real registrado</th></tr></thead><tbody>';\r\n      var totD = dias.map(function () { return 0; }), totT = 0, totC = 0, totR = 0;\r\n      visibles.forEach(function (c) {\r\n        var tot = 0;\r\n        h += '<tr class=\"cg-fila' + (c === estado.cargaColab ? ' cg-sel' : '') + '\" data-c=\"' + esc(c) + '\"><td class=\"cg-izq\">' + esc(c) + (cat[c] ? '<span class=\"cg-sub\">' + esc(cat[c]) + '</span>' : '') + '</td>';\r\n        dias.forEach(function (s, k) {\r\n          var x = porDia[c + '|' + s] || 0; tot += x; totD[k] += x;\r\n          var au = ausDia[c + '|' + s];\r\n          var cl = fer[s] ? 'cg-fer' : (x > P.horasDia ? 'cg-rojo' : (x ? 'cg-verde' : (au ? 'cg-aus' : '')));\r\n          h += '<td class=\"' + cl + '\"' + (au ? ' title=\"' + esc(au) + '\"' : '') + '>' + (x ? n(x) : '') + (au ? '<span class=\"cg-sub\">' + esc(au) + '</span>' : '') + '</td>';\r\n        });\r\n        var cap = capSem(c, sel), re = realSem[c + '|' + sel] || 0; totT += tot; totC += cap; totR += re;\r\n        h += '<td><b>' + (n(tot) || '0') + '</b></td><td>' + (n(cap) || '0') + '</td><td class=\"' + (cap ? color(tot || 0.0001, cap) : (tot ? 'cg-rojo' : 'cg-aus')) + '\">' + (cap ? pct(tot / cap) : (tot ? 'Sin capacidad' : 'Ausente')) + '</td><td>' + (n(re) || '') + '</td></tr>';\r\n      });\r\n      h += '</tbody><tfoot><tr><td class=\"cg-izq\">Total</td>' + totD.map(function (x) { return '<td>' + n(x) + '</td>'; }).join('')\r\n        + '<td>' + (n(totT) || '0') + '</td><td>' + n(totC) + '</td><td>' + (totC ? pct(totT / totC) : '—') + '</td><td>' + n(totR) + '</td></tr></tfoot></table></div>';\r\n      h += '<div class=\"cg-leyenda\"><span><i class=\"cg-rojo\"></i>Día con más de ' + n(P.horasDia) + ' h</span><span><i class=\"cg-fer\"></i>Feriado</span><span><i class=\"cg-aus\"></i>Ausencia</span><span>Las horas reales se registran por semana. Haz clic en un colaborador para filtrar el detalle.</span></div>';\r\n      // Detalle de la semana\r\n      var det = (d.prog || []).filter(function (r) { return r.f >= sel && r.f <= sel + 6 && (!estado.cargaColab || r.c === estado.cargaColab); })\r\n        .sort(function (a, b) { return a.f - b.f || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0); });\r\n      h += '<div class=\"cg-det\"><h3>Detalle de la semana' + (estado.cargaColab ? ' · ' + esc(estado.cargaColab) : '') + ' (' + det.length + ' registros)</h3>';\r\n      if (!det.length) h += '<div class=\"vacio\">No hay nada programado en esta semana.</div>';\r\n      else {\r\n        h += '<div class=\"cg-tabla\"><table><thead><tr><th>Fecha</th><th>Colaborador</th><th>Engagement</th><th>Cliente / servicio</th><th>Tarea</th><th>Gerente</th><th>Horas</th></tr></thead><tbody>';\r\n        det.forEach(function (r) {\r\n          var x = (d.eng || {})[r.e] || {};\r\n          h += '<tr><td>' + DS[dow(r.f)] + ' ' + dm(r.f) + '</td><td>' + esc(r.c) + '</td><td>' + esc(r.e) + '</td><td>' + esc(nombreEng(r.e)) + (x.servicio ? '<span class=\"cg-sub\">' + esc(x.servicio) + '</span>' : '') + '</td>'\r\n            + '<td>' + esc(r.t) + '</td><td>' + esc(r.g) + '</td><td class=\"num\"><b>' + n(r.h) + '</b></td></tr>';\r\n        });\r\n        h += '</tbody></table></div>';\r\n      }\r\n      h += '</div>';\r\n    } else {\r\n      // Por engagement (formato de la planilla de programación): una fila por colaborador dentro de cada engagement\r\n      var lista = Object.keys(engs).sort(function (a, b) { var x = (esAus(a) ? '~' : '') + nombreEng(a) + a, y = (esAus(b) ? '~' : '') + nombreEng(b) + b; return x < y ? -1 : x > y ? 1 : 0; });\r\n      h += '<div class=\"cg-tabla\"><table><thead><tr><th class=\"cg-izq\">Engagement / colaborador</th><th>Presupuesto (h)</th><th>Programado (h)</th><th>Real (h)</th><th>Diferencia (h)</th>' + cabSem + '</tr></thead><tbody>';\r\n      var filasEng = 0;\r\n      lista.forEach(function (e) {\r\n        var gente = colabs.filter(function (c) { return totEng[c + '|' + e] && (!estado.cargaColab || c === estado.cargaColab); });\r\n        if (!gente.length) return;\r\n        filasEng++;\r\n        var x = (d.eng || {})[e] || {}, tp = 0, trr = 0;\r\n        gente.forEach(function (c) { tp += totEng[c + '|' + e] || 0; trr += realEng[c + '|' + e] || 0; });\r\n        h += '<tr class=\"cg-grupo\"><td class=\"cg-izq\" title=\"' + esc(e + ' · ' + nombreEng(e) + ' · ' + (x.servicio || '')) + '\">' + esc(e) + ' · ' + esc(nombreEng(e)) + '<span class=\"cg-sub\">' + esc(x.servicio || '') + '</span></td>'\r\n          + '<td>' + n(x.presupuesto) + '</td><td>' + n(tp) + '</td><td>' + n(trr) + '</td><td class=\"' + (tp - trr < 0 ? 'cg-neg' : '') + '\">' + n(tp - trr) + '</td>'\r\n          + semanas.map(function (l) { var s = 0; gente.forEach(function (c) { s += porSemEng[c + '|' + e + '|' + l] || 0; }); return '<td>' + n(s) + '</td>'; }).join('') + '</tr>';\r\n        gente.forEach(function (c) {\r\n          var p = totEng[c + '|' + e] || 0, r = realEng[c + '|' + e] || 0;\r\n          h += '<tr><td class=\"cg-izq\">&nbsp;&nbsp;' + esc(c) + '</td><td></td><td>' + n(p) + '</td><td>' + n(r) + '</td><td class=\"' + (p - r < 0 ? 'cg-neg' : '') + '\">' + n(p - r) + '</td>'\r\n            + semanas.map(function (l) { var s = porSemEng[c + '|' + e + '|' + l] || 0; return '<td class=\"' + (s ? 'cg-verde' : '') + '\">' + n(s) + '</td>'; }).join('') + '</tr>';\r\n        });\r\n      });\r\n      h += '</tbody></table></div>';\r\n      if (!filasEng) h += '<div class=\"vacio\">No hay programación para este colaborador.</div>';\r\n      h += '<div class=\"cg-leyenda\"><span>Presupuesto: horas de la propuesta (hoja Proyectos). Programado y real: totales de todo el engagement. Las columnas de semanas muestran lo programado.</span></div>';\r\n    }\r\n    h += '<p class=\"rep-nota\">Capacidad semanal = ' + n(P.horasDia) + ' h por día × 5, menos los feriados y las ausencias programadas (se cambia en la hoja «Ajustes programación»). Las horas reales salen del registro semanal de horas.</p></div>';\r\n    $('cajaTabla').innerHTML = h;\r\n    var caja = $('cajaTabla');\r\n    caja.querySelectorAll('.cg-vistas button').forEach(function (b) { b.onclick = function () { estado.cargaVista = b.getAttribute('data-v'); pintarCarga(d); }; });\r\n    caja.querySelectorAll('.cg-nav button').forEach(function (b) { b.onclick = function () { var k = Number(b.getAttribute('data-n')); estado.cargaSemana = k ? estado.cargaSemana + 7 * k : hoyL; pintarCarga(d); }; });\r\n    $('selColCarga').onchange = function () { estado.cargaColab = this.value; pintarCarga(d); };\r\n    caja.querySelectorAll('td[data-l]').forEach(function (td) { td.onclick = function () { estado.cargaSemana = Number(td.getAttribute('data-l')); estado.cargaVista = 'diaria'; pintarCarga(d); }; });\r\n    caja.querySelectorAll('tr[data-c]').forEach(function (tr) { tr.onclick = function () { var c = tr.getAttribute('data-c'); estado.cargaColab = estado.cargaColab === c ? '' : c; pintarCarga(d); }; });\r\n  }\r\n\r\n`;\r\n\r\nconst cambios = [\r\n  ['</style>', ESTILOS + '</style>'],\r\n  ['  // ---------- Pintar pestaña ----------', FUNCION + '  // ---------- Pintar pestaña ----------'],\r\n  [\"    var esRep = d.tipo === 'categoria';\\n\", \"    var esRep = d.tipo === 'categoria' || d.tipo === 'carga';\\n\"],\r\n  ['    if (esRep) { pintarCategoria(d); return; }', \"    if (esRep) { if (d.tipo === 'carga') pintarCarga(d); else pintarCategoria(d); return; }\"],\r\n  [\"    if ((estado.datos[estado.pestana] || {}).tipo === 'categoria') return;\", '    if ((estado.datos[estado.pestana] || {}).tipo) return;'],\r\n];\r\nconst faltaron = [];\r\nfor (const [a, b] of cambios) { if (html.includes(a)) html = html.split(a).join(b); else faltaron.push(a.slice(0, 40)); }\r\nreturn [{ json: { html, cargaNoAplicado: faltaron } }];\r\n"
+      },
+      "id": "2e0d5db0YOUR_ID",
+      "name": "Pestaña Carga de trabajo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Abrir panel": {
+      "main": [
+        [
+          {
+            "node": "Página del panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API del panel": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar solicitud": {
+      "main": [
+        [
+          {
+            "node": "¿Solicitud válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Solicitud válida?": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja": {
+      "main": [
+        [
+          {
+            "node": "Modelo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo": {
+      "main": [
+        [
+          {
+            "node": "¿Es guardar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es guardar?": {
+      "main": [
+        [
+          {
+            "node": "Preparar guardado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer listas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar guardado": {
+      "main": [
+        [
+          {
+            "node": "¿Escribir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Escribir?": {
+      "main": [
+        [
+          {
+            "node": "Guardar en hoja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en hoja": {
+      "main": [
+        [
+          {
+            "node": "Resultado guardado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado guardado": {
+      "main": [
+        [
+          {
+            "node": "Responder API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer listas": {
+      "main": [
+        [
+          {
+            "node": "Responder datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder datos": {
+      "main": [
+        [
+          {
+            "node": "Responder API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrar con sesión del portal": {
+      "main": [
+        [
+          {
+            "node": "Enviar página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página del panel": {
+      "main": [
+        [
+          {
+            "node": "Ajustes de la página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes de la página": {
+      "main": [
+        [
+          {
+            "node": "Pestaña Detalle por categoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pestaña Detalle por categoría": {
+      "main": [
+        [
+          {
+            "node": "Pestaña Carga de trabajo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pestaña Carga de trabajo": {
+      "main": [
+        [
+          {
+            "node": "Entrar con sesión del portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

@@ -1,0 +1,2164 @@
+{
+  "name": "Base Normativa · Cargar PDF grandes por partes",
+  "nodes": [
+    {
+      "id": "a0d0d235YOUR_ID",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "938fd370YOUR_ID",
+      "name": "Boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Boletines del Tribunal Fiscal (del más reciente al más antiguo), los mismos del cargador de RTF.\nconst J = 'https://www.mef.gob.pe/contenidos/tribu_fisc/jurisprude/boletines/compedio/';\nconst lista = [\n  '2026/Setiembre-2026.pdf', '2026/Agosto-2026.pdf', '2026/Julio-2026.pdf', '2026/Junio-2026.pdf', '2026/Mayo-2026.pdf', '2026/Abril-2026.pdf', '2026/Marzo-2026.pdf', '2026/Febrero-2026.pdf', '2026/Enero-2026.pdf',\n  '2025/Diciembre-2025.pdf', '2025/noviembre-2025.pdf', '2025/Octubre-2025.pdf', '2025/Setiembre-2025.pdf', '2025/Agosto-2025.pdf', '2025/Julio-2025.pdf', '2025/Junio-2025.pdf', '2025/Mayo-2025.pdf', '2025/Abril-2025.pdf', '2025/ITrimestre-2025.pdf',\n  '2024/Compendio-2024.pdf', '2023/Compendio-2023.pdf', '2022/Compendio-2022.pdf', '2021/Compendio-2021.pdf', '2020/Compendio-2020.pdf', '2019/Compendio-2019.pdf',\n  '2018/Compendio-2018-01.pdf', '2017/Compendio-2017-02.pdf', '2017/Compendio-2017-01.pdf', '2016/Compendio-2016-02.pdf', '2016/Compendio-2016-01.pdf', '2015/Compendio-2015-02.pdf', '2015/Compendio-2015-01.pdf'\n];\nconst body = $('Iniciar').first().json.body || {};\nconst filtro = Array.isArray(body.boletines) ? body.boletines.map(String) : [];\nreturn lista\n  .filter(f => !filtro.length || filtro.some(x => f.includes(x)))\n  .map(f => ({ json: { archivo: f, url: J + f, boletin: f.split('/')[1].replace('.pdf', '').replace(/-/g, ' ') } }));"
+      }
+    },
+    {
+      "id": "de67faf3YOUR_ID",
+      "name": "Descargar boletín",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "a3ca85b6YOUR_ID",
+      "name": "Extraer texto del boletín",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      }
+    },
+    {
+      "id": "f8cb0aeeYOUR_ID",
+      "name": "Listar RTF guardadas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "c63ea867YOUR_ID",
+      "name": "Leer RTF de los boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Mismo criterio que el cargador de RTF: número, fecha, tema, sumilla y resumen de cada RTF citada, solo las que no están en la carpeta.\n// También acepta \"extra\": RTF de observancia obligatoria citadas en los acuerdos de Sala Plena, con nombre, descripción y enlace ya armados.\nconst body = $('Iniciar').first().json.body || {};\nconst anios = Array.isArray(body.anios_rtf) ? body.anios_rtf.map(String) : [];\nconst solo = Array.isArray(body.solo) ? body.solo.map(String) : [];\nconst max = Number(body.max) || 100000;\nconst guardadas = new Set();\nfor (const it of $('Listar RTF guardadas').all()) {\n  for (const f of (it.json.files || [])) { const g = f.name.match(/^RTF (\\S+)/); if (g) guardadas.add(g[1]); }\n}\nconst extra = (Array.isArray(body.extra) ? body.extra : [])\n  .filter(e => e && e.codigo && e.url && e.nombre && !guardadas.has(e.codigo))\n  .map(e => ({ json: { codigo: e.codigo, fecha: '', boletin: '', nombre: e.nombre, descripcion: e.descripcion || '', url: e.url } }));\nif (body.solo_extra) return extra;\nconst RE = /RTF\\s*(?:N[^\\d\\n]{0,4})?\\s*(\\d{3,6})\\s*-\\s*(\\d{1,2}|[A-Z])\\s*-\\s*((?:19|20)\\d\\d)\\s*\\(\\s*(\\d{1,2}\\s*\\/\\s*\\d{1,2}\\s*\\/\\s*\\d{4})\\s*\\)/g;\nconst textos = $('Extraer texto del boletín').all();\nconst boletines = $('Boletines').all();\nconst vistos = new Map();\nfor (let i = 0; i < textos.length; i++) {\n  const bol = (boletines[i] || {}).json || {};\n  const t = String(textos[i].json.text || '').replace(/\\r/g, '');\n  const ms = [...t.matchAll(RE)];\n  for (let k = 0; k < ms.length; k++) {\n    const m = ms[k];\n    const numero = String(Number(m[1])).padStart(5, '0');\n    const sala = /^\\d+$/.test(m[2]) ? String(Number(m[2])) : m[2];\n    const anio = m[3];\n    const codigo = numero + '-' + sala + '-' + anio;\n    if (vistos.has(codigo)) continue;\n    const ini = k > 0 ? ms[k - 1].index + ms[k - 1][0].length : 0;\n    let antes = t.slice(ini, m.index);\n    const corte = Math.max(antes.lastIndexOf('.pdf'), antes.search(/Resoluci[óo]n\\s*:[^\\n]*$/));\n    if (corte >= 0) antes = antes.slice(corte + 4);\n    const bloques = antes.split(/\\n\\s*\\n/).map(b => b.replace(/\\s+/g, ' ').trim()).filter(b => b && !/^\\d{1,3}$/.test(b) && !/^https?:/i.test(b) && !/^Resoluci[óo]n\\s*:?$/i.test(b));\n    let sumilla = bloques.length ? bloques[bloques.length - 1] : '';\n    let tema = bloques.length > 1 && bloques[bloques.length - 2].length <= 90 ? bloques[bloques.length - 2] : '';\n    if (sumilla.length > 400) sumilla = sumilla.slice(-400);\n    const fin = k + 1 < ms.length ? ms[k + 1].index : t.length;\n    let resumen = t.slice(m.index + m[0].length, fin);\n    const cut = resumen.search(/Resoluci[óo]n\\s*:/);\n    if (cut >= 0) resumen = resumen.slice(0, cut);\n    resumen = resumen.replace(/\\s+/g, ' ').trim();\n    vistos.set(codigo, { codigo, anio, sala, numero, fecha: m[4].replace(/\\s+/g, ''), tema, sumilla, resumen, boletin: bol.boletin });\n  }\n}\nconst pendientes = [...vistos.values()]\n  .filter(r => !guardadas.has(r.codigo))\n  .filter(r => !anios.length || anios.includes(r.anio))\n  .filter(r => !solo.length || solo.some(s => r.codigo.includes(s)))\n  .slice(0, max);\nconst limpiar = s => s.replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst salida = pendientes.map(r => {\n  let titulo = (r.tema ? r.tema + ' - ' : '') + r.sumilla;\n  titulo = titulo.replace(/^\\d{1,2}\\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/^[IVX]{1,4}\\.\\s+/, '');\n  if (titulo.length > 140) titulo = titulo.slice(0, 140).replace(/\\s+\\S*$/, '') + '…';\n  const url = 'https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/' + r.anio + '/' + r.sala + '/' + r.anio + '_' + r.sala + '_' + r.numero + '.pdf';\n  const descripcion = ('Fecha: ' + r.fecha + ' | Tema: ' + (r.tema || '-') + ' | Sumilla: ' + (r.sumilla || '-') + ' | Resumen del boletín ' + r.boletin + ': ' + r.resumen).slice(0, 1800) + ' | Fuente oficial: ' + url + ' | Texto obtenido por OCR del PDF escaneado.';\n  return { json: { codigo: r.codigo, fecha: r.fecha, boletin: r.boletin, nombre: limpiar('RTF ' + r.codigo + ' - ' + (titulo || 'Tribunal Fiscal')), descripcion, url } };\n});\nreturn salida.concat(extra);"
+      }
+    },
+    {
+      "id": "9c15c446YOUR_ID",
+      "name": "Comprobar PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "method": "HEAD",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "9b4cea3aYOUR_ID",
+      "name": "Publicadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Junta cada RTF con la respuesta del MEF: sigue solo con las que existen como PDF y anota su tamaño.\nconst datos = $('Leer RTF de los boletines').all();\nconst ok = [];\nconst noPublicadas = [];\n$input.all().forEach((it, i) => {\n  const d = (datos[i] || {}).json || {};\n  const h = it.json.headers || {};\n  const tipo = String(h['content-type'] || '');\n  const tamano = Number(h['content-length'] || 0);\n  if (it.json.statusCode === 200 && tipo.includes('pdf') && tamano > 0) ok.push(Object.assign({}, d, { tamano }));\n  else noPublicadas.push(d.codigo + ' (' + (it.json.statusCode || 'sin respuesta') + ', ' + (tipo || '-') + ')');\n});\nconst informe = { pendientes: datos.length, publicadas: ok.length, no_publicadas: noPublicadas, mb_total: Math.round(ok.reduce((s, x) => s + x.tamano, 0) / 1048576) };\nreturn ok.map((x, k) => ({ json: k === 0 ? Object.assign(x, { informe }) : x, pairedItem: { item: 0 } }));"
+      }
+    },
+    {
+      "id": "27b7be1cYOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $input.all().map(x => x.json);\nlet informe = {};\ntry { informe = $('Publicadas').first().json.informe || {}; } catch (e) {}\nreturn [{ json: { informe, cargadas: r.filter(x => x.estado === 'cargada').map(x => x.codigo + ' (' + x.mb + ' MB, ' + x.caracteres + ' caracteres)'), sin_texto: r.filter(x => x.estado === 'cargada sin texto').map(x => x.codigo + ' (' + x.mb + ' MB, id ' + x.id + ')'), con_error: r.filter(x => !String(x.estado).startsWith('cargada')).map(x => x.codigo + ': ' + x.estado) } }];"
+      }
+    },
+    {
+      "id": "a6869508YOUR_ID",
+      "name": "Iniciar subida con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "resumable"
+            },
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "fields",
+              "value": "id,name"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.nombre, mimeType: 'application/vnd.google-apps.document', parents: [ (((($('Iniciar').first().json.body || {}).extra) || []).find(e => e.codigo === $json.codigo) || {}).carpeta || 'YOUR_ID' ], description: $json.descripcion }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "5dfab33fYOUR_ID",
+      "name": "Partes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// El MEF corta las descargas completas de los PDF grandes, pero entrega partes (Range). Divide el archivo en tramos.\n// pj.gob.pe ignora Range y manda el archivo entero en cada parte: ahí (o con \"una_parte\": true) se baja en una sola parte.\nconst body = $('Iniciar').first().json.body || {};\nconst rtf = $('De a 1').itemMatching(0).json;\nconst location = ($input.first().json.headers || {}).location;\nif (!location) throw new Error('Drive no devolvió la sesión de subida para ' + rtf.codigo);\nconst unaParte = !!body.una_parte || /^https?:\\/\\/(www\\.)?pj\\.gob\\.pe\\//i.test(String(rtf.url || ''));\nconst tramo = unaParte ? rtf.tamano : Math.round((Number(body.parte_mb) || 2) * 1048576);\nconst salida = [];\nfor (let desde = 0; desde < rtf.tamano; desde += tramo) {\n  const hasta = Math.min(desde + tramo, rtf.tamano) - 1;\n  salida.push({ json: { codigo: rtf.codigo, nombre: rtf.nombre, url: rtf.url, tamano: rtf.tamano, location, desde, hasta }, pairedItem: { item: 0 } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "0d03d582YOUR_ID",
+      "name": "Descargar parte",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            {
+              "name": "Range",
+              "value": "={{ 'bytes=' + $json.desde + '-' + $json.hasta }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "c12db878YOUR_ID",
+      "name": "Unir partes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une los tramos en el PDF completo y comprueba que esté entero antes de subirlo.\n// Algunos servidores (p. ej. pj.gob.pe) ignoran Range y mandan el archivo entero en cada parte: en ese caso se usa una sola.\nconst info = $('Partes').first().json;\nconst bufs = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) bufs.push(await this.helpers.getBinaryDataBuffer(i, 'data'));\nconst entera = bufs.find(b => b.length === info.tamano);\nconst pdf = entera || Buffer.concat(bufs);\nif (pdf.length !== info.tamano) throw new Error(info.codigo + ': se juntaron ' + pdf.length + ' de ' + info.tamano + ' bytes');\nif (pdf.slice(0, 5).toString('latin1') !== '%PDF-') throw new Error(info.codigo + ': el archivo unido no es un PDF');\nconst data = await this.helpers.prepareBinaryData(pdf, 'RTF ' + info.codigo + '.pdf', 'application/pdf');\nreturn [{ json: { codigo: info.codigo, location: info.location, bytes: pdf.length, partes: items.length, sin_range: !!entera && items.length > 1 }, binary: { data }, pairedItem: { item: 0 } }];"
+      }
+    },
+    {
+      "id": "f9fce233YOUR_ID",
+      "name": "Subir PDF y convertir con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        192
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.location }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "da88c345YOUR_ID",
+      "name": "Anotar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Resultado de cada RTF: cargada con texto, cargada sin texto (OCR vacío) o error al subir.\nconst u = $('Unir partes').first().json;\nconst r = $('Subir PDF y convertir con OCR').first().json || {};\nconst texto = String($input.first().json.texto || '');\nconst util = texto.replace(/\\s/g, '').length;\nlet estado;\nif (!r.id) estado = 'error al subir: ' + String((r.error && (r.error.message || r.error)) || JSON.stringify(r)).replace(/\\s+/g, ' ').slice(0, 160);\nelse estado = util > 300 ? 'cargada' : 'cargada sin texto';\nreturn [{ json: { codigo: u.codigo, estado, id: r.id || null, mb: Math.round(u.bytes / 104857.6) / 10, partes: u.partes, caracteres: texto.length } }];"
+      }
+    },
+    {
+      "id": "714fff72YOUR_ID",
+      "name": "De a 1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "65128b73YOUR_ID",
+      "name": "Leer texto convertido",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        400
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "43c80dc7YOUR_ID",
+      "name": "Renombrar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        900
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "a23fea8dYOUR_ID",
+      "name": "Lista a renombrar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lista a renombrar: [{ codigo, nuevo }] (RTF, se busca por código) o [{ id, nuevo }] (cualquier archivo, por su id).\nconst body = $('Renombrar').first().json.body || {};\nreturn (Array.isArray(body.renombrar) ? body.renombrar : [])\n  .filter(r => r && r.nuevo && (r.codigo || /^[A-Za-z0-9_-]{10,}$/.test(String(r.id || ''))))\n  .map(r => ({ json: { codigo: r.codigo || ('id ' + r.id), id: r.codigo ? null : r.id, nuevo: String(r.nuevo).slice(0, 250) } }));"
+      }
+    },
+    {
+      "id": "4748e5fbYOUR_ID",
+      "name": "Buscar archivo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        900
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'YOUR_ID' in parents and trashed = false and name contains 'RTF \" + $json.codigo + \"'\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "af5c8d29YOUR_ID",
+      "name": "Preparar nombre",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Solo renombra si hay exactamente un archivo de esa RTF. Con \"id\" usa ese archivo directamente.\nconst lista = $('Lista a renombrar').all();\nconst ok = [];\nconst problemas = [];\n$input.all().forEach((it, i) => {\n  const r = lista[i].json;\n  if (r.id) { ok.push({ json: { codigo: r.codigo, id: r.id, actual: '', nuevo: r.nuevo } }); return; }\n  const f = (it.json.files || []).filter(x => x.name === 'RTF ' + r.codigo || x.name.startsWith('RTF ' + r.codigo + ' '));\n  if (f.length === 1) ok.push({ json: { codigo: r.codigo, id: f[0].id, actual: f[0].name, nuevo: r.nuevo } });\n  else problemas.push(r.codigo + ': ' + f.length + ' archivos');\n});\nif (ok.length) ok[0].json.problemas = problemas;\nreturn ok;"
+      }
+    },
+    {
+      "id": "5d10e74cYOUR_ID",
+      "name": "Cambiar nombre",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        900
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.nuevo }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "3a6b2136YOUR_ID",
+      "name": "Resumen del renombre",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const prep = $('Preparar nombre').all().map(x => x.json);\nconst res = $input.all().map(x => x.json);\nreturn [{ json: { pedidos: $('Lista a renombrar').all().length, renombrados: res.filter(x => x.id).length, errores: res.map((x, i) => x.id ? null : (prep[i] || {}).codigo + ': ' + JSON.stringify(x.error || x).slice(0, 120)).filter(Boolean), problemas: (prep[0] || {}).problemas || [] } }];"
+      }
+    },
+    {
+      "id": "5df86d10YOUR_ID",
+      "name": "Corregir descripción",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1150
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "38ee25cbYOUR_ID",
+      "name": "Buscar por nombre",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        1150
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'\" + $json.body.carpeta + \"' in parents and trashed = false and name contains '\" + $json.body.contiene + \"'\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,description)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "1c1ac68dYOUR_ID",
+      "name": "Cambiar descripción",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1150
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ ($json.files || []).length === 1 ? $json.files[0].id : 'no-hay-un-unico-archivo' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,description"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ description: $('Corregir descripción').first().json.body.descripcion }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "a8951d4fYOUR_ID",
+      "name": "Mandar a la papelera",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "effaa495YOUR_ID",
+      "name": "Ver archivos de la RTF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        1400
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'\" + $json.body.carpeta + \"' in parents and trashed = false and name contains '\" + $json.body.contiene + \"'\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,description,createdTime,modifiedTime)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "1f68a22bYOUR_ID",
+      "name": "Mover a la papelera",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1400
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://www.googleapis.com/drive/v3/files/' + (($('Mandar a la papelera').first().json.body.confirmar === true && ($json.files || []).some(f => f.id === $('Mandar a la papelera').first().json.body.id && !String(f.name).includes($('Mandar a la papelera').first().json.body.queda)) && ($json.files || []).some(f => f.id !== $('Mandar a la papelera').first().json.body.id && String(f.name).includes($('Mandar a la papelera').first().json.body.queda))) ? $('Mandar a la papelera').first().json.body.id : 'sin-confirmar-o-no-se-cumple-la-condicion') }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,trashed"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ trashed: true }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4cdb46ecYOUR_ID",
+      "name": "Reintentar OCR",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1650
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "e5bc66fcYOUR_ID",
+      "name": "Texto actual del documento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        1650
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.body.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto_actual"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0c507a31YOUR_ID",
+      "name": "Tamaño del PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1650
+      ],
+      "parameters": {
+        "method": "HEAD",
+        "url": "={{ $('Reintentar OCR').first().json.body.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "6cdc68caYOUR_ID",
+      "name": "Partes del PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1650
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Divide el PDF oficial en tramos de 2 MB para bajarlo con Range.\nconst body = $('Reintentar OCR').first().json.body || {};\nconst h = $input.first().json.headers || {};\nconst tamano = Number(h['content-length'] || 0);\nif (!tamano) throw new Error('El PDF no respondió con su tamaño: ' + JSON.stringify($input.first().json.statusCode));\nconst tramo = 2 * 1048576;\nconst salida = [];\nfor (let desde = 0; desde < tamano; desde += tramo) salida.push({ json: { url: body.url, tamano, desde, hasta: Math.min(desde + tramo, tamano) - 1 }, pairedItem: { item: 0 } });\nreturn salida;"
+      }
+    },
+    {
+      "id": "37c5b18aYOUR_ID",
+      "name": "Bajar parte del PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        1650
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            {
+              "name": "Range",
+              "value": "={{ 'bytes=' + $json.desde + '-' + $json.hasta }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "3579add1YOUR_ID",
+      "name": "Unir el PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        1650
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une los tramos y comprueba que el PDF esté completo. Si el servidor ignora Range y manda el archivo entero, usa el primer tramo.\nconst info = $('Partes del PDF').first().json;\nconst items = $input.all();\nconst primero = await this.helpers.getBinaryDataBuffer(0, 'data');\nlet pdf;\nif (primero.length === info.tamano) pdf = primero;\nelse {\n  const bufs = [primero];\n  for (let i = 1; i < items.length; i++) bufs.push(await this.helpers.getBinaryDataBuffer(i, 'data'));\n  pdf = Buffer.concat(bufs);\n}\nif (pdf.length !== info.tamano) throw new Error('Se juntaron ' + pdf.length + ' de ' + info.tamano + ' bytes');\nconst cab = pdf.slice(0, 8).toString('latin1');\nconst paginas = (pdf.toString('latin1').match(/\\/Type\\s*\\/Page[^s]/g) || []).length;\nconst data = await this.helpers.prepareBinaryData(pdf, 'documento.pdf', 'application/pdf');\nreturn [{ json: { bytes: pdf.length, cabecera: cab, paginas_aprox: paginas, partes: items.length }, binary: { data }, pairedItem: { item: 0 } }];"
+      }
+    },
+    {
+      "id": "cd9255cfYOUR_ID",
+      "name": "Texto propio del PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        1650
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      }
+    },
+    {
+      "id": "f38af2feYOUR_ID",
+      "name": "Diagnóstico",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        1650
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const actual = String($('Texto actual del documento').first().json.texto_actual || '');\nconst pdf = $('Unir el PDF').first().json;\nconst t = String($input.first().json.text || '');\nconst util = s => s.replace(/\\s/g, '').length;\nreturn [{ json: { texto_actual_caracteres: actual.length, texto_actual_util: util(actual), texto_actual_inicio: actual.slice(0, 300), pdf_bytes: pdf.bytes, pdf_cabecera: pdf.cabecera, paginas_aprox: pdf.paginas_aprox, texto_pdf_caracteres: t.length, texto_pdf_util: util(t), texto_pdf_inicio: t.slice(0, 1200), texto_pdf_final: t.slice(-500), info: $input.first().json.info || null, numpages: $input.first().json.numpages || null } }];"
+      }
+    },
+    {
+      "id": "01bbf4f0YOUR_ID",
+      "name": "Buscar en carpeta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1900
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "30fcb815YOUR_ID",
+      "name": "Lista de búsquedas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Solo lectura. body: { carpeta, busquedas: [{ etiqueta, nombre?, texto? }] }\nconst body = $('Buscar en carpeta').first().json.body || {};\nconst esc = s => String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nreturn (body.busquedas || []).map(b => {\n  let q = \"'\" + esc(body.carpeta) + \"' in parents and trashed = false\";\n  if (b.nombre) q += \" and name contains '\" + esc(b.nombre) + \"'\";\n  if (b.texto) q += \" and fullText contains '\" + esc(b.texto) + \"'\";\n  return { json: { etiqueta: b.etiqueta || b.nombre || b.texto, q } };\n});"
+      }
+    },
+    {
+      "id": "26afb205YOUR_ID",
+      "name": "Buscar archivos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1900
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,createdTime,modifiedTime)"
+            },
+            {
+              "name": "pageSize",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "befa21a8YOUR_ID",
+      "name": "Resultados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const pedidos = $('Lista de búsquedas').all();\nreturn [{ json: { resultados: $input.all().map((it, i) => ({ etiqueta: pedidos[i].json.etiqueta, cantidad: (it.json.files || []).length, archivos: (it.json.files || []).map(f => f.name + ' | creado ' + String(f.createdTime).slice(0, 10) + ' | modificado ' + String(f.modifiedTime).slice(0, 10)) })) } }];"
+      }
+    },
+    {
+      "id": "b8d31dd0YOUR_ID",
+      "name": "Revisar texto",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        2600
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "63a3085aYOUR_ID",
+      "name": "Ids a revisar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        2600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Solo lectura. Body: {docs:[{id, etiqueta, pdf}], buscar:[regex], inicio, fin}\nconst b = $input.first().json.body || {};\nreturn (b.docs || []).filter(d => /^[A-Za-z0-9_-]+$/.test(String(d.id || ''))).map(d => ({ json: { id: d.id, etiqueta: d.etiqueta || d.id, pdf: !!d.pdf } }));"
+      }
+    },
+    {
+      "id": "154a646bYOUR_ID",
+      "name": "¿Es PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        2600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pdf }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e04603a8YOUR_ID",
+      "name": "Bajar PDF de Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        2500
+      ],
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "alt",
+              "value": "media"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "1667f639YOUR_ID",
+      "name": "Texto del PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        2500
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true
+        }
+      }
+    },
+    {
+      "id": "24fbd79aYOUR_ID",
+      "name": "Exportar Doc a texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        2700
+      ],
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "310d1000YOUR_ID",
+      "name": "Revisar contenido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        2600
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "const b = $('Revisar texto').first().json.body || {};\nconst src = $('Ids a revisar').item.json;\nconst t = String($json.texto ?? $json.text ?? '');\nconst ini = Math.min(Number(b.inicio) || 2500, 8000);\nconst fin = Math.min(Number(b.fin) || 1500, 8000);\nconst coincidencias = [];\nfor (const p of (b.buscar || []).slice(0, 12)) {\n  let re;\n  try { re = new RegExp(p, 'gi'); } catch (e) { coincidencias.push({ patron: p, error: 'regex inválida' }); continue; }\n  const unicas = {};\n  let total = 0, m;\n  while ((m = re.exec(t)) && total < 5000) {\n    total++;\n    const k = m[0].replace(/\\s+/g, ' ').trim();\n    if (!unicas[k]) unicas[k] = { n: 0, contexto: t.slice(Math.max(0, m.index - 120), m.index + k.length + 120).replace(/\\s+/g, ' ') };\n    unicas[k].n++;\n    if (m[0].length === 0) re.lastIndex++;\n  }\n  const claves = Object.keys(unicas);\n  coincidencias.push({ patron: p, total, distintas: claves.length, valores: claves.slice(0, 80).map(k => k + ' (' + unicas[k].n + ')'), contextos: b.contexto ? claves.slice(0, 10).map(k => unicas[k].contexto) : undefined });\n}\nreturn { json: { etiqueta: src.etiqueta, id: src.id, caracteres: t.length, error: $json.error ? String($json.error.message || $json.error) : undefined, inicio: t.slice(0, ini), final: t.slice(-fin), coincidencias } };"
+      }
+    },
+    {
+      "id": "aa4f1e89YOUR_ID",
+      "name": "Reemplazar texto",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        2950
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "6abcff78YOUR_ID",
+      "name": "Tamaño del PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        2950
+      ],
+      "parameters": {
+        "method": "HEAD",
+        "url": "={{ $json.body.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "d138821cYOUR_ID",
+      "name": "Tramos del PDF oficial",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        2950
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Divide el PDF oficial en tramos de 2 MB para bajarlo con Range.\nconst body = $('Reemplazar texto').first().json.body || {};\nif (body.confirmar !== true) throw new Error('Falta confirmar: true');\nif (!/^[A-Za-z0-9_-]{20,}$/.test(String(body.id || ''))) throw new Error('id de Drive inválido');\nconst h = $input.first().json.headers || {};\nconst tamano = Number(h['content-length'] || 0);\nif (!tamano) throw new Error('El PDF no respondió con su tamaño: ' + JSON.stringify($input.first().json.statusCode));\nconst tramo = 2 * 1048576;\nconst salida = [];\nfor (let desde = 0; desde < tamano; desde += tramo) salida.push({ json: { url: body.url, tamano, desde, hasta: Math.min(desde + tramo, tamano) - 1 }, pairedItem: { item: 0 } });\nreturn salida;"
+      }
+    },
+    {
+      "id": "7666cf56YOUR_ID",
+      "name": "Bajar tramo del PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        2950
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            },
+            {
+              "name": "Range",
+              "value": "={{ 'bytes=' + $json.desde + '-' + $json.hasta }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 90000
+        }
+      }
+    },
+    {
+      "id": "dcf3af09YOUR_ID",
+      "name": "Unir el PDF oficial",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        2950
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Si el servidor ignora Range y manda el archivo entero, usa el primer tramo.\nconst info = $('Tramos del PDF oficial').first().json;\nconst items = $input.all();\nconst primero = await this.helpers.getBinaryDataBuffer(0, 'data');\nlet pdf;\nif (primero.length === info.tamano) pdf = primero;\nelse {\n  const bufs = [primero];\n  for (let i = 1; i < items.length; i++) bufs.push(await this.helpers.getBinaryDataBuffer(i, 'data'));\n  pdf = Buffer.concat(bufs);\n}\nif (pdf.length !== info.tamano) throw new Error('Se juntaron ' + pdf.length + ' de ' + info.tamano + ' bytes');\nif (pdf.slice(0, 5).toString('latin1') !== '%PDF-') throw new Error('El archivo unido no es un PDF');\nconst data = await this.helpers.prepareBinaryData(pdf, 'oficial.pdf', 'application/pdf');\nreturn [{ json: { bytes: pdf.length, partes: items.length }, binary: { data }, pairedItem: { item: 0 } }];"
+      }
+    },
+    {
+      "id": "64c9876bYOUR_ID",
+      "name": "Texto del PDF oficial",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        2950
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      }
+    },
+    {
+      "id": "0f936050YOUR_ID",
+      "name": "Preparar texto nuevo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        2950
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Reemplazar texto').first().json.body || {};\n// Algunos PDF (p. ej. ediciones del Congreso) usan una fuente cuyo código está desplazado 29 posiciones:\n// los espacios y dígitos salen como caracteres de control y las letras corridas (\"UHVSHWR\" = \"respeto\").\nfunction decodificarFuente(t) {\n  const ESP = { '¾': 'fi', '¿': 'fl', '³': '”', '²': '“', 'e': 'É', 'f': 'Ñ', 'h': 'Ü', 'i': 'á', 'p': 'é', 't': 'í', 'x': 'ñ', 'y': 'ó', '~': 'ú', '\\u0081': 'ü' };\n  const CTRL = /[\\x03-\\x1e]/;\n  const PREF = /^(\\d+(?:-[A-Z])?\\.?)(?=[\\x03-\\x1e])/;\n  const MIXTO = /^([\\x21-\\x60]{3,})([a-záéíóúñ].*)$/;\n  const VOC = new Set('aeiouáéíóúAEIOUÁÉÍÓÚ');\n  const VALIDO = /^[A-Za-zÁÉÍÓÚÑÜáéíóúñü0-9\\s.,;:()“”\"'¿?¡!\\-\\/%°º§]+$/;\n  const letras = s => (s.match(/[A-Za-z]/g) || []).length;\n  const enAlfa = c => ESP[c] !== undefined || (c.charCodeAt(0) >= 3 && c.charCodeAt(0) < 97);\n  const dec = s => [...s].map(c => ESP[c] !== undefined ? ESP[c] : (c.charCodeAt(0) >= 3 && c.charCodeAt(0) < 97 ? String.fromCharCode(c.charCodeAt(0) + 29) : c)).join('');\n  const ratio = s => { const l = [...s].filter(c => /\\p{L}/u.test(c)); return l.length ? l.filter(c => VOC.has(c)).length / l.length : 0; };\n  const tok = x => {\n    if (!x) return x;\n    if (CTRL.test(x)) { const m = PREF.exec(x); return m ? m[1] + dec(x.slice(m[0].length)) : dec(x); }\n    if (x.length >= 4 && letras(x) >= 2 && [...x].every(enAlfa)) { const d = dec(x); if (VALIDO.test(d) && ratio(d) >= 0.3 && ratio(x) < 0.25) return d; }\n    const m = MIXTO.exec(x);\n    if (m && letras(m[1]) >= 2 && ratio(m[1]) < 0.25) { const d = dec(m[1]); if (VALIDO.test(d)) return d + m[2]; }\n    return x;\n  };\n  return t.split('\\n').map(l => l.split(' ').map(tok).join(' ')).join('\\n').replace(/ì/g, '\"');\n}\nlet t = String($input.first().json.text || '');\nif (body.decodificar === true) t = decodificarFuente(t);\nt = t.replace(/\\r/g, '').replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n');\nif (body.cabecera) t = String(body.cabecera) + '\\n\\n' + t;\nconst restos = (t.match(/[\\x03-\\x08\\x0b\\x0c\\x0e-\\x1e]/g) || []).length;\nconst minimo = Number(body.minimo) || 50000;\nif (t.replace(/\\s/g, '').length < minimo) throw new Error('Texto extraído muy corto (' + t.length + ' caracteres); no se reemplaza nada');\nif (t.length > 1000000) throw new Error('Texto demasiado largo para un Google Doc (' + t.length + ')');\nconst data = await this.helpers.prepareBinaryData(Buffer.from(t, 'utf8'), 'texto.txt', 'text/plain');\nreturn [{ json: { id: body.id, caracteres: t.length, controles_restantes: restos, inicio: t.slice(0, 400), final: t.slice(-400) }, binary: { data }, pairedItem: { item: 0 } }];"
+      }
+    },
+    {
+      "id": "9eca1487YOUR_ID",
+      "name": "Reemplazar contenido del Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        2950
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/upload/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "media"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,modifiedTime"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "3f30077dYOUR_ID",
+      "name": "Leer Doc reemplazado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        2950
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "cd8cdc5aYOUR_ID",
+      "name": "Resultado del reemplazo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        2950
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $('Actualizar nombre y descripción').first().json;\nconst p = $('Preparar texto nuevo').first().json;\nconst t = String($input.first().json.texto || '');\nreturn [{ json: { id: r.id, nombre: r.name, descripcion: r.description, tipo: r.mimeType, modificado: r.modifiedTime, caracteres_enviados: p.caracteres, controles_restantes: p.controles_restantes, caracteres_en_doc: t.length, inicio_doc: t.slice(0, 500), final_doc: t.slice(-600) } }];"
+      }
+    },
+    {
+      "id": "b7c937eaYOUR_ID",
+      "name": "Actualizar nombre y descripción",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        3150
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,modifiedTime,description"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({}, $('Reemplazar texto').first().json.body.nombre ? { name: $('Reemplazar texto').first().json.body.nombre } : {}, $('Reemplazar texto').first().json.body.descripcion ? { description: $('Reemplazar texto').first().json.body.descripcion } : {})) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "d44aab98YOUR_ID",
+      "name": "Esperar 8 s (OCR)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2900,
+        420
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 8,
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "Boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Boletines": {
+      "main": [
+        [
+          {
+            "node": "Descargar boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar boletín": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto del boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto del boletín": {
+      "main": [
+        [
+          {
+            "node": "Listar RTF guardadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar RTF guardadas": {
+      "main": [
+        [
+          {
+            "node": "Leer RTF de los boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer RTF de los boletines": {
+      "main": [
+        [
+          {
+            "node": "Comprobar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar PDF": {
+      "main": [
+        [
+          {
+            "node": "Publicadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicadas": {
+      "main": [
+        [
+          {
+            "node": "De a 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar subida con OCR": {
+      "main": [
+        [
+          {
+            "node": "Partes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partes": {
+      "main": [
+        [
+          {
+            "node": "Descargar parte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar parte": {
+      "main": [
+        [
+          {
+            "node": "Unir partes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir partes": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF y convertir con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar": {
+      "main": [
+        [
+          {
+            "node": "De a 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a 1": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Iniciar subida con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer texto convertido": {
+      "main": [
+        [
+          {
+            "node": "Anotar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Renombrar": {
+      "main": [
+        [
+          {
+            "node": "Lista a renombrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista a renombrar": {
+      "main": [
+        [
+          {
+            "node": "Buscar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar archivo": {
+      "main": [
+        [
+          {
+            "node": "Preparar nombre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar nombre": {
+      "main": [
+        [
+          {
+            "node": "Cambiar nombre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cambiar nombre": {
+      "main": [
+        [
+          {
+            "node": "Resumen del renombre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Corregir descripción": {
+      "main": [
+        [
+          {
+            "node": "Buscar por nombre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar por nombre": {
+      "main": [
+        [
+          {
+            "node": "Cambiar descripción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar a la papelera": {
+      "main": [
+        [
+          {
+            "node": "Ver archivos de la RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ver archivos de la RTF": {
+      "main": [
+        [
+          {
+            "node": "Mover a la papelera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reintentar OCR": {
+      "main": [
+        [
+          {
+            "node": "Texto actual del documento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto actual del documento": {
+      "main": [
+        [
+          {
+            "node": "Tamaño del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tamaño del PDF": {
+      "main": [
+        [
+          {
+            "node": "Partes del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partes del PDF": {
+      "main": [
+        [
+          {
+            "node": "Bajar parte del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bajar parte del PDF": {
+      "main": [
+        [
+          {
+            "node": "Unir el PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir el PDF": {
+      "main": [
+        [
+          {
+            "node": "Texto propio del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto propio del PDF": {
+      "main": [
+        [
+          {
+            "node": "Diagnóstico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en carpeta": {
+      "main": [
+        [
+          {
+            "node": "Lista de búsquedas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de búsquedas": {
+      "main": [
+        [
+          {
+            "node": "Buscar archivos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar archivos": {
+      "main": [
+        [
+          {
+            "node": "Resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar texto": {
+      "main": [
+        [
+          {
+            "node": "Ids a revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ids a revisar": {
+      "main": [
+        [
+          {
+            "node": "¿Es PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es PDF?": {
+      "main": [
+        [
+          {
+            "node": "Bajar PDF de Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exportar Doc a texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bajar PDF de Drive": {
+      "main": [
+        [
+          {
+            "node": "Texto del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto del PDF": {
+      "main": [
+        [
+          {
+            "node": "Revisar contenido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exportar Doc a texto": {
+      "main": [
+        [
+          {
+            "node": "Revisar contenido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reemplazar texto": {
+      "main": [
+        [
+          {
+            "node": "Tamaño del PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tamaño del PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Tramos del PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tramos del PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Bajar tramo del PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bajar tramo del PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Unir el PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir el PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Texto del PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto del PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Preparar texto nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar texto nuevo": {
+      "main": [
+        [
+          {
+            "node": "Reemplazar contenido del Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Doc reemplazado": {
+      "main": [
+        [
+          {
+            "node": "Resultado del reemplazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reemplazar contenido del Doc": {
+      "main": [
+        [
+          {
+            "node": "Actualizar nombre y descripción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar nombre y descripción": {
+      "main": [
+        [
+          {
+            "node": "Leer Doc reemplazado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF y convertir con OCR": {
+      "main": [
+        [
+          {
+            "node": "Esperar 8 s (OCR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 8 s (OCR)": {
+      "main": [
+        [
+          {
+            "node": "Leer texto convertido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

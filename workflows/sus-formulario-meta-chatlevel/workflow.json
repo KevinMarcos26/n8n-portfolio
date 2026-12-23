@@ -1,0 +1,911 @@
+{
+  "name": "SUS · Formulario Meta → ChatLevel",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5fd1c7dYOUR_ID",
+              "name": "flow_individual",
+              "value": "1234567890",
+              "type": "string"
+            },
+            {
+              "id": "7e30fddbYOUR_ID",
+              "name": "flow_empresa",
+              "value": "1234567890",
+              "type": "string"
+            },
+            {
+              "id": "a52f95e6YOUR_ID",
+              "name": "flow_comunidad",
+              "value": "1234567890",
+              "type": "string"
+            },
+            {
+              "id": "4ce7de9aYOUR_ID",
+              "name": "flow_fresia",
+              "value": "1234567890",
+              "type": "string"
+            },
+            {
+              "id": "1e5125bbYOUR_ID",
+              "name": "comunidad_vence",
+              "value": "2026-12-01",
+              "type": "string"
+            },
+            {
+              "id": "c65b63edYOUR_ID",
+              "name": "campo_nombre_saludo",
+              "value": "214188",
+              "type": "string"
+            },
+            {
+              "id": "f119054eYOUR_ID",
+              "name": "campo_correo",
+              "value": "695476",
+              "type": "string"
+            },
+            {
+              "id": "7cc8cc1dYOUR_ID",
+              "name": "campo_rol_actual",
+              "value": "91641",
+              "type": "string"
+            },
+            {
+              "id": "0533167aYOUR_ID",
+              "name": "campo_quien_paga",
+              "value": "290154",
+              "type": "string"
+            },
+            {
+              "id": "d629aef7YOUR_ID",
+              "name": "campo_proceso_horas",
+              "value": "797671",
+              "type": "string"
+            },
+            {
+              "id": "15fccceaYOUR_ID",
+              "name": "campo_personas",
+              "value": "668200",
+              "type": "string"
+            },
+            {
+              "id": "3c0878b5YOUR_ID",
+              "name": "campo_ruta",
+              "value": "472670",
+              "type": "string"
+            },
+            {
+              "id": "9e7793ffYOUR_ID",
+              "name": "campo_prioridad",
+              "value": "287908",
+              "type": "string"
+            },
+            {
+              "id": "628582ccYOUR_ID",
+              "name": "campo_plan_recomendado",
+              "value": "311260",
+              "type": "string"
+            },
+            {
+              "id": "36f8b58bYOUR_ID",
+              "name": "campo_origen",
+              "value": "516955",
+              "type": "string"
+            },
+            {
+              "id": "78f197feYOUR_ID",
+              "name": "campo_origen_anuncio",
+              "value": "157994",
+              "type": "string"
+            },
+            {
+              "id": "4058d1f9YOUR_ID",
+              "name": "campo_version_acca",
+              "value": "285350",
+              "type": "string"
+            },
+            {
+              "id": "7ca5972eYOUR_ID",
+              "name": "campo_destino",
+              "value": "88560",
+              "type": "string"
+            },
+            {
+              "id": "ba862d8cYOUR_ID",
+              "name": "campo_resumen_lead",
+              "value": "879872",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9c208158YOUR_ID",
+      "name": "Configuración ChatLevel",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Puede venir de la hoja SUS27 (una fila), del disparador de Meta o del webhook \"Lead de prueba\" (lead dentro de body)\nconst b = $json.body;\nconst lead = (b && (b.data || b.field_data || b.phone_number)) ? b : $json;\nconst sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nconst legible = (s) => String(s ?? '').replace(/_/g, ' ').replace(/\\s+/g, ' ').trim();\n// Quita comillas dobles y barras invertidas para que el JSON de \"Crear contacto\" no se rompa.\nconst limpiar = (s) => legible(s).replace(/[\"\\\\]/g, '').trim();\nconst cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';\n\n// Respuestas del formulario: salida simplificada de Meta (data), cruda (field_data) o fila de la hoja\nconst ignorar = ['comunidad_vence', 'headers', 'params', 'query', 'body', 'webhookUrl', 'executionMode', 'secreto'];\nlet datos = {};\nif (lead.data && typeof lead.data === 'object') {\n  datos = { ...lead.data };\n} else if (Array.isArray(lead.field_data)) {\n  for (const f of lead.field_data) datos[f.name] = Array.isArray(f.values) ? f.values.join(', ') : f.values;\n} else {\n  // Fila de la hoja: se ignoran los datos de configuración (flow_*, campo_*) para no confundirlos con las preguntas\n  for (const [k, v] of Object.entries(lead)) {\n    if (/^(flow_|campo_)/.test(k) || ignorar.includes(k)) continue;\n    datos[k] = v;\n  }\n}\nconst claves = Object.keys(datos);\nconst buscar = (...palabras) => {\n  const k = claves.find(c => palabras.some(p => sinTildes(c).includes(p)));\n  return k ? String(datos[k] ?? '').trim() : '';\n};\n\nlet primer = limpiar(datos.first_name);\nlet apellido = limpiar(datos.last_name);\nconst completo = limpiar(datos.full_name || buscar('nombre_completo', 'nombre') || [primer, apellido].filter(Boolean).join(' '));\nif (!primer && completo) { const p = completo.split(' '); primer = p[0]; apellido = p.slice(1).join(' '); }\nconst primerNombre = cap(primer.split(' ')[0] || '');\nconst apellidos = apellido.split(' ').filter(Boolean).map(cap).join(' ');\nconst correo = limpiar(datos.email || buscar('correo', 'email')).toLowerCase().replace(/\\s/g, '');\n\nconst telRaw = String(datos.phone_number || buscar('telefono', 'celular', 'whatsapp', 'phone') || '');\nlet tel = telRaw.replace(/\\D/g, '');\nif (tel.startsWith('00')) tel = tel.slice(2);\nif (tel.length === 9 && tel.startsWith('9')) tel = '51' + tel;\nconst celularValido = /^519\\d{8}$/.test(tel) || (!tel.startsWith('51') && tel.length >= 10 && tel.length <= 15);\n\n// Formularios de la promo navideña (hojas SUS27 Landing y SUS27 WhatsApp): preguntan cargo, plan y pago.\n// Meta puede escribir el código de la opción (cargo_1) en vez del texto: aquí se cambia por el texto.\nconst OPCIONES = {\n  cargo_0: 'Contador(a) en empresa', cargo_1: 'Jefe o gerente contable o financiero', cargo_2: 'Contador independiente o estudio contable',\n  cargo_3: 'Auditor(a)', cargo_4: 'Asistente o analista contable', cargo_5: 'Estudiante o bachiller',\n  plan_0: 'Profesional · 1 usuario', plan_1: 'Equipo · 2 usuarios', plan_2: 'Empresa · 5 usuarios', plan_3: 'Aún no lo sé',\n  pago_0: 'Yo, al contado o en cuotas', pago_1: 'La paga mi empresa', pago_2: 'Necesito evaluarlo', pago_3: 'No está en mi presupuesto',\n};\nconst traducir = (v) => OPCIONES[String(v ?? '').trim().toLowerCase()] || v;\nconst rol = legible(traducir(buscar('rol', 'cargo')));\nconst quienPaga = legible(traducir(buscar('paga', 'pago')));\nconst proceso = legible(buscar('proceso'));\n// Del plan se quita el precio entre paréntesis para no confundirlo con el número de usuarios.\nconst planElegido = legible(traducir(datos.plan)).replace(/\\s*\\(s\\/.*$/i, '').trim();\nconst personas = legible(buscar('personas', 'usuarios')) || planElegido;\nconst cuandoEmpezar = legible(buscar('empezar'));\n\nconst empresaPaga = /empresa|empleador/.test(sinTildes(quienPaga));\nconst rolJefe = /jefe|gerente|dueno|director/.test(sinTildes(rol));\nconst variasPersonas = /\\b[2-5]\\b|mas de/.test(sinTildes(personas));\nconst ruta = (empresaPaga || rolJefe || variasPersonas) ? 'Empresa' : 'Individual';\nconst plan = /\\b2\\b/.test(sinTildes(personas)) ? 'Equipo' : (/\\b[3-5]\\b|mas de/.test(sinTildes(personas)) ? 'Empresa' : 'Profesional');\n\nconst anuncio = lead.ad?.name || lead.ad_name || '';\nconst conjunto = lead.adset?.name || lead.adset_name || '';\nconst campana = lead.campaign?.name || lead.campaign_name || '';\nconst formulario = lead.form?.name || lead.form_name || '';\nconst origenAnuncio = [campana, conjunto, anuncio].filter(Boolean).join(' / ') || formulario || 'Formulario Meta';\nconst textoVersion = sinTildes([formulario, campana, conjunto, anuncio].join(' '));\nconst versionAcca = /sin[\\s_-]*acca/.test(textoVersion) ? 'Sin ACCA' : (/acca/.test(textoVersion) ? 'Con ACCA' : 'Sin ACCA');\n\nconst resumen = [\n  'Anuncio Meta',\n  completo || 'Sin nombre',\n  rol || 'Rol: -',\n  'Paga: ' + (quienPaga || '-'),\n  'Proceso: ' + (proceso || '-'),\n  personas ? 'Personas: ' + personas : '',\n  cuandoEmpezar ? 'Empezar: ' + cuandoEmpezar : '',\n  'Anuncio: ' + origenAnuncio\n].filter(Boolean).join(' · ');\n\nreturn { json: {\n  // Los 4 campos que ChatLevel exige para crear el contacto\n  phone: celularValido ? '+' + tel : '',\n  first_name: primerNombre || 'Colega',\n  last_name: apellidos || '-',\n  email: correo,\n  // Resto de datos\n  lead_id: lead.id ?? '',\n  nombre_completo: completo,\n  nombre_saludo: primerNombre || 'colega',\n  correo: correo,\n  rol_actual: rol,\n  quien_paga: quienPaga,\n  proceso_horas: proceso || 'tu proceso más repetitivo',\n  personas: personas,\n  cuando_empezar: cuandoEmpezar,\n  ruta: ruta,\n  responsable: ruta === 'Empresa' ? 'el director' : 'Daniela',\n  prioridad: ruta === 'Empresa' ? 'P1' : '',\n  plan_recomendado: plan,\n  origen: 'Formulario Meta',\n  origen_anuncio: origenAnuncio,\n  version_acca: versionAcca,\n  formulario: formulario,\n  telefono_id: celularValido ? tel : '',\n  celular_valido: celularValido,\n  celular_original: telRaw,\n  resumen_lead: resumen\n}};\n"
+      },
+      "id": "7d7f2e63YOUR_ID",
+      "name": "Normalizar lead de Meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4980ed59YOUR_ID",
+              "leftValue": "={{ $json.celular_valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "34cc5aa2YOUR_ID",
+      "name": "¿Celular válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a8855399YOUR_ID",
+      "name": "Sin celular válido: revisar el lead en Meta",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        656,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "WjEvOUqW4T3TBbb0"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefono",
+              "keyValue": "={{ $json.telefono_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "0d72e97cYOUR_ID",
+      "name": "Buscar en contactos especiales",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        -48
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Normalizar lead de Meta').first().json;\nconst cfg = $('Configuración ChatLevel').first().json;\n// Tipos con los que el número figura en la tabla sus_contactos_especiales\nconst tipos = $input.all().map(i => String(i.json.tipo ?? '').trim().toLowerCase()).filter(Boolean);\nconst ahora = DateTime.now().setZone('America/Lima');\nconst vence = DateTime.fromISO(String(cfg.comunidad_vence || '2026-12-01'), { zone: 'America/Lima' }).endOf('day');\nconst id = (v) => String(v ?? '').trim();\n\nlet destino = 'Individual (Daniela)';\nlet flowId = id(cfg.flow_individual);\nif (tipos.includes('no_contactar')) { destino = 'No contactar'; flowId = ''; }\nelse if (tipos.includes('suscriptor')) { destino = 'Suscriptor (Asesora)'; flowId = id(cfg.flow_fresia); }\nelse if (tipos.includes('comunidad') && ahora <= vence) { destino = 'Comunidad'; flowId = id(cfg.flow_comunidad); }\nelse if (d.ruta === 'Empresa') { destino = 'Empresa (Director)'; flowId = id(cfg.flow_empresa) || id(cfg.flow_individual); }\n\nreturn [{ json: { ...d, destino, flow_id: flowId, contactar: destino !== 'No contactar', tipos_registrados: tipos.join(', ') } }];\n"
+      },
+      "id": "692e6a45YOUR_ID",
+      "name": "Decidir destino",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7962a041YOUR_ID",
+              "leftValue": "={{ $json.contactar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fa9ce093YOUR_ID",
+      "name": "¿Se puede contactar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        -176
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "8656feceYOUR_ID",
+      "name": "No contactar: no se envía nada",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $json.telefono_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e8427d71YOUR_ID",
+      "name": "Buscar contacto en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        -144
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fb52626cYOUR_ID",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2794e6c2YOUR_ID",
+      "name": "¿Ya existe en ChatLevel?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f4e38f4YOUR_ID",
+              "name": "contact_id",
+              "value": "={{ String($json.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "fb3f204dYOUR_ID",
+              "name": "contacto_nuevo",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "42cfaab6YOUR_ID",
+      "name": "Usar contacto existente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1936,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.chatlevel.ai/api/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": \"{{ $('Decidir destino').item.json.phone }}\",\n  \"first_name\": \"{{ $('Decidir destino').item.json.first_name }}\",\n  \"last_name\": \"{{ $('Decidir destino').item.json.last_name }}\",\n  \"email\": \"{{ $('Decidir destino').item.json.email }}\"\n}",
+        "options": {}
+      },
+      "id": "e381c65fYOUR_ID",
+      "name": "Crear contacto en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1840,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ac6ba725YOUR_ID",
+              "name": "contact_id",
+              "value": "={{ String($json.data?.id ?? $('Decidir destino').item.json.telefono_id) }}",
+              "type": "string"
+            },
+            {
+              "id": "9689bf9cYOUR_ID",
+              "name": "contacto_nuevo",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5bcd5270YOUR_ID",
+      "name": "Usar contacto nuevo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2064,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Configuración ChatLevel').first().json;\nconst datos = $('Decidir destino').first().json;\nconst contactId = $input.first().json.contact_id;\nconst items = [];\nfor (const key of Object.keys(cfg)) {\n  if (!key.startsWith('campo_')) continue;\n  const fieldId = String(cfg[key] ?? '').trim();\n  const campo = key.slice('campo_'.length);\n  const valor = datos[campo];\n  if (!fieldId || valor === undefined || valor === null || String(valor).trim() === '') continue;\n  items.push({ json: { contact_id: contactId, field_id: fieldId, campo: campo, value: String(valor) } });\n}\nreturn items;\n"
+      },
+      "id": "74698749YOUR_ID",
+      "name": "Armar campos personalizados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $json.contact_id }}/custom_fields/{{ $json.field_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $json.value }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "23111c79YOUR_ID",
+      "name": "Guardar campo en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2592,
+        -240
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "id": "e76e350bYOUR_ID",
+      "name": "Esperar 3 segundos",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa8f62cdYOUR_ID",
+              "leftValue": "={{ $('Decidir destino').item.json.flow_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01dede1fYOUR_ID",
+      "name": "¿Hay flow configurado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('Decidir destino').first().json.telefono_id }}/send/{{ $('Decidir destino').first().json.flow_id }}?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3ac93887YOUR_ID",
+      "name": "Enviar flow en ChatLevel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2816,
+        -48
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {},
+      "id": "07fa7d12YOUR_ID",
+      "name": "Falta el ID del flow en Configuración",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Cómo entra el lead\nMeta escribe cada lead en la planilla **Leads Academia** y n8n revisa cada minuto estas 3 pestañas:\n\n- **SUS27**: formulario de preventa (antiguo).\n- **SUS27 Landing** y **SUS27 WhatsApp**: formularios de la promo navideña.\n\n- No cambies ni reordenes las columnas: n8n busca las preguntas por las palabras rol/cargo, paga/pago, plan, proceso y empezar.\n- Si Meta crea otro formulario, conéctalo a una pestaña nueva y agrega aquí su lector.\n- **Configuración ChatLevel**: IDs de los 4 flows y de los campos.\n- Tabla **sus_contactos_especiales**: suscriptores, comunidad y no contactar.",
+        "height": 316,
+        "width": 640,
+        "color": 4
+      },
+      "id": "048f882bYOUR_ID",
+      "name": "Nota: antes de activar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {
+          "onlyRunIf": "={{ $json.body && $json.body.secreto === \"T0Gwsxd_CypNb2MXTGtoPC--\" }}"
+        }
+      },
+      "id": "0e4b2764YOUR_ID",
+      "name": "Lead de prueba",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -480,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "305823208"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "e5cbf787YOUR_ID",
+      "name": "Nueva fila en SUS27 Landing",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -80
+      ],
+      "credentials": {
+        "YOUR_ID": {
+          "name": "Tu credencial (YOUR_ID)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1234567890"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "a7a58b58YOUR_ID",
+      "name": "Nueva fila en SUS27 WhatsApp",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        112
+      ],
+      "credentials": {
+        "YOUR_ID": {
+          "name": "Tu credencial (YOUR_ID)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Configuración ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "Normalizar lead de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar lead de Meta": {
+      "main": [
+        [
+          {
+            "node": "¿Celular válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Celular válido?": {
+      "main": [
+        [
+          {
+            "node": "Buscar en contactos especiales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sin celular válido: revisar el lead en Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en contactos especiales": {
+      "main": [
+        [
+          {
+            "node": "Decidir destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir destino": {
+      "main": [
+        [
+          {
+            "node": "¿Se puede contactar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se puede contactar?": {
+      "main": [
+        [
+          {
+            "node": "Buscar contacto en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No contactar: no se envía nada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar contacto en ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe en ChatLevel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe en ChatLevel?": {
+      "main": [
+        [
+          {
+            "node": "Usar contacto existente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear contacto en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear contacto en ChatLevel": {
+      "main": [
+        [
+          {
+            "node": "Usar contacto nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usar contacto existente": {
+      "main": [
+        [
+          {
+            "node": "Armar campos personalizados",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Esperar 3 segundos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usar contacto nuevo": {
+      "main": [
+        [
+          {
+            "node": "Armar campos personalizados",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Esperar 3 segundos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar campos personalizados": {
+      "main": [
+        [
+          {
+            "node": "Guardar campo en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 3 segundos": {
+      "main": [
+        [
+          {
+            "node": "¿Hay flow configurado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay flow configurado?": {
+      "main": [
+        [
+          {
+            "node": "Enviar flow en ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Falta el ID del flow en Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead de prueba": {
+      "main": [
+        [
+          {
+            "node": "Configuración ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nueva fila en SUS27 Landing": {
+      "main": [
+        [
+          {
+            "node": "Configuración ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nueva fila en SUS27 WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Configuración ChatLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

@@ -1,0 +1,609 @@
+{
+  "name": "Base Normativa · Mensual · Normas El Peruano",
+  "nodes": [
+    {
+      "id": "81803fdaYOUR_ID",
+      "name": "Desde la actualización mensual",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        272
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "prueba",
+              "type": "boolean"
+            },
+            {
+              "name": "listar",
+              "type": "boolean"
+            },
+            {
+              "name": "desde",
+              "type": "string"
+            },
+            {
+              "name": "hasta",
+              "type": "string"
+            },
+            {
+              "name": "max",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "953a8c8aYOUR_ID",
+      "name": "Parámetros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Parámetros de la corrida. Por defecto revisa los últimos 90 días (hasta ayer, hora de Lima). Las que ya están en Drive se descartan.\nconst e = $input.first().json || {};\nconst si = v => v === true || v === 'true';\nconst lima = new Date(Date.now() - 5 * 3600 * 1000);\nconst ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');\nconst ok = s => /^\\d{8}$/.test(String(s || ''));\nreturn [{ json: {\n  prueba: si(e.prueba), listar: si(e.listar),\n  desde: ok(e.desde) ? String(e.desde) : ymd(new Date(lima.getTime() - 90 * 86400000)),\n  hasta: ok(e.hasta) ? String(e.hasta) : ymd(new Date(lima.getTime() - 86400000)),\n  max: Number(e.max) > 0 ? Number(e.max) : 80\n} }];"
+      }
+    },
+    {
+      "id": "be9e7f29YOUR_ID",
+      "name": "Secciones de El Peruano",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Secciones de El Peruano que se revisan. SUNAT y Tribunal Fiscal no: salen de sus propias fuentes.\nconst p = $input.first().json;\nconst D = ['ECONOMÍA Y FINANZAS', 'MINISTERIO DE ECONOMIA Y FINANZAS', 'DECRETOS LEGISLATIVOS', 'DECRETOS DE URGENCIA', 'SECRETARIA DEL CONSEJO DE MINISTROS', 'CONGRESO DE LA REPÚBLICA', 'PRESIDENCIA DEL CONSEJO DE MINISTROS', 'TRABAJO Y PROMOCIÓN DEL EMPLEO', 'SUPERINTENDENCIA NACIONAL DE FISCALIZACIÓN LABORAL', 'SUPERINTENDENCIA DE BANCA, SEGUROS Y ADMINISTRADORAS PRIVADAS DE FONDOS DE PENSIONES', 'AUTORIDAD NACIONAL DEL SERVICIO CIVIL'];\nreturn D.map(distribuidor => ({ json: { distribuidor, desde: p.desde, hasta: p.hasta } }));"
+      }
+    },
+    {
+      "id": "e12b6e95YOUR_ID",
+      "name": "Juntar resultados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une lo encontrado en todas las secciones (sin repetir) y anota las búsquedas que fallaron.\nconst vistos = new Set(), hits = [], errores = [], por = {};\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  por[j.distribuidor] = j.encontrados;\n  if (j.error) errores.push(j.distribuidor + ': ' + j.error);\n  for (const h of (j.hits || [])) { if (!h || !h.op || vistos.has(h.op)) continue; vistos.add(h.op); hits.push(h); }\n}\nreturn [{ json: { hits, errores, por_distribuidor: por } }];"
+      }
+    },
+    {
+      "id": "1abc091fYOUR_ID",
+      "name": "Carpetas de la base",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "fd67e999YOUR_ID",
+      "name": "Carpetas de destino",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Carpetas de destino. Contable se busca por nombre en la raíz de la base.\nconst carpetas = { Tributario: 'YOUR_ID', Laboral: 'YOUR_ID' };\nfor (const f of ($input.first().json.files || [])) if (String(f.name || '').trim().toLowerCase() === 'contable') carpetas.Contable = f.id;\nconst q = '(' + Object.values(carpetas).map(id => \"'\" + id + \"' in parents\").join(' or ') + ') and trashed = false';\nreturn [{ json: { carpetas, q } }];"
+      }
+    },
+    {
+      "id": "3fb01589YOUR_ID",
+      "name": "Listar lo que ya está",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken, files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 40,
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "5695083bYOUR_ID",
+      "name": "Elegir normas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Elige las normas de El Peruano que van a la base (Tributario, Laboral o Contable), arma su nombre\n// y descarta las que ya están (por nombre o por tipo y número de norma). Sale en tandas para \"Guardar documentos\".\nconst p = $('Parámetros').first().json;\nconst TANDA = 20;\nconst hits = $('Juntar resultados').first().json.hits || [];\nconst carpetas = $('Carpetas de destino').first().json.carpetas || {};\n\nconst ADMIN = /\\bdesign|\\bencarg|renuncia|dan? por conclu|\\bviaje\\b|comisi[oó]n de servicios|transferencias? de partidas|cr[eé]dito suplementario|transferencias? financieras?|modificaci[oó]n presupuestaria|desagregaci|presupuesto institucional|recursos? (del|de la) (presupuesto|reserva)|reserva de contingencia|\\bROF\\b|organizaci[oó]n y funciones|\\bdelega|grupo de trabajo|comisi[oó]n (multisectorial|sectorial|especial|t[eé]cnica)|red de integridad|fe de erratas?|declaran? de (inter[eé]s|necesidad)|conforma(n|ci[oó]n)|consejo directivo|proyecto (normativo|de (resoluci|decreto|reglamento|norma|directiva|ley))|consulta p[uú]blica|difusi[oó]n del proyecto|prepublica|publicaci[oó]n del proyecto|inscripci[oó]n|registro de (intermediarios|empresas)|estados financieros|plan (operativo|estrat[eé]gico|anual)|[ií]ndices de distribuci|\\bcanon\\b|foncomun|endeudamiento|administraci[oó]n de deuda|bonos? soberanos|deuda agraria|emisi[oó]n (externa |interna )?de (bonos|letras)|activos y pasivos|garant[ií]as? (excepcional|del gobierno)|cr[eé]ditos? garantizad|reprogramaci[oó]n(es)? (extraordinarias? )?de cr[eé]ditos|fideicomiso|procurador|arbitra|laudo|nombra(n|miento)|ratific|\\blistado de|padr[oó]n|precios? de (los )?combustibles|apertura de|traslado de (agencia|oficina)|cierre de (agencia|oficina)|\\bagencias?\\b|liquidaci[oó]n de (la )?empresa|disoluci[oó]n|declara(n)? en reorganizaci|reconoc(en|imiento) (de )?(la )?deuda|indulto|conmut|extradici|donaci[oó]n|felicit|condecor|convocatoria|concurso p[uú]blico|asignan? (funciones|presupuesto)|asignaci[oó]n (financiera|de recursos)|\\bTUPA\\b|texto [uú]nico de procedimientos|\\bMAPRO\\b|calendario de compromisos|escalas? (de ingresos|remunerativas?)|nuevas? escalas?|docentes|magisteri|universidades p[uú]blicas|secigra|\\bAIRHSP\\b|aplicativo inform[aá]tico|except[uú]an|servidores de confianza|programa nacional|j[oó]venes productivos|empleo temporal|lurawi|trabaja per[uú]|plataforma digital|sistema de informaci[oó]n|competencias laborales|empleabilidad|cartera de inversiones|(declara|prorroga)n? (el )?estado de emergencia|expropiaci|\\bmeta(s)? de (los )?indicador|cuenta general de la rep[uú]blica|unidad ejecutora|cuadro de puestos/i;\nconst TRIB = /impuest|tribut|\\bIGV\\b|\\bISC\\b|\\brenta\\b|aduan|arancel|drawback|restituci[oó]n (simplificada )?de derechos|\\bUIT\\b|unidad impositiva|detracci|percepci[oó]n|retenci[oó]n|devoluci[oó]n de (tributos|impuestos|derechos)|exoneraci|inafect|obras por impuestos|comprobantes? de pago|factura|\\bSUNAT\\b|c[oó]digo tributario|inter[eé]s moratorio|bancarizaci|transacciones financieras|precios de transferencia|doble (imposici|tributaci)|contribuyente|r[eé]gimen (especial|mype tributario|general|de gradualidad)|\\bNRUS\\b|amazon[ií]a|zona franca|\\bZOFRA|\\bCETICOS|zona especial de desarrollo|precios? de referencia|derechos variables|antidumping|derechos? (arancelarios|compensatorios|espec[ií]ficos)|franja de precios|tabla aduanera|mercanc[ií]as|importaci[oó]n|exportaci[oó]n|reintegro tributario|saldo a favor|fraccionamiento|aplazamiento|\\bSIRE\\b|libros? electr[oó]nicos?|depreciaci|gravamen|costo computable|correcci[oó]n monetaria|bienes fiscalizados|insumos qu[ií]micos/i;\nconst LAB = /trabajador|trabajo\\b|laboral|empleador|remuneraci|salari|sueldo|\\bCTS\\b|compensaci[oó]n por tiempo de servicios|gratificaci|vacaciones|jornada|horas extras|sobretiempo|feriado|d[ií]as? no laborables?|descanso|despido|\\bcese\\b|contratos? (de trabajo|administrativos? de servicios)|\\bCAS\\b|1057|30057|servicio civil|\\bSERVIR\\b|sindica|negociaci[oó]n colectiva|convenio colectivo|huelga|seguridad y salud en el trabajo|\\bSCTR\\b|seguro complementario|EsSalud|Seguro Social de Salud|subsidio|lactancia|maternidad|\\bpensi[oó]n|\\bpensiones|jubilaci|\\bAFP\\b|privado de pensiones|\\bSPP\\b|\\bONP\\b|normalizaci[oó]n previsional|19990|20530|aportes? (previsional|obligatorio|a (la|las) (AFP|ONP))|afiliad|fondos? de pensiones|cuentas individuales de capitalizaci|inspecci[oó]n (del|de) trabajo|SUNAFIL|fiscalizaci[oó]n laboral|teletrabajo|trabajo remoto|modalidades? formativas?|practicantes?|REMYPE|planilla|PLAME|T-Registro|construcci[oó]n civil|trabajador(a|es|as)? del hogar|hostigamiento sexual|igualdad salarial|certificado [uú]nico laboral|intermediaci[oó]n laboral|tercerizaci|asignaci[oó]n familiar|participaci[oó]n en (las )?utilidades|bonificaci[oó]n|aguinaldo|servidores? (p[uú]blicos|civiles)|r[eé]gimen laboral/i;\nconst SPP = /\\bpensi|\\bAFP\\b|\\bSPP\\b|jubila|aporte|afiliad|fondos? de pensiones|seguro de invalidez|\\bSCTR\\b|complementario de trabajo de riesgo|cuentas individuales de capitalizaci/i;\nconst PCM_LAB = /no laborable|feriado|compensaci[oó]n de horas|servicio civil|\\bSERVIR\\b|teletrabajo|trabajo remoto|servidores? (p[uú]blicos|civiles)|r[eé]gimen laboral/i;\nconst SALA_PLENA = /sala plena|precedentes? (administrativos? )?de observancia obligatoria/i;\n\nconst abreviar = (tipo) => {\n  const t = String(tipo || '').toUpperCase().replace(/\\s+/g, ' ').trim();\n  const R = [[/^DECRETO SUPREMO/, 'D.S.'], [/^DECRETO LEGISLATIVO/, 'D. Leg.'], [/^DECRETO DE URGENCIA/, 'D.U.'], [/^LEY/, 'Ley'],\n    [/^RESOLUCI[OÓ]N MINISTERIAL/, 'R.M.'], [/^RESOLUCI[OÓ]N SUPREMA/, 'R. Suprema'], [/^RESOLUCI[OÓ]N VICE ?MINISTERIAL/, 'R.VM.'],\n    [/^RESOLUCI[OÓ]N DE SUPERINTENDENCIA/, 'R.S.'], [/^RESOLUCI[OÓ]N SBS/, 'R. SBS'], [/^RESOLUCI[OÓ]N DE SALA PLENA/, 'R. de Sala Plena'],\n    [/^RESOLUCI[OÓ]N LEGISLATIVA/, 'R. Legislativa'], [/^RESOLUCI[OÓ]N DE PRESIDENCIA EJECUTIVA/, 'R. de Presidencia Ejecutiva'],\n    [/^RESOLUCI[OÓ]N JEFATURAL/, 'R. Jefatural'], [/^RESOLUCI[OÓ]N DIRECTORAL/, 'R. Directoral'], [/^RESOLUCI[OÓ]N/, 'Resolución']];\n  for (const [re, a] of R) if (re.test(t)) return a;\n  return t.charAt(0) + t.slice(1).toLowerCase();\n};\nconst numeroLimpio = n => String(n || '').replace(/N\\s*[°º.]+\\s*/gi, '').replace(/\\s+/g, ' ').trim()\n  .replace(/\\b0+(\\d{3,})/g, '$1').replace(/\\s*\\/\\s*/g, '-').replace(/\\s*,\\s*/g, ', ');\nconst TIPOS_CLAVE = [\n  ['DS', /\\bD\\.\\s?S\\.|\\bDecreto Supremo\\b/],\n  ['DLEG', /\\bD\\.\\s?Leg\\.|\\bD\\.\\s?L\\.(?=\\s*N?[°º.]*\\s*\\d)|\\bDecreto Legislativo\\b/],\n  ['DU', /\\bD\\.\\s?U\\.|\\bDecreto de Urgencia\\b/],\n  ['LEY', /\\bLey\\b/],\n  ['RM', /\\bR\\.\\s?M\\.|\\bResoluci[oó]n Ministerial\\b/],\n  ['RVM', /\\bR\\.\\s?VM\\.|\\bResoluci[oó]n Vice ?ministerial\\b/],\n  ['RSUP', /\\bR\\.\\s?Suprema\\b|\\bResoluci[oó]n Suprema\\b/],\n  ['RS', /\\bR\\.\\s?S\\.|\\bResoluci[oó]n de Superintendencia\\b/],\n  ['SBS', /\\bR\\.\\s?SBS\\b|\\bResoluci[oó]n SBS\\b/],\n  ['RSP', /\\bR\\.\\s?de Sala Plena\\b|\\bResoluci[oó]n de Sala Plena\\b/],\n  ['RD', /\\bR\\.\\s?Directoral\\b|\\bResoluci[oó]n Directoral\\b/],\n  ['RJ', /\\bR\\.\\s?Jefatural\\b|\\bResoluci[oó]n Jefatural\\b/],\n  ['RPE', /\\bR\\.\\s?de Presidencia Ejecutiva\\b|\\bResoluci[oó]n de Presidencia Ejecutiva\\b/],\n  ['RES', /\\bResoluci[oó]n(?: CNC| del Consejo Normativo de Contabilidad)?|\\bR\\.\\s?CNC\\b/]\n].map(([k, re]) => [k, new RegExp('(?:' + re.source + ')\\\\s*(?:N\\\\.?\\\\s*)?[°º.]*\\\\s*(\\\\d{1,6})(?:-(\\\\d{2,4}))?(?:-([A-Z]+))?', 'gi')]);\nconst claves = (texto) => {\n  const s = String(texto || '');\n  const out = new Set();\n  for (const [k, re] of TIPOS_CLAVE) {\n    re.lastIndex = 0;\n    let m;\n    while ((m = re.exec(s)) !== null) {\n      let anio = m[2] || '';\n      if (anio.length === 2) anio = (Number(anio) > 50 ? '19' : '20') + anio;\n      if (anio.length === 3) anio = '';\n      out.add(k + '|' + Number(m[1]) + (anio ? '-' + anio : '') + (m[3] ? '-' + m[3].toUpperCase() : ''));\n    }\n  }\n  return out;\n};\nconst temaTributario = (s) => {\n  const T = [[/obras por impuestos/i, 'Obras por impuestos'],\n    [/aduan|arancel|drawback|restituci|importaci|exportaci|mercanc|antidumping|franja de precios|precios? de referencia|derechos variables|tabla aduanera|derechos? (arancelarios|compensatorios|espec)/i, 'Aduanas'],\n    [/bienes fiscalizados|insumos qu[ií]micos/i, 'Bienes fiscalizados'],\n    [/detracci|percepci|retenci/i, 'Detracciones, retenciones y percepciones'],\n    [/comprobantes? de pago|factura|gu[ií]as? de remisi|emisi[oó]n electr/i, 'Comprobantes de pago'],\n    [/impuesto selectivo|\\bISC\\b/i, 'ISC'], [/impuesto general a las ventas|\\bIGV\\b/i, 'IGV'],\n    [/impuesto a la renta|\\brenta\\b|costo computable|correcci[oó]n monetaria|ganancia de capital|depreciaci/i, 'Impuesto a la Renta'],\n    [/doble (imposici|tributaci)/i, 'Convenios de doble imposición'],\n    [/amazon[ií]a|zona franca|ZOFRA|CETICOS|zona especial/i, 'Beneficios tributarios'],\n    [/devoluci|reintegro|saldo a favor/i, 'Devoluciones'], [/\\bUIT\\b|unidad impositiva/i, 'UIT'],\n    [/miner|regal[ií]a|gravamen especial/i, 'Minería'], [/municipal|predial|alcabala|arbitrio/i, 'Tributación municipal'],\n    [/c[oó]digo tributario|infracci|sanci[oó]n|fraccionamiento|aplazamiento|inter[eé]s moratorio|cobranza|gradualidad/i, 'Código Tributario']];\n  for (const [re, t] of T) if (re.test(s)) return t;\n  return 'Tributario';\n};\nconst temaLaboral = (s, dist) => {\n  const T = [[/sala plena|precedentes? de observancia/i, /FISCALIZACI/i.test(dist) ? 'TFL - precedentes' : 'Sector público - precedentes'],\n    [/\\bSCTR\\b|complementario de trabajo de riesgo/i, 'Seguridad social (SCTR)'],\n    [/seguridad y salud en el trabajo|\\bSST\\b|accidentes? de trabajo|enfermedad(es)? ocupacional/i, 'Seguridad y salud en el trabajo'],\n    [/\\bpensi|jubila|\\bAFP\\b|\\bSPP\\b|\\bONP\\b|previsional|19990|20530|fondos? de pensiones|afiliad|cuentas individuales/i, 'Pensiones'],\n    [/EsSalud|Seguro Social de Salud|subsidio|lactancia|maternidad|aseguramiento|cobertura (de|del) (seguro|salud)/i, 'Seguridad social (EsSalud)'],\n    [/remuneraci[oó]n m[ií]nima|\\bRMV\\b/i, 'Remuneración mínima'], [/\\bCTS\\b|compensaci[oó]n por tiempo/i, 'CTS'],\n    [/gratificaci|aguinaldo/i, 'Gratificaciones'],\n    [/feriado|no laborable|jornada|descanso|vacaciones|horario|compensaci[oó]n de horas/i, 'Jornada y descansos'],\n    [/sindica|colectiv|huelga/i, 'Relaciones colectivas'],\n    [/\\bCAS\\b|1057|servicio civil|\\bSERVIR\\b|30057|sector p[uú]blico|servidores?/i, 'Sector público'],\n    [/inspecci|SUNAFIL|fiscalizaci[oó]n laboral|infracciones? (laborales|en materia)/i, 'Inspección del trabajo (SUNAFIL)'],\n    [/\\bMYPE\\b|microempresa|peque[ñn]a empresa|REMYPE/i, 'Régimen MYPE'], [/teletrabajo|trabajo remoto/i, 'Teletrabajo'],\n    [/modalidades? formativas?|practicante/i, 'Modalidades formativas'], [/hostigamiento/i, 'Hostigamiento sexual'],\n    [/construcci[oó]n civil/i, 'Construcción civil'], [/planilla|PLAME|T-Registro/i, 'Planilla electrónica'],\n    [/del hogar/i, 'Trabajadores del hogar'], [/utilidades/i, 'Participación en utilidades']];\n  for (const [re, t] of T) if (re.test(s)) return t;\n  return 'Normas';\n};\nconst sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();\nconst areaDe = (h) => {\n  const d = sinTildes(h.distributor);\n  const tipo = String(h.tipoDispositivo || ''), num = String(h.numeroDispositivo || '');\n  const s = String(h.sumilla || '').replace(/\\s+/g, ' ');\n  if (h.rubro === 'BO' || s.length < 8) return null;\n  if (/FE DE ERRATA|RECTIFICACI|^ANEXO/i.test(sinTildes(tipo + ' ' + num))) return null;\n  if (/TRIBUNAL FISCAL/.test(sinTildes(tipo))) return null; // las RTF salen de los boletines del Tribunal Fiscal\n  if (/ADUANAS Y DE ADMINISTRACION/.test(d)) return null; // las R.S. de SUNAT salen del índice de SUNAT\n  const admin = ADMIN.test(s);\n  if (/ECONOMIA Y FINANZAS/.test(d)) {\n    if (/EF\\s*\\/\\s*30\\b/.test(num)) return admin ? null : 'Contable';\n    if (admin) return null;\n    if (TRIB.test(s)) return 'Tributario';\n    if (LAB.test(s)) return 'Laboral';\n    return null;\n  }\n  if (/TRABAJO Y PROMOCION|FISCALIZACION LABORAL|SERVICIO CIVIL/.test(d)) return (SALA_PLENA.test(tipo + ' ' + s) || !admin) ? 'Laboral' : null;\n  if (/BANCA, SEGUROS/.test(d)) {\n    // Se quita el nombre de la SBS (incluye \"Fondos de Pensiones\") para no confundirlo con un tema previsional.\n    const sinSBS = s.replace(/Superintendencia de Banca, Seguros y (Administradoras Privadas de Fondos de Pensiones|AFP)/gi, ' ');\n    if (/manual de contabilidad|infracciones y sanciones|empresas del sistema financiero/i.test(sinSBS)) return null;\n    return !admin && SPP.test(sinSBS) ? 'Laboral' : null;\n  }\n  if (/PRESIDENCIA DEL CONSEJO/.test(d)) return !admin && PCM_LAB.test(s) ? 'Laboral' : null;\n  if (admin) return null; // leyes, decretos legislativos y de urgencia\n  if (TRIB.test(s)) return 'Tributario';\n  if (LAB.test(s)) return 'Laboral';\n  return null;\n};\nconst corta = (s, n) => {\n  s = String(s || '').replace(/\\s+/g, ' ').trim().replace(/\\.$/, '');\n  return s.length <= n ? s : s.slice(0, n).replace(/\\s+\\S*$/, '').replace(/[,;:\\-]$/, '') + '…';\n};\nconst armar = (h, area) => {\n  const f = String(h.fechaPublicacion || '');\n  const fecha = f.slice(6, 8) + '.' + f.slice(4, 6) + '.' + f.slice(0, 4);\n  const norma = (abreviar(h.tipoDispositivo) + ' ' + numeroLimpio(h.numeroDispositivo)).trim();\n  const sumilla = corta(String(h.sumilla || '').replace(/^(Decreto Supremo|Decreto Legislativo|Decreto de Urgencia|Ley|Resoluci[oó]n Ministerial|Resoluci[oó]n de Superintendencia)\\s+que\\s+/i, ''), 150);\n  let nombre;\n  if (area === 'Tributario') nombre = temaTributario(h.sumilla) + ' - ' + norma + ' - ' + sumilla;\n  else if (area === 'Laboral') nombre = 'Laboral - ' + temaLaboral(norma + ' ' + h.sumilla, sinTildes(h.distributor)) + ' - ' + norma + ' - ' + sumilla;\n  else nombre = 'Contable - CNC - ' + norma + ' - ' + sumilla;\n  nombre = (nombre + ' (El Peruano ' + fecha + ')').replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\n  const pagina = 'https://busquedas.elperuano.pe/dispositivo/' + (h.rubro || 'NL') + '/' + h.op;\n  return {\n    nombre, area, fecha: f, claves: [...claves(norma)],\n    url: 'https://busquedas.elperuano.pe/api/visor_html/' + h.op, formato: 'html',\n    url_alterna: h.urlPDF ? 'https://busquedas.elperuano.pe' + h.urlPDF : '', formato_alterno: 'pdf',\n    carpeta: carpetas[area],\n    descripcion: 'El Peruano ' + fecha + ' | ' + (h.distributor || '') + ' | ' + String(h.tipoDispositivo || '').trim() + ' ' + String(h.numeroDispositivo || '').trim() + ' | Sumilla: ' + String(h.sumilla || '').replace(/\\s+/g, ' ').trim().slice(0, 600) + ' | Página oficial: ' + pagina\n  };\n};\n\n// Lo que ya está en Tributario, Laboral y Contable: nombres exactos y claves de norma.\nconst nombres = new Set();\nconst clavesExistentes = new Set();\nfor (const it of $input.all()) for (const f of (it.json.files || [])) {\n  const n = String(f.name || '').replace(/\\.pdf$/i, '');\n  nombres.add(n);\n  for (const k of claves(n)) clavesExistentes.add(k);\n}\nconst elegidas = [], yaEstaban = [], descartadas = { administrativas_u_otras: 0, por_area: {} };\nconst vistasEnEstaCorrida = new Set();\nfor (const h of hits) {\n  const area = areaDe(h);\n  if (!area) { descartadas.administrativas_u_otras++; continue; }\n  if (!carpetas[area]) { descartadas.por_area[area] = (descartadas.por_area[area] || 0) + 1; continue; }\n  const doc = armar(h, area);\n  const repetida = nombres.has(doc.nombre) || doc.claves.some(k => clavesExistentes.has(k));\n  if (repetida) { yaEstaban.push(doc.nombre); continue; }\n  if (doc.claves.some(k => vistasEnEstaCorrida.has(k))) continue;\n  doc.claves.forEach(k => vistasEnEstaCorrida.add(k));\n  elegidas.push(doc);\n}\nelegidas.sort((a, b) => a.fecha.localeCompare(b.fecha));\nconst max = Number(p.max) > 0 ? Number(p.max) : 80;\nconst van = elegidas.slice(0, max);\nconst porArea = {};\nvan.forEach(d => { porArea[d.area] = (porArea[d.area] || 0) + 1; });\nconst resumen = {\n  periodo: p.desde + ' a ' + p.hasta, normas_revisadas: hits.length, elegidas: elegidas.length, van_ahora: van.length,\n  quedan_para_el_proximo_mes: elegidas.length - van.length, por_area: porArea, ya_estaban: yaEstaban.length,\n  descartadas, errores_de_busqueda: $('Juntar resultados').first().json.errores || []\n};\nconst tandas = [];\nfor (let i = 0; i < van.length; i += TANDA) tandas.push(van.slice(i, i + TANDA).map(d => ({ nombre: d.nombre, url: d.url, formato: d.formato, url_alterna: d.url_alterna, formato_alterno: d.formato_alterno, carpeta: d.carpeta, descripcion: d.descripcion })));\nif (!tandas.length) tandas.push([]);\nreturn tandas.map((docs, i) => ({ json: { docs, prueba: p.prueba, etiqueta: 'Normas El Peruano ' + (i + 1) + '/' + tandas.length, resumen: i === 0 ? resumen : undefined, nombres: i === 0 ? van.map(d => d.nombre) : undefined } }));\n"
+      }
+    },
+    {
+      "id": "b1da5eb3YOUR_ID",
+      "name": "¿Solo listar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Parámetros').first().json.listar === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b9a38d95YOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst juntarGuardado = (salidas) => {\n  const r = { por_estado: {}, guardados: [], se_guardarian: [], errores: [], avisos: [] };\n  for (const g of salidas) {\n    if (g.error) { r.errores.push({ nombre: '(tanda completa)', motivo: String(g.error.message || JSON.stringify(g.error)).slice(0, 200) }); continue; }\n    for (const [k, v] of Object.entries(g.por_estado || {})) r.por_estado[k] = (r.por_estado[k] || 0) + v;\n    r.guardados.push(...(g.guardados || []));\n    r.se_guardarian.push(...(g.se_guardarian || []));\n    r.errores.push(...(g.errores || []));\n    r.avisos.push(...(g.avisos || []));\n  }\n  return r;\n};\n\nconst p = $('Parámetros').first().json;\nconst e = $('Elegir normas').first().json;\nlet salidas = null;\ntry { salidas = $('Guardar documentos').all().map(x => x.json); } catch (err) { salidas = null; }\nconst out = { paso: 'Normas El Peruano', prueba: p.prueba, solo_listar: p.listar, deteccion: e.resumen };\nif (p.listar) out.se_cargarian = e.nombres;\nif (salidas) Object.assign(out, juntarGuardado(salidas));\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "b68faad3YOUR_ID",
+      "name": "Guardar documentos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        80
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ctqnepU3tf2vKRXL"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "docs": "={{ $json.docs }}",
+            "prueba": "={{ $json.prueba }}",
+            "etiqueta": "={{ $json.etiqueta }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "docs",
+              "displayName": "docs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            },
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "etiqueta",
+              "displayName": "etiqueta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "745625a5YOUR_ID",
+      "name": "Buscar en El Peruano",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Busca en El Peruano (busquedas.elperuano.pe) las normas de UN distribuidor en el periodo, página por página.\n// Devuelve siempre un ítem: { distribuidor, total, hits:[...], error } (si no, el bucle se detendría).\nconst d = $input.first().json || {};\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst T0 = Date.now();\nconst LIMITE = 45000;\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst parse = (h) => {\n  const marca = 'streamController.enqueue(\"';\n  const a = h.indexOf(marca);\n  if (a < 0) throw new Error('la página no trae datos (¿cambió El Peruano?)');\n  const i = a + marca.length;\n  const j = h.indexOf('\");</script>', i);\n  const arr = JSON.parse(JSON.parse('\"' + h.slice(i, j) + '\"'));\n  const dec = (k, prof) => {\n    if (typeof k !== 'number' || k < 0 || prof > 40) return null;\n    const v = arr[k];\n    if (Array.isArray(v)) return v.map(x => dec(x, prof + 1));\n    if (v && typeof v === 'object') {\n      const o = {};\n      for (const [kk, x] of Object.entries(v)) o[arr[Number(kk.slice(1))]] = dec(x, prof + 1);\n      return o;\n    }\n    return v;\n  };\n  const raiz = dec(0, 0) || {};\n  return ((raiz.loaderData || {})['routes/_index'] || {}).results || {};\n};\nconst hits = [];\nlet total = null, start = 0, paginas = 0, error = '';\nwhile (paginas < 15) {\n  if (Date.now() - T0 > LIMITE - 8000) { error = 'búsqueda incompleta (sin tiempo)'; break; }\n  const url = 'https://busquedas.elperuano.pe/?query=' + encodeURIComponent('distributor:\"' + d.distribuidor + '\"') + '&ci=ONLY&fechaIni=' + d.desde + '&fechaFin=' + d.hasta + '&start=' + start;\n  let res = null, ultimo = '';\n  for (let k = 0; k < 3 && !res; k++) {\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, timeout: 25000, headers: { 'User-Agent': UA } });\n      if (r.statusCode !== 200) throw new Error('HTTP ' + r.statusCode);\n      res = parse(Buffer.from(r.body || []).toString('utf8'));\n    } catch (e) { ultimo = String((e && e.message) || e).slice(0, 150); await esperar(3000 * (k + 1)); }\n  }\n  if (!res) { error = 'página ' + (paginas + 1) + ': ' + ultimo; break; }\n  paginas++;\n  total = res.totalHits;\n  const hs = (res.hits || []).filter(h => h && typeof h === 'object');\n  for (const h of hs) hits.push({ fechaPublicacion: h.fechaPublicacion, op: h.op, rubro: h.rubro, distributor: h.distributor, tipoDispositivo: h.tipoDispositivo, numeroDispositivo: h.numeroDispositivo, sumilla: h.sumilla, urlPDF: h.urlPDF });\n  if (!res.hasNext || !hs.length) break;\n  start += hs.length;\n  await esperar(800);\n}\nreturn [{ json: { distribuidor: d.distribuidor, total, paginas, encontrados: hits.length, hits, error } }];\n"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8ab6828dYOUR_ID",
+      "name": "Esperar 3 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        272
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "bde88f8fYOUR_ID",
+      "name": "De a una sección",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "ffe78c46YOUR_ID",
+      "name": "Probar a mano (solo lista)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b5b34b0fYOUR_ID",
+      "name": "Datos de prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Prueba a mano: solo lista lo que se cargaría (no descarga ni guarda nada).\nreturn [{ json: { prueba: true, listar: true } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Desde la actualización mensual": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parámetros": {
+      "main": [
+        [
+          {
+            "node": "Secciones de El Peruano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secciones de El Peruano": {
+      "main": [
+        [
+          {
+            "node": "De a una sección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar resultados": {
+      "main": [
+        [
+          {
+            "node": "Carpetas de la base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carpetas de la base": {
+      "main": [
+        [
+          {
+            "node": "Carpetas de destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carpetas de destino": {
+      "main": [
+        [
+          {
+            "node": "Listar lo que ya está",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar lo que ya está": {
+      "main": [
+        [
+          {
+            "node": "Elegir normas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir normas": {
+      "main": [
+        [
+          {
+            "node": "¿Solo listar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Solo listar?": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar documentos": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en El Peruano": {
+      "main": [
+        [
+          {
+            "node": "Esperar 3 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 3 s": {
+      "main": [
+        [
+          {
+            "node": "De a una sección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a una sección": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar en El Peruano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano (solo lista)": {
+      "main": [
+        [
+          {
+            "node": "Datos de prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de prueba": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

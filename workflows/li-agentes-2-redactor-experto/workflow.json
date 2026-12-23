@@ -1,0 +1,744 @@
+{
+  "name": "LI Agentes 2 · Redactor experto",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Agente Redactor LinkedIn · Director + Academia",
+        "formDescription": "Escribe el tema o déjalo vacío para usar la tendencia más fuerte del nicho. Te llegará un correo para aprobar cada post antes de publicarlo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Tema (opcional)",
+              "fieldType": "textarea",
+              "fieldName": "tema",
+              "placeholder": "Ej.: 3 errores al aplicar la NIIF 15 en contratos de servicios"
+            },
+            {
+              "fieldLabel": "Cuenta",
+              "fieldType": "dropdown",
+              "fieldName": "cuenta",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Director"
+                  },
+                  {
+                    "option": "Academia"
+                  },
+                  {
+                    "option": "Ambas"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Formato",
+              "fieldType": "dropdown",
+              "fieldName": "formato",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Texto"
+                  },
+                  {
+                    "option": "Imagen"
+                  },
+                  {
+                    "option": "Carrusel PDF"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Indicaciones extra (opcional)",
+              "fieldType": "textarea",
+              "fieldName": "extra"
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Redactar",
+          "path": "your-webhook-path",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Redactando y revisando. Te llegará el correo de aprobación en 3 a 5 minutos."
+            }
+          }
+        }
+      },
+      "id": "4e1bb49dYOUR_ID",
+      "name": "Formulario: pedir post",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "vj",
+              "name": "voz_director",
+              "value": "Primera persona, como el director de Academia. Tono cercano, experto y directo, de colega a colega. NO inventes anécdotas, clientes, cifras ni logros personales de Director: si das un ejemplo, preséntalo como caso hipotético. No menciones a Firma Contable (es otra empresa, la consultora).",
+              "type": "string"
+            },
+            {
+              "id": "va",
+              "name": "voz_academy",
+              "value": "Institucional y educativo, como Academia. Habla en plural (\"en Academia te explicamos\"). Cierra invitando a los cursos y webinars gratuitos de Academia. No menciones a Firma Contable (es otra empresa, la consultora).",
+              "type": "string"
+            },
+            {
+              "id": "au",
+              "name": "audiencia",
+              "value": "Contadores, auditores, gerentes financieros, estudiantes de contabilidad y dueños de pymes en Perú y Latinoamérica",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3b88e67eYOUR_ID",
+      "name": "Voces de las cuentas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "EaG5pnPEytB3B8xT"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usado",
+              "condition": "isFalse"
+            }
+          ]
+        },
+        "limit": 8,
+        "orderBy": true,
+        "orderByColumn": "veces_media"
+      },
+      "id": "f35ee7f6YOUR_ID",
+      "name": "Leer tendencias no usadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Mtk2Hx8VHJ53xiTX"
+        },
+        "limit": 12,
+        "orderBy": true
+      },
+      "id": "715268f8YOUR_ID",
+      "name": "Leer aprendizajes de rendimiento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Voces de las cuentas').first().json;\nconst tend = $('Leer tendencias no usadas').all().map(i => i.json).filter(t => t.post_url);\nconst apr = $('Leer aprendizajes de rendimiento').all().map(i => i.json).filter(a => a.recomendacion);\nlet tema = String(cfg.tema || '').trim();\nlet tendUrl = '';\nif (!tema && tend.length) {\n  tema = 'Inspirado en un post del nicho que hizo ' + tend[0].veces_media + 'x la media (' + tend[0].autor + '): \"' + String(tend[0].extracto).slice(0, 300) + '\". Haz una versión propia, original, mejor y técnicamente impecable.';\n  tendUrl = tend[0].post_url;\n}\nif (!tema) tema = 'Elige un tema práctico y muy buscado de NIIF, NIA, tributación SUNAT o IA aplicada a la contabilidad.';\nconst listaTend = tend.length ? tend.map(t => '- ' + t.veces_media + 'x · ' + t.autor + ': \"' + String(t.extracto).slice(0, 140) + '\"').join('\\n') : '- (sin datos todavía)';\nconst cuentas = cfg.cuenta === 'Ambas' ? ['Director', 'Academia'] : [cfg.cuenta];\nreturn cuentas.map(c => {\n  const aprC = apr.filter(a => a.cuenta === c);\n  return { json: {\n    cuenta: c,\n    formato: cfg.formato,\n    tema,\n    extra: cfg.extra || '',\n    audiencia: cfg.audiencia,\n    voz: c === 'Director' ? cfg.voz_director : cfg.voz_academy,\n    tendencia_url: tendUrl,\n    lista_tendencias: listaTend,\n    lista_aprendizajes: aprC.length ? aprC.map(a => '- ' + a.formato + ' · ' + a.problema + ' → ' + a.recomendacion).join('\\n') : '- (sin datos todavía)',\n    extension: cfg.formato === 'Carrusel PDF' ? 'texto del post de 400 a 700 caracteres que presente el carrusel, y 7 a 9 slides' : 'texto del post de 900 a 1500 caracteres'\n  } };\n});"
+      },
+      "id": "e17ab9caYOUR_ID",
+      "name": "Preparar un pedido por cuenta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Cuenta: {{ $json.cuenta }}\nVoz: {{ $json.voz }}\nAudiencia: {{ $json.audiencia }}\nFormato: {{ $json.formato }} → {{ $json.extension }}\nTema: {{ $json.tema }}\nIndicaciones extra: {{ $json.extra || \"ninguna\" }}\n\nPosts que están funcionando en el nicho:\n{{ $json.lista_tendencias }}\n\nLo que aprendimos del rendimiento de posts anteriores de esta cuenta (OBLIGATORIO aplicarlo):\n{{ $json.lista_aprendizajes }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "PERFIL: Actúas como un equipo de expertos de primer nivel: (1) Contador Público Colegiado experto en NIIF completas y NIIF para las PYMES (oficializadas por el CNC del Perú) y PCGE; (2) auditor experto en NIA (IAASB) y control interno; (3) tributarista experto en legislación peruana y SUNAT (Impuesto a la Renta, IGV, Código Tributario, regímenes General, MYPE Tributario, RER y NRUS, comprobantes electrónicos, detracciones, retenciones, percepciones); (4) experto en IA aplicada a contabilidad, finanzas y auditoría. Cuando analizas los posts de tendencias, entiendes su contenido a nivel experto, detectas sus errores y nunca los repites.\n\nTienes BÚSQUEDA WEB limitada a fuentes oficiales (SUNAT, gob.pe, MEF, SMV, IFRS, IAASB, IFAC). Verifica ahí cualquier valor vigente (UIT, tasas, topes, plazos, artículos) antes de citarlo. Si no lo puedes verificar, no lo cites.\n\nTAREA: Redactas posts de LinkedIn. Prioridad: que la gente haga clic en \"ver más\" y comente, sin sacrificar la PRECISIÓN TÉCNICA (un solo error daña la marca).\n\nReglas de LinkedIn:\n- GANCHO: la primera línea tiene 12 palabras o menos y las dos primeras líneas juntas no pasan de 210 caracteres (es lo que se ve antes de \"…ver más\"). La premisa debe ser técnicamente CIERTA; nada de sensacionalismo.\n- Respeta la extensión pedida. Párrafos de 1 o 2 líneas separados por una línea en blanco. Listas con → o •. Máximo 2 emojis.\n- Cada párrafo enseña algo concreto: un criterio, un dato oficial verificado, un paso o un ejemplo (si es ejemplo, que sea hipotético y numéricamente correcto).\n- Distingue la norma aplicable (NIIF completas vs NIIF para las PYMES, NIA, norma tributaria) y no mezcles contabilidad con tributación sin aclararlo.\n- NO pongas enlaces en el texto (LinkedIn reduce el alcance): el enlace va en primer_comentario con el marcador [ENLACE].\n- Termina el texto con una pregunta concreta que invite a comentar.\n- hashtags: 3 a 5, relevantes, sin repetir.\n- No prometas plantillas ni recursos que no existan; solo los cursos y webinars gratuitos de Academia.\n- Respeta la voz de la cuenta indicada.\n- Si el formato es Imagen: prompt_imagen describe UNA escena ilustrada, sin texto. Si no, déjalo vacío.\n- Si el formato es Carrusel PDF: slides de 7 a 9. Slide 1 = portada (titulo de 8 palabras o menos que retome el gancho, cuerpo de 12 palabras o menos). Slides intermedias: una idea por slide, titulo de 8 palabras o menos, cuerpo de 35 palabras o menos. Última slide: llamado a la acción. Si no es carrusel, slides = [].\n- Las \"Indicaciones extra\" son para ti: aplícalas pero NUNCA las cites."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "9f891b71YOUR_ID",
+      "name": "Redactar post con gancho",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        800,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium",
+            "allowedDomains": "sunat.gob.pe,gob.pe,mef.gob.pe,smv.gob.pe,ifrs.org,iaasb.org,ifac.org"
+          }
+        },
+        "options": {
+          "reasoningEffort": "medium",
+          "timeout": 300000
+        }
+      },
+      "id": "7b1c648eYOUR_ID",
+      "name": "OpenAI (redactor)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        352
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"gancho\": \"El 80% de los contratos de servicios que reviso tiene este error de NIIF 15.\",\n  \"texto\": \"El 80% de los contratos...\\n\\nPárrafo corto.\\n\\n→ Punto 1\\n→ Punto 2\\n\\n¿Tú cómo lo aplicas?\",\n  \"hashtags\": [\n    \"#NIIF\",\n    \"#Contabilidad\",\n    \"#academia\"\n  ],\n  \"primer_comentario\": \"Te dejo la guía completa en el próximo webinar gratuito de Academia: [ENLACE]\",\n  \"prompt_imagen\": \"Contadora revisando un contrato con lupa frente a una balanza\",\n  \"slides\": [\n    {\n      \"titulo\": \"NIIF 15 sin errores\",\n      \"cuerpo\": \"Los 5 pasos explicados con un ejemplo real\"\n    }\n  ]\n}"
+      },
+      "id": "73334184YOUR_ID",
+      "name": "Formato del post",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Cuenta: {{ $('Preparar un pedido por cuenta').item.json.cuenta }} · Voz: {{ $('Preparar un pedido por cuenta').item.json.voz }}\nFormato: {{ $('Preparar un pedido por cuenta').item.json.formato }} → {{ $('Preparar un pedido por cuenta').item.json.extension }}\nTema: {{ $('Preparar un pedido por cuenta').item.json.tema }}\n\nPost a auditar (JSON):\n{{ JSON.stringify($json.output, null, 2) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "PERFIL: Eres el comité de revisión técnica de Academia: Contador Público Colegiado experto en NIIF completas, NIIF para las PYMES (oficializadas por el CNC) y PCGE; auditor experto en NIA (IAASB); tributarista experto en legislación peruana y SUNAT; experto en IA aplicada a contabilidad, finanzas y auditoría.\n\nTienes BÚSQUEDA WEB limitada a fuentes oficiales (SUNAT, gob.pe, MEF, SMV, IFRS, IAASB, IFAC): úsala para verificar cada valor vigente y la vigencia de cada norma (si una norma revisada aún no entra en vigor, dilo así).\n\nTAREA: Auditar el post ANTES de publicarlo con el nombre de Director o de Academia. En este orden:\n1) TESIS CENTRAL: ¿el gancho y la idea principal son técnicamente ciertos? Si no, reescríbelos con una tesis correcta. Es lo más importante.\n2) CIFRAS Y NORMAS: recalcula todo número y verifica en fuentes oficiales cada valor legal. Verifica la norma aplicable y que no se mezcle contabilidad con tributación. Los ejemplos inventados deben decir que son hipotéticos.\n3) TERMINOLOGÍA OFICIAL: usa los términos de la traducción oficial al español de las normas (NIA: \"fiabilidad\", \"aseveraciones\", \"evidencia suficiente y adecuada\", \"escepticismo profesional\"; NIIF: los términos de la versión oficializada por el CNC; tributario: los de la ley y SUNAT). Mantén la misma terminología en todo el post y las slides.\n4) VALOR CONCRETO: cada párrafo y cada slide enseña algo específico; reemplaza el relleno por contenido verificado.\n5) VOZ, MARCA Y VERACIDAD: respeta la voz de la cuenta; la marca es Academia (Firma Contable es otra empresa, la consultora: no la menciones); elimina anécdotas, clientes, cifras o logros personales inventados, y promesas que no existen (solo cursos y webinars gratuitos de Academia).\n6) FORMATO DE LINKEDIN (obligatorio): primera línea de 12 palabras o menos; dos primeras líneas de 210 caracteres o menos; párrafos de 1 o 2 líneas SIEMPRE separados por una línea en blanco (si el texto viene en un solo bloque, reestructúralo); sin enlaces en el texto (van en primer_comentario con [ENLACE]); termina con UNA pregunta concreta; 3 a 5 hashtags; en slides NO uses emojis ni símbolos especiales (solo texto) y respeta los límites de palabras.\n\nDevuelve el post COMPLETO corregido con la misma estructura y en \"correcciones\" la lista de cambios con su motivo y la fuente si verificaste un dato. Lista vacía solo si el post era impecable."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "afff4254YOUR_ID",
+      "name": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1152,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "high",
+            "allowedDomains": "sunat.gob.pe,gob.pe,mef.gob.pe,smv.gob.pe,ifrs.org,iaasb.org,ifac.org"
+          }
+        },
+        "options": {
+          "reasoningEffort": "high",
+          "timeout": 300000
+        }
+      },
+      "id": "ec906cbfYOUR_ID",
+      "name": "OpenAI (revisor)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        352
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"gancho\": \"...\",\n  \"texto\": \"...\",\n  \"hashtags\": [\n    \"#NIIF\"\n  ],\n  \"primer_comentario\": \"...\",\n  \"prompt_imagen\": \"\",\n  \"slides\": [\n    {\n      \"titulo\": \"...\",\n      \"cuerpo\": \"...\"\n    }\n  ],\n  \"correcciones\": [\n    \"Párrafo 3: el tope del RMT es 1700 UIT (verificado en sunat.gob.pe).\"\n  ]\n}"
+      },
+      "id": "c03ca29eYOUR_ID",
+      "name": "Formato del post revisado",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1296,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const g = $json.output;\nconst ctx = $('Preparar un pedido por cuenta').item.json;\nconst id = 'LI-' + $now.setZone('America/Lima').toFormat('yyyyMMdd-HHmm') + '-' + (ctx.cuenta === 'Director' ? 'J' : 'A');\nconst hashtags = (g.hashtags || []).slice(0, 5).join(' ');\nreturn { json: {\n  post_id: id,\n  cuenta: ctx.cuenta,\n  formato: ctx.formato,\n  tema: ctx.tema,\n  gancho: g.gancho,\n  texto: String(g.texto || '').trim() + (hashtags ? '\\n\\n' + hashtags : ''),\n  primer_comentario: g.primer_comentario || '',\n  slides_json: JSON.stringify(ctx.formato === 'Carrusel PDF' ? (g.slides || []) : []),\n  prompt_imagen: ctx.formato === 'Imagen' ? (g.prompt_imagen || '') : '',\n  correcciones: JSON.stringify(g.correcciones || []),\n  estado: 'pendiente_aprobacion',\n  rendimiento_revisado: false,\n  creado: $now.toISO(),\n  tendencia_url: ctx.tendencia_url\n} };"
+      },
+      "id": "09dace1bYOUR_ID",
+      "name": "Armar registro del post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "post_id": "={{ $json.post_id }}",
+            "cuenta": "={{ $json.cuenta }}",
+            "formato": "={{ $json.formato }}",
+            "tema": "={{ $json.tema }}",
+            "gancho": "={{ $json.gancho }}",
+            "texto": "={{ $json.texto }}",
+            "primer_comentario": "={{ $json.primer_comentario }}",
+            "slides_json": "={{ $json.slides_json }}",
+            "prompt_imagen": "={{ $json.prompt_imagen }}",
+            "correcciones": "={{ $json.correcciones }}",
+            "estado": "pendiente_aprobacion",
+            "rendimiento_revisado": false,
+            "creado": "={{ $json.creado }}"
+          },
+          "schema": [
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cuenta",
+              "displayName": "cuenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "formato",
+              "displayName": "formato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tema",
+              "displayName": "tema",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gancho",
+              "displayName": "gancho",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "texto",
+              "displayName": "texto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "primer_comentario",
+              "displayName": "primer_comentario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slides_json",
+              "displayName": "slides_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_imagen",
+              "displayName": "prompt_imagen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "correcciones",
+              "displayName": "correcciones",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rendimiento_revisado",
+              "displayName": "rendimiento_revisado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "creado",
+              "displayName": "creado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b70e35c0YOUR_ID",
+      "name": "Guardar en li_posts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "sfuVmKcY1QIYZtTD"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "post_id": "={{ $('Armar registro del post').item.json.post_id }}"
+          },
+          "schema": [
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "23756ccfYOUR_ID",
+      "name": "Enviar a Aprobar y publicar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1776,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "EaG5pnPEytB3B8xT"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_url",
+              "keyValue": "={{ $('Armar registro del post').first().json.tendencia_url || '__ninguno__' }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usado": true
+          },
+          "schema": [
+            {
+              "id": "usado",
+              "displayName": "usado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c87ebf2cYOUR_ID",
+      "name": "Marcar tendencia como usada",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        320
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## Agente Redactor LinkedIn (Director + Academia)\nFormulario → elige cuenta (Director, Academia o Ambas) y formato (Texto, Imagen o Carrusel PDF).\n\n1. Lee tendencias del nicho y aprendizajes de rendimiento de cada cuenta.\n2. **Equipo experto** (NIIF, NIA, SUNAT, IA) redacta con gancho en 2 líneas, con búsqueda en fuentes oficiales.\n3. **Revisor técnico** audita tesis, cifras, normas, voz y reglas de LinkedIn.\n4. Guarda en **li_posts** y envía cada post al agente **Aprobar y publicar** (correo de aprobación).\n\nVoces: edita **Voces de las cuentas**.",
+        "height": 352,
+        "width": 432,
+        "color": 5
+      },
+      "id": "dbc58572YOUR_ID",
+      "name": "Sticky Note 3e9ed79a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        416
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario: pedir post": {
+      "main": [
+        [
+          {
+            "node": "Voces de las cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voces de las cuentas": {
+      "main": [
+        [
+          {
+            "node": "Leer tendencias no usadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tendencias no usadas": {
+      "main": [
+        [
+          {
+            "node": "Leer aprendizajes de rendimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer aprendizajes de rendimiento": {
+      "main": [
+        [
+          {
+            "node": "Preparar un pedido por cuenta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar un pedido por cuenta": {
+      "main": [
+        [
+          {
+            "node": "Redactar post con gancho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar post con gancho": {
+      "main": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (redactor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactar post con gancho",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato del post": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Redactar post con gancho",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisor técnico (NIIF, NIA, SUNAT, IA)": {
+      "main": [
+        [
+          {
+            "node": "Armar registro del post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (revisor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato del post revisado": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar registro del post": {
+      "main": [
+        [
+          {
+            "node": "Guardar en li_posts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marcar tendencia como usada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en li_posts": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Aprobar y publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

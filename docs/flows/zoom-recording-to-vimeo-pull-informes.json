@@ -1,0 +1,283 @@
+{
+  "name": "Zoom Recording to Vimeo (Pull) informes",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -176,
+        -368
+      ],
+      "id": "113dc109YOUR_ID",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "content": "Token\nScopes\nCreated\nLast Used\nYOUR_ID\n\nprivate edit video_files webhooks public\n\nSep 21, 2026\n\nNever",
+        "height": 288,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -352,
+        -752
+      ],
+      "typeVersion": 1,
+      "id": "69c38b9fYOUR_ID",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "cLIENT SECRET \n\nYOUR_ID+I6iAH0gy0XMsdjS"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "b6a41d6cYOUR_ID",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a8bda4a3YOUR_ID",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "endpoint.url_validation",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -368
+      ],
+      "id": "cbe12f47YOUR_ID",
+      "name": "Es URL Validation?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst plainToken = $input.first().json.body.payload.plainToken;\nconst secretToken = 'CHANGE_ME';\n\nconst encryptedToken = crypto\n  .createHmac('sha256', secretToken)\n  .update(plainToken)\n  .digest('hex');\n\nreturn [\n  {\n    json: {\n      plainToken: plainToken,\n      encryptedToken: encryptedToken\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -464
+      ],
+      "id": "086b36b2YOUR_ID",
+      "name": "Generar Token Validacion"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        -464
+      ],
+      "id": "005baa7bYOUR_ID",
+      "name": "Respond Validation"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        272,
+        -272
+      ],
+      "id": "1d9dd404YOUR_ID",
+      "name": "Respond OK"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d587d89fYOUR_ID",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "recording.completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        496,
+        -272
+      ],
+      "id": "b93b31afYOUR_ID",
+      "name": "Es Recording Completed?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vimeo.com/me/videos",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.vimeo.*+json;version=3.4"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"upload\": {\n    \"approach\": \"pull\",\n    \"link\": \"{{ $json.pull_url }}\"\n  },\n  \"name\": \"{{ $json.topic }}\",\n  \"privacy\": {\n    \"view\": \"unlisted\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        -288
+      ],
+      "id": "085fdd37YOUR_ID",
+      "name": "Crear Video en Vimeo (Pull)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const recordings = $input.first().json.body.payload.object.recording_files;\nconst downloadToken = $input.first().json.body.download_token;\nconst topic = $input.first().json.body.payload.object.topic;\n\nconst mp4 = recordings.find(f => f.file_type === 'MP4');\n\nif (!mp4) {\n  throw new Error('No se encontró archivo MP4 en la grabación');\n}\n\n// Armar la URL con el token embebido para que Vimeo descargue directo\nconst pullUrl = mp4.download_url + '?access_token=' + downloadToken;\n\nreturn [{\n  json: {\n    pull_url: pullUrl,\n    file_size: mp4.file_size,\n    topic: topic,\n    recording_start: mp4.recording_start,\n    meeting_id: $input.first().json.body.payload.object.id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -288
+      ],
+      "id": "a59338dfYOUR_ID",
+      "name": "Extraer MP"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Es URL Validation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es URL Validation?": {
+      "main": [
+        [
+          {
+            "node": "Generar Token Validacion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Token Validacion": {
+      "main": [
+        [
+          {
+            "node": "Respond Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond OK": {
+      "main": [
+        [
+          {
+            "node": "Es Recording Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Recording Completed?": {
+      "main": [
+        [
+          {
+            "node": "Extraer MP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer MP": {
+      "main": [
+        [
+          {
+            "node": "Crear Video en Vimeo (Pull)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

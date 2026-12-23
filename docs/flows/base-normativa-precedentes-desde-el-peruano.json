@@ -1,0 +1,366 @@
+{
+  "name": "Base Normativa · Precedentes desde El Peruano",
+  "nodes": [
+    {
+      "id": "c77292f3YOUR_ID",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "35728ed9YOUR_ID",
+      "name": "Ediciones",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Iniciar').first().json.body || {};\nconst ed = Array.isArray(body.ediciones) ? body.ediciones : [];\nreturn ed.map(e => ({ json: { edicion: e, fecha: e.slice(8, 10) + '/' + e.slice(6, 8) + '/' + e.slice(2, 6), url: 'https://epdoc2.elperuano.pe/EpPo/Descarga.asp?Referencias=' + Buffer.from(e).toString('base64') } }));"
+      }
+    },
+    {
+      "id": "78982191YOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Iniciar').first().json.body || {};\nconst todos = $input.all().map(x => x.json);\nconst lineas = todos.map(x => x.edicion + ' (' + (x.paginas || 0) + ' p.) ' + Object.entries(x.principales || {}).map(([k, v]) => k + ': ' + v.join(' ; ')).join(' || ') + ' ## ' + Object.entries(x.entidades || {}).map(([k, v]) => k + '=' + v).join(',') + ' ## ' + (x.cabecera || ''));\nconst docs = [];\nfor (const x of todos) for (const d of (x.documentos || [])) docs.push(Object.assign({ edicion: x.edicion }, d));\nconst M = Number(body.muestra || 1500);\nconst vista = docs.map(d => ({ nombre: d.nombre, edicion: d.edicion, carpeta: d.carpeta, largo: d.largo, error: d.error, obligatoria: d.obligatoria, seg: d.seg, coincidencias: d.coincidencias, inicio: d.texto.slice(0, M), medio: d.texto.slice(Math.floor(d.texto.length / 2), Math.floor(d.texto.length / 2) + 800), final: d.texto.slice(-700) }));\nconst segmentos = body.segmentar ? todos.map(x => ({ edicion: x.edicion, fecha: x.fecha, paginas: x.paginas, segmentos: x.segmentos || [] })) : [];\n// \"indice\": índice de casaciones de cada cuadernillo (solo lectura)\nconst indices = body.indice ? todos.map(x => ({ edicion: x.edicion, fecha: x.fecha, url: x.url, paginas: x.paginas, total_segmentos: x.total_segmentos, resumen: x.indice_resumen || {}, casaciones: x.indice || [] })) : [];\nreturn [{ json: { ediciones: todos.length, errores: todos.filter(x => x.error || !x.largo).map(x => x.edicion + ': ' + (x.error || 'sin texto')), lineas: (body.extraer || body.segmentar || body.recortes || body.indice) ? [] : lineas, segmentos, indices, documentos: vista } }];\n"
+      }
+    },
+    {
+      "id": "8df2e1d3YOUR_ID",
+      "name": "Descargar separata",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0a8ccc2dYOUR_ID",
+      "name": "Extraer texto",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8388f4f2YOUR_ID",
+      "name": "Indexar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Iniciar').first().json.body || {};\nconst salida = [];\nconst items = $input.all();\nconst PRINCIPALES = [\n  ['TFL', /RESOLUCI[ÓO]N DE SALA PLENA N[º°.]*\\s*\\d{3}\\s*-\\s*\\d{4}\\s*-\\s*SUNAFIL\\s*\\/\\s*TFL/g],\n  ['CAS', /CASACI[ÓO]N\\s+(?:LABORAL\\s+)?N[º°.]*\\s*\\d{1,6}\\s*-\\s*\\d{4}(?:[\\s,-]+[A-ZÁÉÍÓÚÑ]{3,}(?: [A-ZÁÉÍÓÚÑ]{2,}){0,3})?/g],\n  ['TC', /EXP(?:EDIENTE)?\\.?\\s+N[.º°]*\\s*\\d{4,5}\\s*-\\s*\\d{4}\\s*-\\s*[A-Z]{2,4}\\s*\\/\\s*TC/g],\n  ['RTF', /RESOLUCI[ÓO]N DEL TRIBUNAL FISCAL N[º°.]*\\s*\\d{4,5}-[0-9A-Z]{1,2}-\\d{4}|TRIBUNAL FISCAL N[º°.]*\\s*\\d{4,5}-[0-9A-Z]{1,2}-\\d{4}/g],\n  ['PLENO', /PLENO (?:JURISDICCIONAL|CASATORIO)[A-ZÁÉÍÓÚÑ ]{0,60}/g],\n  ['SALA', /SALA DE DERECHO CONSTITUCIONAL Y SOCIAL[A-ZÁÉÍÓÚÑ ]{0,40}|SALA DE DERECHO CONSTITUCIONAL Y SOCIAL/g]\n];\nconst ENTIDADES = [['SUNAFIL', /SUNAFIL/g], ['INDECOPI', /INDECOPI/g], ['TRIBUNAL FISCAL', /TRIBUNAL FISCAL/g], ['CORTE SUPREMA', /CORTE SUPREMA/g], ['TRIBUNAL CONSTITUCIONAL', /TRIBUNAL CONSTITUCIONAL/g], ['SERVIR', /SERVIR/g], ['CONTRATACIONES', /CONTRATACIONES DEL ESTADO/g], ['SUNAT', /SUNAT/g], ['LABORAL', /LABORAL/g], ['TRIBUTARI', /TRIBUTARI/g]];\n// Limpieza del texto extraído del PDF de El Peruano: fuente decorativa, cabeceras de página, ligaduras y líneas cortadas.\nfunction limpiar(s) {\n  return s\n    .replace(/T[඀-෿]+\\s+[඀-෿]+\\s+F[඀-෿]+\\s+L[඀-෿]+\\s+S[඀-෿]+\\s+P[඀-෿]+/g, '')\n    .replace(/\\S*[඀-෿]\\S*/g, '')\n    .replace(/\\b(fi|fl) (?=[a-záéíóúñ])/g, '$1')\n    .replace(/^[ \\t]*(El Peruano|PRECEDENTES VINCULANTES|\\(Constitucionales, J[^\\n]*|Precedentes Vinculantes \\(Constitucionales[^\\n]*|(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \\d{1,2} de [a-z]+ de \\d{4}( \\/ El Peruano)?|El Peruano \\/ (Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)[^\\n]*)[ \\t]*$/gm, '')\n    .replace(/[ \\t]+\\n/g, '\\n')\n    .replace(/[ \\t]{2,}/g, ' ')\n    .replace(/\\n{2,}/g, '\\n')\n    .replace(/(\\S)\\n(?=[a-záéíóúüñ])/g, '$1 ')\n    .trim();\n}\nfor (let i = 0; i < items.length; i++) {\n  let ed = {};\n  try { ed = $('De a 3').itemMatching(i).json; } catch (e) {}\n  const j = items[i].json || {};\n  const t = String(j.text || '');\n  const norm = t.replace(/\\s+/g, ' ');\n  const r = { edicion: ed.edicion, fecha: ed.fecha, url: ed.url, paginas: j.numpages, largo: t.length };\n  if (j.error) r.error = String(j.error.message || j.error).slice(0, 150);\n  r.principales = {};\n  for (const [k, re] of PRINCIPALES) { const v = [...new Set((norm.match(re) || []).map(s => s.replace(/\\s+/g, ' ').trim()))]; if (v.length) r.principales[k] = v.slice(0, 25); }\n  r.entidades = {};\n  for (const [k, re] of ENTIDADES) { const n = (norm.match(re) || []).length; if (n) r.entidades[k] = n; }\n  r.cabecera = norm.slice(0, 400).replace(/^.*?Administrativos\\)\\s*/, '').replace(/“AÑO DE[^”]*”\\s*/, '').replace(/FUNDADO EL 22 DE OCTUBRE DE 1825 POR EL LIBERTADOR SIMÓN BOLÍVAR\\s*/, '').slice(0, Number(body.cabecera || 160));\n  // Extraer cada Resolución de Sala Plena del TFL (desde su encabezado hasta el código de publicación J-xxxxxxx-1).\n  if (body.extraer) {\n    const re = /RESOLUCI[ÓO]N\\s+DE\\s+SALA\\s+PLENA\\s+N[º°.]*\\s*(\\d{3})\\s*-\\s*(\\d{4})\\s*-\\s*SUNAFIL\\s*\\/\\s*TFL/g;\n    const pos = []; const vistos = new Set(); let m;\n    while ((m = re.exec(t)) !== null) { const k = m[1] + '-' + m[2]; if (!vistos.has(k)) { vistos.add(k); pos.push({ k, i: m.index }); } }\n    r.encontradas = pos.map(p => p.k);\n    r.documentos = pos.map((p, n) => {\n      let fin = n + 1 < pos.length ? pos[n + 1].i : t.length;\n      const desde = Math.max(p.i, fin - 6000);\n      const cola = t.slice(desde, fin);\n      const codigos = [...cola.matchAll(/J-\\d{6,8}-\\d\\b/g)];\n      if (codigos.length) { const c = codigos[codigos.length - 1]; fin = desde + c.index + c[0].length; }\n      const texto = limpiar(t.slice(p.i, fin));\n      const numero = p.k + '-SUNAFIL/TFL';\n      const obligatoria = /observancia\\s+obligatoria/i.test(texto);\n      const encabezado = 'Resolución de Sala Plena N.° ' + numero + ' - Tribunal de Fiscalización Laboral (SUNAFIL)' + (obligatoria ? ' - precedentes de observancia obligatoria' : '') + '\\n' +\n        'Fuente oficial: Diario Oficial El Peruano, separata \"Precedentes Vinculantes\", edición del ' + ed.fecha + '.\\n' +\n        'PDF oficial de la separata: ' + ed.url + '\\n' +\n        'Texto extraído del PDF oficial (las notas al pie aparecen numeradas al final de cada página). Ante cualquier duda de redacción, verificar en la fuente.\\n\\n';\n      return { nombre: 'Laboral - Precedente TFL SUNAFIL - Resolución de Sala Plena ' + p.k + '-SUNAFIL-TFL' + (obligatoria ? ' (observancia obligatoria)' : ''), numero, obligatoria, largo: texto.length, texto: encabezado + texto };\n    });\n  }\n  salida.push({ json: r, pairedItem: { item: i } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "4d0aef75YOUR_ID",
+      "name": "De a 3",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "477bc35bYOUR_ID",
+      "name": "Documentos a guardar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -208
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Solo guarda si el pedido trae \"guardar\": true. \"solo\" limita a ciertos números (p. ej. [\"004-2025\"]).\nconst body = $('Iniciar').first().json.body || {};\nif (!body.guardar) return [];\nconst CARPETA = { Laboral: 'YOUR_ID', Tributario: 'YOUR_ID' };\nconst solo = Array.isArray(body.solo) ? body.solo : [];\nconst minimo = Number(body.minimo || 3000);\nconst salida = [];\nfor (const it of $input.all()) {\n  for (const d of (it.json.documentos || [])) {\n    if (solo.length && !solo.some(s => d.numero.startsWith(s))) continue;\n    if (d.error || d.largo < minimo) continue;\n    salida.push({ json: { nombre: d.nombre, texto: d.texto, carpeta: CARPETA[d.carpeta] || CARPETA.Laboral, edicion: it.json.edicion } });\n  }\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "bce8e495YOUR_ID",
+      "name": "Crear documento",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        -208
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "943c5d0eYOUR_ID",
+      "name": "Segmentar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Divide cada separata en documentos usando el código de publicación con que termina cada uno (p. ej. J-1234567-1 o C-1474644-342).\n// \"segmentar\": true lista los segmentos; \"recortes\": [{edicion, segmentos:[n], nombre, titulo, carpeta, numero, nota, desde?, hasta?}] arma los documentos.\n// \"buscar\": \"4258-2016\" (o una lista) junto con \"segmentar\" muestra solo los segmentos que contienen esos números.\n// \"indice\": true arma el índice de un cuadernillo de casaciones (número, sala, área, resultado, materia y sumilla). Solo lee: no guarda nada.\nconst body = $('Iniciar').first().json.body || {};\nconst items = $input.all();\nif (!body.segmentar && !body.indice && !Array.isArray(body.recortes)) return items.map((it, i) => ({ json: it.json, pairedItem: { item: i } }));\nfunction limpiar(s) {\n  return s\n    .replace(/\\S*[඀-෿]\\S*/g, '')\n    .replace(/\\b(fi|fl) (?=[a-záéíóúñ])/g, '$1')\n    .replace(/^[ \\t]*(JURISPRUDENCIA|SEPARATA ESPECIAL|El Peruano|\\d{3,6}|(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \\d{1,2} de [a-z]+ de \\d{4}( \\/ El Peruano)?|El Peruano \\/ (Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)[^\\n]*)[ \\t]*$/gm, '')\n    .replace(/[ \\t]+\\n/g, '\\n')\n    .replace(/[ \\t]{2,}/g, ' ')\n    .replace(/\\n{2,}/g, '\\n')\n    .replace(/(\\S)\\n(?=[a-záéíóúüñ])/g, '$1 ')\n    .trim();\n}\n// \"4258-2016\" también debe encontrar \"4258 – 2016\" (guion largo y espacios del PDF)\nfunction patron(x) {\n  const partes = String(x).split('-').map(p => p.trim().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'));\n  return new RegExp(partes.join('\\\\s*[-\\\\u2013\\\\u2014]\\\\s*'), 'i');\n}\n// \"desde\" / \"hasta\" de un recorte: la frase se busca sin distinguir mayúsculas y con cualquier espacio entre palabras.\nfunction frase(x) {\n  return new RegExp(String(x).trim().split(/\\s+/).map(p => p.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('\\\\s+'), 'i');\n}\n\n// ---- Índice de casaciones ----\nconst DIAS = '(?:Lunes|Martes|Mi[ée]rcoles|Jueves|Viernes|S[áa]bado|Domingo)';\nconst CAB_PAGINA = new RegExp('\\\\b\\\\d{1,4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+El Peruano\\\\s+' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}|El Peruano\\\\s*\\\\/?\\\\s*' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+\\\\d{1,4}', 'gi');\nconst RE_CAB = /\\b(CASACI[ÓO]N|QUEJA|MOTIVACI[ÓO]N EN SERIE|CONSULTA|APELACI[ÓO]N)\\s+(?:LABORAL\\s+)?(?:N[°º.]*\\s*)?(\\d{1,6}\\s*[-–]\\s*\\d{4}(?:\\s*[-–]\\s*[0-9A-Z]{2,10})?)/g;\nconst RE_CASOS = /Casaci[óo]n\\s+(?:Laboral\\s+)?N?[°º.]*\\s*(\\d{1,6})\\s*[-–]\\s*(\\d{4})/gi;\nconst RE_SALA = /((?:PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA)\\s+)?SALA\\s+(DE\\s+DERECHO\\s+CONSTITUCIONAL\\s+Y\\s+SOCIAL|CIVIL|PENAL)\\s+(PERMANENTE|TRANSITORIA)/i;\nconst RE_MAT = /(?:Materia|MATERIA)\\s*:\\s*(.{3,250}?)(?=\\s*(?:Sumilla|SUMILLA|PROCESO|Proceso|Palabras|PALABRAS|Lima,|Lima\\s+[a-zé]+\\s+de\\b|LIMA,|I\\.\\s|VISTOS?\\b)|$)/;\nconst RE_SUM = /(?:Sumilla|SUMILLA)\\s*:\\s*(.{10,1500}?)(?=\\s*(?:Palabras\\s+[Cc]laves?|PALABRAS\\s+CLAVES?|Lima,|Lima\\s+[a-zé]+\\s+de\\b|LIMA,|LA\\s+(?:[A-ZÁÉÍÓÚ]+\\s+)?SALA\\s+DE|I\\.\\s+VISTA|VISTOS?\\b)|$)/;\nconst RE_PAL = /(?:Palabras\\s+[Cc]laves?|PALABRAS\\s+CLAVES?)\\s*:\\s*(.{3,250}?)(?=\\.\\s|\\s+Lima\\b|$)/;\n// Vale la última decisión de la Sala Suprema (\"declararon: IMPROCEDENTE el recurso\"), no lo que resolvieron las instancias anteriores (\"declara fundada la demanda\").\nconst PALABRA_RES = '(IMPROCEDENTES?|INFUNDAD[OA]|FUNDAD[OA]|NUL[OA])';\n// Primero lo que se declara sobre \"el recurso\"; después lo demás (\"declararon NULA la sentencia\").\nconst RES_ORDEN = [\n  new RegExp('\\\\b' + PALABRA_RES + '\\\\s+(?:el|los)\\\\s+recursos?', 'gi'),\n  new RegExp('\\\\b(?:declararon|declaramos|declaran)\\\\s*:?\\\\s*' + PALABRA_RES + '\\\\b', 'gi'),\n  new RegExp('\\\\b(?:declarar|declarando)\\\\s*:?\\\\s*' + PALABRA_RES + '\\\\b', 'gi')\n];\n// \"DECISIÓN\" solo en mayúsculas: en minúsculas aparece en citas (\"la decisión está justificada\").\nconst RE_ZONA_DECISION = /\\bDECISI[ÓO]N\\b|[Pp]or estas consideraciones|POR ESTAS CONSIDERACIONES|[Pp]or (?:los |estos )?fundamentos(?: expuestos)?|[Pp]or (?:lo|tales) (?:expuesto|consideraciones)/g;\n// Los votos singulares o en discordia van después de la decisión de la mayoría y no cuentan.\nconst RE_VOTO = /\\bVOTO\\s+(?:SINGULAR|EN DISCORDIA|DIRIMENTE|EN MINOR[ÍI]A|DE LOS|DEL|DE LA)|\\bMI VOTO\\b|\\bEL VOTO\\b/;\nfunction normalRes(x) { return titulo(x.toUpperCase().replace(/A$/, 'O').replace(/ES$/, 'E')); }\nfunction resultadoDe(s) {\n  // 1) En la parte resolutiva de la mayoría (desde la última \"DECISIÓN\" o \"Por estas consideraciones\" antes de un voto), lo primero que se declara.\n  const v = s.search(RE_VOTO);\n  let marcas = [...(v > 0 ? s.slice(0, v) : s).matchAll(RE_ZONA_DECISION)];\n  if (!marcas.length) marcas = [...s.matchAll(RE_ZONA_DECISION)];\n  if (marcas.length) {\n    const zona = s.slice(marcas[marcas.length - 1].index, marcas[marcas.length - 1].index + 1500);\n    for (const re of RES_ORDEN) { re.lastIndex = 0; const m = re.exec(zona); if (m) return normalRes(m[1]); }\n    if (/\\bRECHAZAR(?:ON)?\\b/.test(zona)) return 'Rechazado';\n  }\n  // 2) Si no hay parte resolutiva reconocible, la última declaración de la Sala en todo el texto.\n  for (const re of RES_ORDEN) {\n    const todas = [...s.matchAll(re)];\n    if (todas.length) return normalRes(todas[todas.length - 1][1]);\n  }\n  return /\\bRECHAZAR(?:ON)?\\b/.test(s.slice(-5000)) ? 'Rechazado' : '';\n}\nconst STOP = new Set(['MATERIA', 'SUMILLA', 'PROCESO', 'LIMA,', 'VISTOS', 'VISTO']);\nconst AREAS = {\n  // Solo términos propios de un caso tributario: \"unidades impositivas tributarias\" u \"obligaciones laborales, tributarias\" no cuentan.\n  trib: /sunat|tribunal fiscal|c[óo]digo tributario|administraci[óo]n tributaria|obligaci[óo]n tributaria|deuda tributaria|infracci[óo]n tributaria|aduaner|ley general de aduanas|impuesto a la renta|impuesto general a las ventas|\\bigv\\b|impuesto selectivo|impuesto predial|alcabala|arbitrios|resoluci[óo]n(?:es)? de (?:determinaci[óo]n|multa)|drawback|detracci|percepci[óo]n del igv|retenci[óo]n del igv/g,\n  // EsSalud aparece mucho como empleador demandado: solo cuentan los temas de seguridad social.\n  salud: /seguro social de salud|26790|27056|009-97-sa|incapacidad temporal|prestaciones econ[óo]micas|subsidios? por (?:incapacidad|maternidad|lactancia)|acci[óo]n de repetici[óo]n|reembolso de (?:las )?prestaciones|aport(?:es|aciones) (?:a|al|de) essalud/g,\n  sunafil: /sunafil|inspecci[óo]n del trabajo|28806|inspectivo/g,\n  nlpt: /29497|ley procesal del trabajo/g,\n  lab: /despido|reposici[óo]n|beneficios sociales|compensaci[óo]n por tiempo de servicios|\\bcts\\b|gratificaci|horas extras|sobretiempo|desnaturalizaci|hostilidad|sindica|convenio colectivo|negociaci[óo]n colectiva|remuneraci|\\b728\\b|003-97-tr|relaci[óo]n laboral|v[íi]nculo laboral|vacaciones|\\bc\\.t\\.s\\b|reincorporaci|\\bbonos?\\b|canasta|refrigerio|movilidad/g,\n  prev: /\\bonp\\b|normalizaci[óo]n previsional|\\bpensi[óo]n|fonahpu|19990|20530|25967|\\bafp\\b|privado de pensiones|jubilaci/g,\n  pub: /\\bcas\\b|1057|decreto legislativo n?[°º.]*\\s*276|24029|profesorado|docente|preparaci[óo]n de clases|30057|polic[íi]a nacional|ej[ée]rcito|fuerza a[ée]rea|marina de guerra|bonificaci|fonavi|24041|25303|105-2001|contralor[íi]a general|27785|responsabilidad administrativa funcional/g\n};\nfunction titulo(s) { return s.toLowerCase().replace(/(^|\\s)(\\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Y|Del|La|En)(?= )/g, x => x.toLowerCase()); }\nfunction indiceCasaciones(t, segs) {\n  let salaPrev = '';\n  const salida = [];\n  segs.forEach(([a, b], n) => {\n    const s = t.slice(a, b).replace(/\\s+/g, ' ').replace(CAB_PAGINA, ' ').replace(/\\s+/g, ' ').trim();\n    let cab = null;\n    RE_CAB.lastIndex = 0;\n    let m;\n    while ((m = RE_CAB.exec(s)) !== null) {\n      const despues = s.slice(m.index + m[0].length, m.index + m[0].length + 60);\n      const antes = s.slice(Math.max(0, m.index - 3), m.index);\n      if (/^\\s*[A-ZÁÉÍÓÚÑ ]{0,40}\\.{3}/.test(despues) || /•/.test(antes)) continue;\n      cab = m; break;\n    }\n    const codigo = (s.match(/\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b(?!.*\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b)/) || [''])[0];\n    if (!cab) { salida.push({ n, tipo: 'sin encabezado', largo: s.length, inicio: s.slice(0, 160), codigo }); return; }\n    const tipo = cab[1].toUpperCase();\n    const numero = cab[2].replace(/\\s*[-–]\\s*/g, '-');\n    const tokens = s.slice(cab.index + cab[0].length, cab.index + cab[0].length + 80).trim().split(' ');\n    const dist = [];\n    for (const tk of tokens) { if (/^[A-ZÁÉÍÓÚÑ]{2,}$/.test(tk) && !STOP.has(tk)) dist.push(tk); else break; if (dist.length >= 4) break; }\n    const cabeza = s.slice(cab.index, cab.index + 6000);\n    const mm = cabeza.match(RE_MAT), ms = cabeza.match(RE_SUM), mp = cabeza.match(RE_PAL);\n    let ma = cabeza.match(RE_SALA) || s.slice(-4000).match(RE_SALA);\n    let sala = ma ? titulo(((ma[1] || '') + 'Sala ' + ma[2] + ' ' + ma[3]).replace(/\\s+/g, ' ')) : '';\n    if (sala) salaPrev = sala; else sala = salaPrev;\n    const resultado = resultadoDe(s);\n    const low = s.toLowerCase();\n    // La materia, la sumilla y las palabras clave pesan el triple: en los autos cortos casi no hay otras pistas.\n    const tema = [mm && mm[1], ms && ms[1], mp && mp[1]].filter(Boolean).join(' ').toLowerCase();\n    const c = {};\n    for (const k of Object.keys(AREAS)) c[k] = (low.match(AREAS[k]) || []).length + 3 * (tema.match(AREAS[k]) || []).length;\n    let area = 'Otros';\n    if (c.trib >= 4 && c.trib > c.lab + c.pub + c.nlpt + c.prev + c.salud) area = 'Tributario';\n    else if (c.salud >= 3 && c.salud > c.lab + c.pub + c.nlpt + c.prev) area = 'Seguridad social (EsSalud)';\n    else if (c.sunafil >= 2) area = 'Laboral - inspección (SUNAFIL)';\n    else if (c.nlpt >= 1 && c.pub <= c.lab) area = 'Laboral - régimen privado (Ley 29497)';\n    else if (c.prev >= 3 && c.prev >= c.pub) area = 'Previsional';\n    else if (c.pub >= 2 || c.lab >= 3) area = 'Laboral - sector público';\n    const fila = {\n      n, tipo: titulo(tipo), numero, distrito: dist.join(' '), sala, area, resultado,\n      materia: mm ? mm[1].trim().slice(0, 250) : '',\n      sumilla: ms ? ms[1].trim() : '',\n      palabras: mp ? mp[1].trim() : '',\n      largo: s.length, codigo, puntos: c\n    };\n    // Motivación en serie: un mismo criterio aplicado a muchas casaciones. El tema es la primera frase y el criterio va hasta \"Lima, <fecha>\".\n    if (/^MOTIVACI/.test(tipo)) {\n      fila.distrito = '';\n      const cuerpo = (s.slice(cab.index + cab[0].length, cab.index + 6000).match(/^\\s*MOTIVACI[ÓO]N EN SERIE\\.?\\s*(.+?)\\s+Lima,/) || [])[1] || '';\n      const corte = cuerpo.search(/\\.\\s+(?=Sumilla|SUMILLA|[A-ZÁÉÍÓÚ])/);\n      if (!fila.materia && corte > 0) fila.materia = cuerpo.slice(0, corte).trim().slice(0, 250);\n      if (!fila.sumilla && corte > 0) fila.sumilla = cuerpo.slice(corte + 1).replace(/^\\s*(?:Sumilla|SUMILLA)\\s*:\\s*/, '').trim().slice(0, 1500);\n      fila.casos = [...new Set([...s.matchAll(RE_CASOS)].map(x => x[1] + '-' + x[2]))];\n    }\n    salida.push(fila);\n  });\n  // Cada motivación en serie se publica varias veces: queda una fila por número, con todas sus casaciones.\n  const unicas = [];\n  const vistas = {};\n  for (const f of salida) {\n    if (f.tipo !== 'Motivación en Serie') { unicas.push(f); continue; }\n    const k = f.numero;\n    if (vistas[k]) { vistas[k].publicaciones++; for (const x of f.casos) if (!vistas[k].casos.includes(x)) vistas[k].casos.push(x); continue; }\n    f.publicaciones = 1; vistas[k] = f; unicas.push(f);\n  }\n  for (const f of unicas) if (f.casos) f.total_casos = f.casos.length;\n  return unicas;\n}\n\nconst terminos = [].concat(body.buscar || []).map(patron);\nconst salida = [];\nfor (let i = 0; i < items.length; i++) {\n  const r = Object.assign({}, items[i].json);\n  let t = '';\n  try { t = String($('Extraer texto').itemMatching(i).json.text || ''); } catch (e) {}\n  const reC = /\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b/g;\n  const segs = []; let ini = 0; let m;\n  while ((m = reC.exec(t)) !== null) { const fin = m.index + m[0].length; if (fin - ini > 300) { segs.push([ini, fin]); ini = fin; } }\n  if (t.length - ini > 300) segs.push([ini, t.length]);\n  if (body.segmentar) {\n    r.total_segmentos = segs.length;\n    r.segmentos = segs\n      .map(([a, b], n) => ({ n, largo: b - a, inicio: t.slice(a, b).replace(/\\s+/g, ' ').trim().slice(0, Number(body.muestra_seg || 250)), fin: t.slice(Math.max(a, b - 60), b).replace(/\\s+/g, ' ').trim() }))\n      .filter(x => !terminos.length || terminos.some(re => re.test(t.slice(segs[x.n][0], segs[x.n][1]))));\n  }\n  if (body.indice) {\n    r.total_segmentos = segs.length;\n    const ix = indiceCasaciones(t, segs);\n    const cuenta = campo => ix.reduce((acc, x) => { const k = x[campo] || '(vacío)'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});\n    r.indice_resumen = { fallos: ix.length, por_tipo: cuenta('tipo'), por_area: cuenta('area'), por_resultado: cuenta('resultado'), por_sala: cuenta('sala'), con_sumilla: ix.filter(x => x.sumilla).length, con_materia: ix.filter(x => x.materia).length };\n    r.indice = ix;\n  }\n  const mios = (body.recortes || []).filter(x => x.edicion === r.edicion);\n  if (mios.length) {\n    r.documentos = [];\n    const fuente = /^CA/.test(r.edicion) ? 'cuadernillo \"Sentencias en Casación\"' : /^PL/.test(r.edicion) ? 'separata especial' : 'separata de Jurisprudencia';\n    for (const rc of mios) {\n      const pedidos = rc.segmentos || [];\n      const sel = pedidos.filter(n => segs[n]);\n      if (!sel.length || sel.length !== pedidos.length) { r.documentos.push({ nombre: rc.nombre, numero: rc.numero || rc.nombre, carpeta: rc.carpeta, largo: 0, texto: '', error: 'segmentos no encontrados (hay ' + segs.length + ')' }); continue; }\n      let texto = limpiar(sel.map(n => t.slice(segs[n][0], segs[n][1])).join('\\n'));\n      let falta = '';\n      if (rc.desde) { const d = frase(rc.desde).exec(texto); if (d) texto = texto.slice(d.index); else falta = 'no se encontró \"desde\"'; }\n      if (!falta && rc.hasta) { const h = frase(rc.hasta).exec(texto); if (h) texto = texto.slice(0, h.index + h[0].length); else falta = 'no se encontró \"hasta\"'; }\n      if (falta) { r.documentos.push({ nombre: rc.nombre, numero: rc.numero || rc.nombre, carpeta: rc.carpeta, largo: 0, texto: '', error: falta }); continue; }\n      const enc = rc.titulo + '\\nFuente oficial: Diario Oficial El Peruano, ' + fuente + ', edición del ' + r.fecha + '.\\nPDF oficial: ' + r.url + '\\n' + (rc.nota ? rc.nota + '\\n' : '') + 'Texto extraído del PDF oficial (las notas al pie aparecen al final de cada página). Ante cualquier duda de redacción, verificar en la fuente.\\n\\n';\n      r.documentos.push({ nombre: rc.nombre, numero: rc.numero || rc.nombre, carpeta: rc.carpeta === 'Tributario' ? 'Tributario' : 'Laboral', largo: texto.length, texto: enc + texto });\n    }\n  }\n  salida.push({ json: r, pairedItem: { item: i } });\n}\nreturn salida;\n"
+      }
+    },
+    {
+      "id": "05c6e07cYOUR_ID",
+      "name": "Recortes por número",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Recortes por número: {edicion, inicio:\"13886-2023\", distrito, contiene, nombre, titulo, nota, carpeta} sin \"segmentos\".\n// Usa el mismo criterio que el índice de casaciones: el fallo de cada tramo es su primer encabezado en mayúsculas\n// (\"CASACIÓN [LABORAL] N° 13886-2023 AREQUIPA\"), saltando las líneas del sumario (con puntos o viñetas) y las cabeceras de página.\n// El encabezado puede estar en cualquier parte del tramo (el primero trae portada y sumario; otros, restos de la página anterior).\nconst body = $('Iniciar').first().json.body || {};\nconst items = $input.all();\nconst pedidos = (body.recortes || []).filter(x => x.inicio && !(Array.isArray(x.segmentos) && x.segmentos.length));\nif (!pedidos.length) return items.map((it, i) => ({ json: it.json, pairedItem: { item: i } }));\nfunction limpiar(s) {\n  return s\n    .replace(/\\S*[඀-෿]\\S*/g, '')\n    .replace(/\\b(fi|fl) (?=[a-záéíóúñ])/g, '$1')\n    .replace(/^[ \\t]*(JURISPRUDENCIA|SEPARATA ESPECIAL|El Peruano|\\d{3,6}|(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \\d{1,2} de [a-z]+ de \\d{4}( \\/ El Peruano)?|El Peruano \\/ (Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)[^\\n]*)[ \\t]*$/gm, '')\n    .replace(/[ \\t]+\\n/g, '\\n')\n    .replace(/[ \\t]{2,}/g, ' ')\n    .replace(/\\n{2,}/g, '\\n')\n    .replace(/(\\S)\\n(?=[a-záéíóúüñ])/g, '$1 ')\n    .trim();\n}\nconst DIAS = '(?:Lunes|Martes|Mi[ée]rcoles|Jueves|Viernes|S[áa]bado|Domingo)';\nconst CAB_PAGINA = new RegExp('\\\\b\\\\d{1,4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+El Peruano\\\\s+' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}|El Peruano\\\\s*\\\\/?\\\\s*' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}\\\\s+(?:INICIO\\\\s+)?CASACI[ÓO]N\\\\s+\\\\d{1,4}|CASACI[ÓO]N\\\\s+\\\\d{1,4}\\\\s+El Peruano\\\\s*\\\\/?\\\\s*' + DIAS + '\\\\s+\\\\d{1,2}\\\\s+de\\\\s+[A-Za-z]+\\\\s+de\\\\s+\\\\d{4}', 'gi');\n// Solo mayúsculas: las citas dentro de otros fallos van en minúsculas (\"Casación Laboral N° 10277-2016-Ica\").\n// Cuadernillos de 2017-2018: \"CAS. Nº\", \"CAS. LAB. Nº\" y \"CAS. DIRECTA Nº\" (como en el índice).\nconst RE_CAB = /\\b(CASACI[ÓO]N|CAS\\.|CAS(?=\\s+N[°º.])|QUEJA|MOTIVACI[ÓO]N EN SERIE|CONSULTA|APELACI[ÓO]N)\\s+(?:LAB(?:ORAL|\\.)?\\s*|DIRECTA\\s+)?(?:N[°º.]*\\s*)?(\\d{1,6}\\s*[-–—]\\s*\\d{4}(?:\\s*[-–—]\\s*[0-9A-ZÁÉÍÓÚÑ]{2,12})?)/g;\nconst sinTilde = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();\nconst normNum = s => String(s).replace(/\\s*[-–—]\\s*/g, '-').replace(/^0+/, '');\n// Primer encabezado real de un texto: no una línea del sumario (seguida de puntos) ni una viñeta.\nfunction encabezado(s) {\n  RE_CAB.lastIndex = 0;\n  let m;\n  while ((m = RE_CAB.exec(s)) !== null) {\n    const despues = s.slice(m.index + m[0].length, m.index + m[0].length + 60);\n    const antes = s.slice(Math.max(0, m.index - 3), m.index);\n    if (/^\\s*[A-ZÁÉÍÓÚÑ ]{0,40}\\.{3}/.test(despues) || /•/.test(antes)) continue;\n    return { index: m.index, fin: m.index + m[0].length, numero: normNum(m[2]) };\n  }\n  return null;\n}\nconst salida = [];\nfor (let i = 0; i < items.length; i++) {\n  const r = Object.assign({}, items[i].json);\n  const mios = pedidos.filter(x => x.edicion === r.edicion);\n  if (!mios.length) { salida.push({ json: r, pairedItem: { item: i } }); continue; }\n  let t = '';\n  try { t = String($('Extraer texto').itemMatching(i).json.text || ''); } catch (e) {}\n  const reC = /\\b[A-Z]{1,2}-\\d{6,8}-\\d{1,3}\\b/g;\n  const segs = []; let ini = 0; let m;\n  while ((m = reC.exec(t)) !== null) { const fin = m.index + m[0].length; if (fin - ini > 300) { segs.push([ini, fin]); ini = fin; } }\n  if (t.length - ini > 300) segs.push([ini, t.length]);\n  const fuente = /^CA/.test(r.edicion) ? 'cuadernillo \"Sentencias en Casación\"' : /^PL/.test(r.edicion) ? 'separata especial' : 'separata de Jurisprudencia';\n  r.documentos = (r.documentos || []).filter(d => !mios.some(x => x.nombre === d.nombre));\n  for (const rc of mios) {\n    const objetivo = normNum(rc.inicio);\n    const partes = objetivo.split('-');\n    // Solo se revisan los tramos donde aparece el número (más rápido en cuadernillos de 1.000 páginas).\n    const reNum = new RegExp('(?<!\\\\d)0*' + partes[0] + '\\\\s*[-–—]\\\\s*' + partes[1] + '(?!\\\\d)', 'g');\n    const candidatos = new Set();\n    let k = 0;\n    while ((m = reNum.exec(t)) !== null) {\n      while (k < segs.length && segs[k][1] <= m.index) k++;\n      if (k < segs.length) candidatos.add(k);\n    }\n    // \"distrito\" (p. ej. \"Arequipa\") debe ir junto al número; \"contiene\" (regex) debe estar en los primeros 4000 caracteres del fallo.\n    // Así no se toma un caso civil o contencioso con el mismo número (la numeración de cada sala es independiente).\n    const dist = rc.distrito ? sinTilde(rc.distrito) : '';\n    const reCont = rc.contiene ? new RegExp(rc.contiene, 'i') : null;\n    const hall = [], descartes = [];\n    for (const n of [...candidatos].sort((a, b) => a - b)) {\n      const s = t.slice(segs[n][0], segs[n][1]).replace(/\\s+/g, ' ').replace(CAB_PAGINA, ' ').replace(/\\s+/g, ' ');\n      const c = encabezado(s);\n      if (!c) continue;\n      if (!(c.numero === objetivo || c.numero.startsWith(objetivo + '-'))) continue;\n      if (dist && !sinTilde(c.numero + ' ' + s.slice(c.fin, c.fin + 40)).includes(dist)) { descartes.push(n + ': distrito ' + (c.numero + ' ' + s.slice(c.fin, c.fin + 30)).trim()); continue; }\n      if (reCont && !reCont.test(s.slice(c.index, c.index + 4000))) { descartes.push(n + ': no contiene ' + rc.contiene); continue; }\n      hall.push(n);\n    }\n    if (!hall.length) { r.documentos.push({ nombre: rc.nombre, numero: String(rc.inicio), carpeta: rc.carpeta, largo: 0, texto: '', error: 'no hay un tramo cuyo primer encabezado sea la casación ' + rc.inicio + ' (hay ' + segs.length + ' tramos, ' + candidatos.size + ' con el número)' + (descartes.length ? '; descartados: ' + descartes.join(' | ') : '') }); continue; }\n    const n = hall[0];\n    let texto = limpiar(t.slice(segs[n][0], segs[n][1]));\n    const c = encabezado(texto);\n    if (c && c.index > 0 && (c.numero === objetivo || c.numero.startsWith(objetivo + '-'))) texto = texto.slice(c.index);\n    const enc = rc.titulo + '\\nFuente oficial: Diario Oficial El Peruano, ' + fuente + ', edición del ' + r.fecha + '.\\nPDF oficial: ' + r.url + '\\n' + (rc.nota ? rc.nota + '\\n' : '') + 'Texto extraído del PDF oficial (las notas al pie aparecen al final de cada página). Ante cualquier duda de redacción, verificar en la fuente.\\n\\n';\n    r.documentos.push({ nombre: rc.nombre, numero: String(rc.inicio), carpeta: rc.carpeta === 'Tributario' ? 'Tributario' : 'Laboral', largo: texto.length, texto: enc + texto, seg: n, coincidencias: hall });\n  }\n  salida.push({ json: r, pairedItem: { item: i } });\n}\nreturn salida;\n"
+      }
+    },
+    {
+      "id": "91c0d417YOUR_ID",
+      "name": "Esperar 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        -368
+      ],
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "Ediciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ediciones": {
+      "main": [
+        [
+          {
+            "node": "De a 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar separata": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto": {
+      "main": [
+        [
+          {
+            "node": "Indexar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a 3": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Documentos a guardar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar separata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indexar": {
+      "main": [
+        [
+          {
+            "node": "Segmentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Segmentar": {
+      "main": [
+        [
+          {
+            "node": "Recortes por número",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recortes por número": {
+      "main": [
+        [
+          {
+            "node": "De a 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Documentos a guardar": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s": {
+      "main": [
+        [
+          {
+            "node": "Crear documento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

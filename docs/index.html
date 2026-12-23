@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portafolio n8n · Kevin Agüi Manera</title>
+<meta name="description" content="Portafolio de automatizaciones con n8n: agentes de IA con RAG y MCP, CRM, cobranza por WhatsApp, contenido automatizado y dashboards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@webcomponents/webcomponentsjs@2.0.0/webcomponents-loader.js"></script>
+<script src="https://www.unpkg.com/lit@2.0.0-rc.2/polyfill-support.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@n8n_io/n8n-demo-component@1.0.20/n8n-demo.bundled.js"></script>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --text:#1d2433; --muted:#5b6475; --line:#e3e6ee; --accent:#ea4b71; --chip:#eef1f7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f131a; --card:#171c25; --text:#e8ecf3; --muted:#9aa4b5; --line:#262d3a; --accent:#ff6d8d; --chip:#222937; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+  .wrap { max-width:1100px; margin:0 auto; padding:48px 16px 80px; }
+  h1 { font-size:clamp(28px,4vw,40px); margin:0 0 8px; letter-spacing:-.02em; }
+  .lead { color:var(--muted); max-width:760px; margin:0 0 20px; }
+  .stats { display:flex; gap:24px; flex-wrap:wrap; margin:0 0 28px; color:var(--muted); font-size:14px; }
+  .stats b { color:var(--text); font-size:20px; display:block; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
+  .filter { border:1px solid var(--line); background:var(--card); color:var(--text); padding:7px 14px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+  .filter.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .grid { display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card[hidden] { display:none; }
+  .cat { margin:0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:600; }
+  .card h3 { margin:4px 0 10px; font-size:19px; }
+  .desc { margin:0 0 14px; color:var(--muted); font-size:15px; }
+  .desc strong { color:var(--text); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+  .chip { background:var(--chip); border-radius:6px; padding:3px 9px; font-size:12.5px; }
+  .demo { border:1px dashed var(--line); border-radius:10px; min-height:90px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .demo.has-img { position:relative; border-style:solid; display:block; }
+  .demo.has-img img { display:block; width:100%; height:auto; }
+  .demo.has-img .btn { position:absolute; right:12px; bottom:12px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  .demo.loaded { border-style:solid; min-height:0; display:block; }
+  .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  n8n-demo { display:block; width:100%; }
+  .link { display:inline-block; margin-top:12px; color:var(--accent); text-decoration:none; font-size:14px; font-weight:500; }
+  footer { margin-top:48px; color:var(--muted); font-size:13px; }
+  .new { background:var(--accent); color:#fff; border-radius:4px; padding:1px 6px; font-size:11px; }
+  .search { width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--text); font:inherit; margin-bottom:16px; }
+  .cta { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin:0 0 28px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; }
+  .cta p { margin:0; max-width:640px; }
+  .cta a { background:#25D366; color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px; font-weight:600; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Portafolio de automatizaciones con n8n</h1>
+  <p class="lead">Flujos en producción para una escuela de formación ejecutiva y una firma contable de Perú: base normativa con <strong>agentes de IA (RAG + servidor MCP)</strong>, agentes de contenido para YouTube y LinkedIn, captura de leads y CRM, cobranza por WhatsApp, portales con login y dashboards. Tocá <em>Ver el diagrama interactivo</em> para recorrer cada flujo nodo por nodo.</p>
+  <div class="stats"><div><b>104</b>flujos</div><div><b>1.744</b>nodos en total</div><div><b>10</b>áreas</div></div>
+  <div class="cta"><p><strong>¿Tu equipo repite tareas a mano?</strong> Consultas por WhatsApp, turnos, cobranzas, reportes o carga de datos: armo este tipo de automatizaciones para pymes. La primera charla, de 20 minutos, es sin costo.</p><a href="https://wa.me/5493514591926?text=Hola%20Kevin%2C%20vi%20tu%20portafolio%20de%20n8n%20y%20quiero%20consultarte%20por%20una%20automatizaci%C3%B3n." target="_blank" rel="noopener">Escribime por WhatsApp</a></div>
+  <input class="search" type="search" placeholder="Buscar un flujo, una herramienta o un caso (ej.: WhatsApp, SUNAT, encuesta)…" aria-label="Buscar flujos">
+  <nav class="filters"><button type="button" class="filter on" data-cat="">Todos</button><button type='button' class='filter' data-cat='Base normativa y agentes de IA (RAG + MCP)'>Base normativa y agentes de IA (RAG + MCP) (26)</button><button type='button' class='filter' data-cat='Inteligencia artificial'>Inteligencia artificial (4)</button><button type='button' class='filter' data-cat='Agentes de contenido (YouTube y LinkedIn)'>Agentes de contenido (YouTube y LinkedIn) (11)</button><button type='button' class='filter' data-cat='Prospección y generación de leads'>Prospección y generación de leads (10)</button><button type='button' class='filter' data-cat='CRM, ventas y cobranza'>CRM, ventas y cobranza (9)</button><button type='button' class='filter' data-cat='Dashboards y paneles'>Dashboards y paneles (11)</button><button type='button' class='filter' data-cat='Gestión interna (tareas, horas, propuestas y finanzas)'>Gestión interna (tareas, horas, propuestas y finanzas) (12)</button><button type='button' class='filter' data-cat='Encuestas y datos académicos'>Encuestas y datos académicos (12)</button><button type='button' class='filter' data-cat='Contenido y medios'>Contenido y medios (3)</button><button type='button' class='filter' data-cat='Operaciones y utilidades'>Operaciones y utilidades (6)</button></nav>
+  <section class="grid">
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="academia-el-peruano-scraper">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 23 nodos · <span class="new">nuevo</span></p>
+  <h3>Academia - El peruano scraper</h3>
+  <p class="desc">Scraper de El Peruano que detecta normas nuevas relevantes y envía alertas normativas.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>El Peruano</span><span class='chip'>GitHub Actions</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>OpenAI</span><span class='chip'>Programación (cron)</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-el-peruano-scraper"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-el-peruano-scraper">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-adicional-de-documentos-2">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga adicional de documentos (2)</h3>
+  <p class="desc">Segunda carga de la base: NIIF y NIC vigentes, convenios de doble imposición, índices y boletines de jurisprudencia.</p>
+  <div class="chips"><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>SUNAT</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-adicional-de-documentos-2"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-adicional-de-documentos-2">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-de-informes-sunat">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga de informes SUNAT</h3>
+  <p class="desc">Carga los informes y oficios jurídicos de SUNAT (2015-2026) leyendo los índices anuales oficiales.</p>
+  <div class="chips"><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>SUNAT</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-de-informes-sunat"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-de-informes-sunat">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-de-jurisprudencia">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga de jurisprudencia</h3>
+  <p class="desc">Carga jurisprudencia oficial: boletines del Tribunal Fiscal, precedentes laborales y plenos supremos.</p>
+  <div class="chips"><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-de-jurisprudencia"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-de-jurisprudencia">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-de-pendientes">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga de pendientes</h3>
+  <p class="desc">Carga documentos pendientes de la base (precedentes y plenos laborales), con OCR para PDF escaneados.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-de-pendientes"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-de-pendientes">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-de-rtf-desde-boletines">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 19 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga de RTF desde boletines</h3>
+  <p class="desc">Lee los boletines del Tribunal Fiscal, extrae las resoluciones citadas (número, tema y sumilla) y carga con OCR las que faltan.</p>
+  <div class="chips"><span class='chip'>Extracción de archivos</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-carga-de-rtf-desde-boletines"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-de-rtf-desde-boletines">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-inicial-de-documentos-oficiales">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 10 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga inicial de documentos oficiales</h3>
+  <p class="desc">Descarga normas oficiales (SUNAT, MEF, El Peruano) y las sube a las subcarpetas de la base en Google Drive.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>SUNAT</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-inicial-de-documentos-oficiales"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-inicial-de-documentos-oficiales">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-carga-laboral">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 12 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Carga Laboral</h3>
+  <p class="desc">Carga la base laboral: normas consolidadas, compilaciones oficiales y secciones de compendios divididas por norma.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-carga-laboral"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-carga-laboral">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-cargar-normas-desde-lista">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 38 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Cargar normas desde lista</h3>
+  <p class="desc">Carga normas oficiales desde una lista (PDF tal cual, HTML convertido a Google Doc), con vista previa y control de duplicados.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>SUNAT</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-cargar-normas-desde-lista"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-cargar-normas-desde-lista">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-cargar-pdf-grandes-por-partes">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 60 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Cargar PDF grandes por partes</h3>
+  <p class="desc">Descarga PDF oficiales grandes por partes (Range) y los sube con OCR como Google Docs; incluye utilidades de renombre y limpieza.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-cargar-pdf-grandes-por-partes"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-cargar-pdf-grandes-por-partes">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-contar-rtf-guardadas">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Contar RTF guardadas</h3>
+  <p class="desc">Cuenta las resoluciones del Tribunal Fiscal guardadas, en total y por año.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="base-normativa-contar-rtf-guardadas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-contar-rtf-guardadas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-extraer-enlaces-de-paginas-gob-pe-el-peruano">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 7 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Extraer enlaces de páginas (gob.pe / El Peruano)</h3>
+  <p class="desc">Solo lectura: abre páginas de gob.pe o El Peruano de a una y devuelve los enlaces a PDF con su contexto.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-extraer-enlaces-de-paginas-gob-pe-el-peruano"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-extraer-enlaces-de-paginas-gob-pe-el-peruano">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-actualizacion-maestro">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 21 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · Actualización (maestro)</h3>
+  <p class="desc">Orquestador mensual: corre los flujos de normas, SUNAT y Tribunal Fiscal, actualiza el registro y deja un informe en un Google Doc.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Programación (cron)</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-actualizacion-maestro"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-actualizacion-maestro">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-casaciones-el-peruano">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 42 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · Casaciones El Peruano</h3>
+  <p class="desc">Mensual: busca cuadernillos de casaciones nuevos en El Peruano y los indexa de a uno, con pausas y control de memoria.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-casaciones-el-peruano"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-casaciones-el-peruano">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-guardar-documentos">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · Guardar documentos</h3>
+  <p class="desc">Subflujo del mantenimiento mensual: revisa duplicados, descarga con reintentos y sube a Drive como PDF o Google Doc (con OCR).</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>SUNAT</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-guardar-documentos"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-guardar-documentos">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-normas-el-peruano">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · Normas El Peruano</h3>
+  <p class="desc">Busca en El Peruano las normas del último mes, elige las tributarias, laborales y contables que faltan y las manda a guardar.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-normas-el-peruano"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-normas-el-peruano">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-rtf-del-tribunal-fiscal">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · RTF del Tribunal Fiscal</h3>
+  <p class="desc">Busca los boletines recientes del Tribunal Fiscal, extrae las resoluciones citadas y envía a guardar las que faltan en la base.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-rtf-del-tribunal-fiscal"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-rtf-del-tribunal-fiscal">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-mensual-sunat">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Mensual · SUNAT</h3>
+  <p class="desc">Revisa los índices de SUNAT del año, elige lo nuevo que falta en la base y lo manda a guardar.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>SUNAT</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-mensual-sunat"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-mensual-sunat">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-operaciones-drive-subflujo">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 26 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Operaciones Drive (subflujo)</h3>
+  <p class="desc">Subflujo del servidor MCP: lista, busca y lee documentos solo dentro de la carpeta de Drive de la base normativa.</p>
+  <div class="chips"><span class='chip'>Extracción de archivos</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-operaciones-drive-subflujo"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-operaciones-drive-subflujo">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-precedentes-desde-el-peruano">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 12 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Precedentes desde El Peruano</h3>
+  <p class="desc">Indexa separatas de El Peruano (precedentes, plenos y casaciones), las divide por código y guarda recortes como Google Docs.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-precedentes-desde-el-peruano"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-precedentes-desde-el-peruano">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-registro-de-documentos">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 28 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Registro de documentos</h3>
+  <p class="desc">Inventaría los documentos tributarios y laborales de la base, los clasifica con las listas de fuentes oficiales y llena una hoja de registro.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>SUNAT</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-registro-de-documentos"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-registro-de-documentos">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-rtf-por-numero-subflujo">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · RTF por número (subflujo)</h3>
+  <p class="desc">Subflujo de un agente: busca una resolución del Tribunal Fiscal por número; si falta, descarga el PDF oficial, le aplica OCR y devuelve los párrafos pertinentes.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="base-normativa-rtf-por-numero-subflujo"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-rtf-por-numero-subflujo">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-servidor-mcp-para-agentes">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Servidor MCP para agentes</h3>
+  <p class="desc">Servidor MCP protegido con token que conecta agentes de OpenAI con la carpeta de Drive de la base normativa (listar, buscar y leer).</p>
+  <div class="chips"><span class='chip'>Herramientas del agente</span><span class='chip'>Servidor MCP</span></div>
+  <div class="demo" data-slug="base-normativa-servidor-mcp-para-agentes"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-servidor-mcp-para-agentes">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-verificar-informes-sunat">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 7 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Verificar informes SUNAT</h3>
+  <p class="desc">Compara los informes guardados con los índices oficiales de SUNAT y devuelve los que faltan o sobran.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>SUNAT</span></div>
+  <div class="demo" data-slug="base-normativa-verificar-informes-sunat"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-verificar-informes-sunat">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-verificar-indice-de-casaciones">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Verificar índice de casaciones</h3>
+  <p class="desc">Solo lectura: cuenta cuadernillos y fallos por año y lista faltantes, filas descuadradas y documentos repetidos.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-verificar-indice-de-casaciones"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-verificar-indice-de-casaciones">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Base normativa y agentes de IA (RAG + MCP)" id="base-normativa-indice-de-casaciones-el-peruano">
+  <p class="cat">Base normativa y agentes de IA (RAG + MCP) · 29 nodos · <span class="new">nuevo</span></p>
+  <h3>Base Normativa · Índice de casaciones El Peruano</h3>
+  <p class="desc">Arma el índice de casaciones de El Peruano 2015-2026: hojas por año y documentos con los fallos de fondo para los agentes.</p>
+  <div class="chips"><span class='chip'>El Peruano</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Extracción de archivos</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Subflujos</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="base-normativa-indice-de-casaciones-el-peruano"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/base-normativa-indice-de-casaciones-el-peruano">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Inteligencia artificial" id="academia-competitive-intelligence-report">
+  <p class="cat">Inteligencia artificial · 16 nodos</p>
+  <h3>Academia - Competitive Intelligence Report</h3>
+  <p class="desc"><strong>Inteligencia competitiva con IA</strong>. Cada dos semanas dispara scrapers (GitHub Actions + tareas de Apify de LinkedIn y Facebook) sobre la oferta de los competidores. n8n prepara el contexto (fechas de inicio, rangos de precio, temas en tendencia, cambios vs. el período anterior, engagement en redes) y un <strong>AI Agent (OpenAI)</strong> con rol de analista de growth genera un reporte ejecutivo: tabla comparativa de precios y fechas, patrones, oportunidades, recomendaciones accionables y una biblioteca de *hooks*. El resultado se convierte a HTML y se envía por email.</p>
+  <div class="chips"><span class='chip'>AI Agent</span><span class='chip'>Apify</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>GitHub Actions</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Modelos de lenguaje</span><span class='chip'>OpenAI</span><span class='chip'>Programación (cron)</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-competitive-intelligence-report"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-competitive-intelligence-report">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Inteligencia artificial" id="meta-ads-chat-ia-con-lenguaje-natural">
+  <p class="cat">Inteligencia artificial · 15 nodos</p>
+  <h3>🤖 Meta Ads - Chat IA con Lenguaje Natural</h3>
+  <p class="desc"><strong>Agente conversacional para consultar Meta Ads en lenguaje natural</strong>. Un AI Agent con memoria de conversación y seis herramientas HTTP (insights de campañas, conjuntos y anuncios, lista de campañas, resumen de cuenta y rangos de fechas personalizados) responde preguntas como *“¿qué campaña tuvo mejor CPL esta semana?”*.</p>
+  <div class="chips"><span class='chip'>AI Agent</span><span class='chip'>Chat de n8n</span><span class='chip'>Google Analytics</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Herramientas del agente</span><span class='chip'>Memoria de conversación</span><span class='chip'>Meta Graph API</span><span class='chip'>Modelos de lenguaje</span><span class='chip'>OpenAI</span></div>
+  <div class="demo" data-slug="meta-ads-chat-ia-con-lenguaje-natural"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/meta-ads-chat-ia-con-lenguaje-natural">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Inteligencia artificial" id="transcribir-audio-openai">
+  <p class="cat">Inteligencia artificial · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>🎙️ Transcribir audio (OpenAI)</h3>
+  <p class="desc">Formulario para subir un audio (WhatsApp, reunión, entrevista) y obtener la transcripción con Whisper de OpenAI.</p>
+  <div class="chips"><span class='chip'>Formularios n8n</span><span class='chip'>OpenAI</span></div>
+  <div class="demo" data-slug="transcribir-audio-openai"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/transcribir-audio-openai">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Inteligencia artificial" id="whatsapp-gasto-y-mensajes-herramienta-del-chat">
+  <p class="cat">Inteligencia artificial · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>🔧 WhatsApp - Gasto y mensajes (herramienta del chat)</h3>
+  <p class="desc">Herramienta del chat de IA: consulta mensajes y gasto de WhatsApp Business por rango de fechas y convierte el gasto a soles.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Meta Graph API</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="whatsapp-gasto-y-mensajes-herramienta-del-chat"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/whatsapp-gasto-y-mensajes-herramienta-del-chat">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="li-agentes-1-tendencias-linkedin-alarma-10x">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 9 nodos · <span class="new">nuevo</span></p>
+  <h3>LI Agentes 1 · Tendencias LinkedIn + Alarma 10x</h3>
+  <p class="desc">Cada día lee posts públicos del nicho contable en LinkedIn (Apify), calcula la media de interacción y alerta si un post la supera 10 veces.</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Gmail</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="li-agentes-1-tendencias-linkedin-alarma-10x"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/li-agentes-1-tendencias-linkedin-alarma-10x">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="li-agentes-2-redactor-experto">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>LI Agentes 2 · Redactor experto</h3>
+  <p class="desc">Formulario: un equipo de agentes expertos (NIIF, NIA, SUNAT, IA) redacta el post, un revisor técnico lo audita con fuentes oficiales y se envía a aprobación.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Formularios n8n</span><span class='chip'>Modelos de lenguaje</span><span class='chip'>OpenAI</span><span class='chip'>SUNAT</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="li-agentes-2-redactor-experto"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/li-agentes-2-redactor-experto">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="li-agentes-3-aprobar-y-publicar">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 22 nodos · <span class="new">nuevo</span></p>
+  <h3>LI Agentes 3 · Aprobar y publicar</h3>
+  <p class="desc">Subflujo por post: genera la imagen, pide aprobación por correo, espera la hora ideal y publica en LinkedIn.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Drive</span><span class='chip'>LinkedIn</span><span class='chip'>OpenAI</span><span class='chip'>Subflujos</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="li-agentes-3-aprobar-y-publicar"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/li-agentes-3-aprobar-y-publicar">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="li-agentes-4-rendimiento-que-avisa-al-redactor">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 11 nodos · <span class="new">nuevo</span></p>
+  <h3>LI Agentes 4 · Rendimiento que avisa al Redactor</h3>
+  <p class="desc">Cada día mide el rendimiento de los posts publicados (métricas públicas vía Apify), lo compara con la media y guarda el aprendizaje para el redactor.</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Gmail</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="li-agentes-4-rendimiento-que-avisa-al-redactor"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/li-agentes-4-rendimiento-que-avisa-al-redactor">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="li-agentes-5-entregar-carrusel-al-pc-disco-d">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>LI Agentes 5 · Entregar carrusel al PC (disco D)</h3>
+  <p class="desc">Webhook con token que devuelve las slides de un post de carrusel para que un script local arme el PDF.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Webhooks</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="li-agentes-5-entregar-carrusel-al-pc-disco-d"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/li-agentes-5-entregar-carrusel-al-pc-disco-d">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-1-tendencias-alarma-10x">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 9 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 1 · Tendencias + Alarma 10x</h3>
+  <p class="desc">Cada día busca videos del nicho contable en YouTube (Apify), calcula la media y alerta si un video la supera 10 veces.</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Gmail</span><span class='chip'>Programación (cron)</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="yt-agentes-1-tendencias-alarma-10x"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-1-tendencias-alarma-10x">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-2-guionista-con-gancho">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 2 · Guionista con gancho</h3>
+  <p class="desc">Formulario que genera un guion por escenas con gancho en el primer segundo, usando tendencias del nicho y aprendizajes de retención.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>Modelos de lenguaje</span><span class='chip'>OpenAI</span><span class='chip'>SUNAT</span><span class='chip'>YouTube</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="yt-agentes-2-guionista-con-gancho"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-2-guionista-con-gancho">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-3-miniaturas-y-escenas">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 3 · Miniaturas y escenas</h3>
+  <p class="desc">Con el ID de un guion genera 10 miniaturas (la IA puntúa y elige las 3 mejores) y una imagen por escena en Drive.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>Google Drive</span><span class='chip'>OpenAI</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="yt-agentes-3-miniaturas-y-escenas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-3-miniaturas-y-escenas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-4-subida-a-la-hora-ideal">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 4 · Subida a la hora ideal</h3>
+  <p class="desc">Recibe el video final, lo sube a YouTube como privado, pide aprobación por correo y lo programa a la hora de mayor audiencia.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="yt-agentes-4-subida-a-la-hora-ideal"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-4-subida-a-la-hora-ideal">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-5-retencion-que-avisa-al-guionista">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 11 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 5 · Retención que avisa al guionista</h3>
+  <p class="desc">Cada día mide la retención de los videos (YouTube Analytics), guarda el aprendizaje para el guionista y avisa si la gente se va al inicio.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Programación (cron)</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="yt-agentes-5-retencion-que-avisa-al-guionista"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-5-retencion-que-avisa-al-guionista">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Agentes de contenido (YouTube y LinkedIn)" id="yt-agentes-6-entregar-carpeta-al-pc-disco-d">
+  <p class="cat">Agentes de contenido (YouTube y LinkedIn) · 8 nodos · <span class="new">nuevo</span></p>
+  <h3>YT Agentes 6 · Entregar carpeta al PC (disco D)</h3>
+  <p class="desc">Webhook con token que empaqueta en ZIP la carpeta de un guion (miniaturas, escenas y guion) para descargarla en la PC.</p>
+  <div class="chips"><span class='chip'>Compresión (ZIP)</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Google Drive</span><span class='chip'>Webhooks</span><span class='chip'>YouTube</span></div>
+  <div class="demo" data-slug="yt-agentes-6-entregar-carpeta-al-pc-disco-d"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/yt-agentes-6-entregar-carpeta-al-pc-disco-d">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-4">
+  <p class="cat">Prospección y generación de leads · 70 nodos</p>
+  <h3>Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia</h3>
+  <p class="desc">Convierte correos entrantes en <strong>leads accionables</strong>. Vigila un buzón de Gmail y clasifica cada correo: <strong>solicitudes de cotización</strong> de entidades (extrae entidad, plazo y remitente con reglas y regex), <strong>descargas de brochure</strong> desde la web (nombre, curso, correo, teléfono) y reenvíos internos. Registra cada lead en Google Sheets, actualiza campos personalizados del contacto en el <strong>CRM conversacional ChatLevel</strong> vía API y dispara un flujo de <strong>WhatsApp</strong> al vendedor asignado.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-4"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-4">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure">
+  <p class="cat">Prospección y generación de leads · 70 nodos</p>
+  <h3>Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia Asesora</h3>
+  <p class="desc">Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón de una vendedora: misma lógica de clasificación de correos, registro en Google Sheets, actualización del contacto en ChatLevel y aviso por WhatsApp.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-3">
+  <p class="cat">Prospección y generación de leads · 70 nodos</p>
+  <h3>Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia Director</h3>
+  <p class="desc">Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón de otro vendedor, con un filtro de asunto más flexible para los avisos de brochure.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-3"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-3">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-2">
+  <p class="cat">Prospección y generación de leads · 52 nodos</p>
+  <h3>Aviso de Solicitudes de Cotización y de Descarga de Brochure y Asesora - Academia email capacitacion</h3>
+  <p class="desc">Variante del flujo *Aviso de solicitudes de cotización y brochure* para el buzón general del área de capacitación (sin la rama de reenvíos internos).</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-2"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/aviso-de-solicitudes-de-cotizacion-y-de-descarga-de-brochure-2">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="avisos-linkedin-api-io">
+  <p class="cat">Prospección y generación de leads · 4 nodos</p>
+  <h3>Avisos Linkedin API IO</h3>
+  <p class="desc">Recibe por webhook los eventos de la herramienta de outreach de LinkedIn, filtra solo las <strong>respuestas de prospectos</strong>, avisa al vendedor por Gmail y marca en Google Sheets que el lead respondió.</p>
+  <div class="chips"><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="avisos-linkedin-api-io"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/avisos-linkedin-api-io">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="ofertas-laborales-academia">
+  <p class="cat">Prospección y generación de leads · 83 nodos</p>
+  <h3>Ofertas_laborales Academia</h3>
+  <p class="desc">Monitor programado de <strong>ofertas laborales por perfil</strong> (contabilidad, finanzas, analista, controller, compliance, costos, ERP/SAP, etc.). Para cada perfil consulta portales de empleo y Firecrawl, normaliza las ofertas con código y las sincroniza (upsert) en <strong>Airtable</strong>, con pausas entre llamadas para respetar límites.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Firecrawl</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="ofertas-laborales-academia"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/ofertas-laborales-academia">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="prospeccion-leads-linkedin">
+  <p class="cat">Prospección y generación de leads · 19 nodos</p>
+  <h3>Prospección Leads Linkedin</h3>
+  <p class="desc">Pipeline de <strong>identificación de decisores B2B en LinkedIn</strong>. Una tarea de Apify busca perfiles por cargo objetivo (p. ej. *Gerente de Administración y Finanzas*), se filtran solo perfiles reales, se separa nombre y cargo, y cada lead se guarda sin duplicados en Google Sheets con un estado de pipeline. Luego un loop por lotes (con pausas para respetar límites de API) los importa a una lista de <strong>Waalaxy</strong> para el outreach. Cuando un prospecto responde, Waalaxy dispara un webhook: n8n avisa al equipo comercial por email y registra el lead en *Leads Calificados*.</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Waalaxy</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="prospeccion-leads-linkedin"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/prospeccion-leads-linkedin">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="seace-cotizar-descargar-archivos">
+  <p class="cat">Prospección y generación de leads · 10 nodos</p>
+  <h3>SEACE Cotizar - Descargar Archivos</h3>
+  <p class="desc">Formulario que dispara un actor de Apify para <strong>descargar automáticamente los documentos de una contratación menor</strong> en SEACE (requerimiento y archivos de la sección Cotizar). El actor devuelve los archivos en base64 a un webhook; n8n los convierte en adjuntos y los envía por Gmail (o avisa si no hubo archivos).</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>SEACE</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="seace-cotizar-descargar-archivos"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/seace-cotizar-descargar-archivos">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="seace-multi-keyword-monitor-2-0">
+  <p class="cat">Prospección y generación de leads · 7 nodos</p>
+  <h3>SEACE Multi-Keyword Monitor 2.0</h3>
+  <p class="desc">Detección de <strong>oportunidades B2B en compras públicas</strong> (SEACE, Perú). Scrapers en Apify (Playwright + proxy residencial) buscan ~20 palabras clave varias veces al día y envían los resultados a este webhook. n8n deduplica por ID de procedimiento, agrupa por palabra clave y envía un reporte HTML al equipo comercial. Cada oportunidad trae un botón que abre el formulario de descarga <strong>precargado</strong> con los datos del procedimiento.</p>
+  <div class="chips"><span class='chip'>Gmail</span><span class='chip'>SEACE</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="seace-multi-keyword-monitor-2-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/seace-multi-keyword-monitor-2-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Prospección y generación de leads" id="seace-pro-descargar-documentos">
+  <p class="cat">Prospección y generación de leads · 8 nodos</p>
+  <h3>SEACE PRO - Descargar Documentos</h3>
+  <p class="desc">Versión para <strong>SEACE PRO</strong> (procedimientos de más de 8 UIT): el formulario recibe ID de referencia, entidad y servicio, ejecuta un actor de Apify que busca el procedimiento con varias estrategias y descarga todos sus documentos, y n8n los envía por correo como adjuntos.</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>SEACE</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="seace-pro-descargar-documentos"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/seace-pro-descargar-documentos">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="cobranza-chatlevel-whatsapp-loop-seguro-3-0">
+  <p class="cat">CRM, ventas y cobranza · 38 nodos</p>
+  <h3>Cobranza ChatLevel WhatsApp - Loop Seguro 3.0</h3>
+  <p class="desc"><strong>Cobranza automática semanal</strong>. Lee las matrículas en cuotas desde Google Sheets, calcula para cada alumno la deuda vencida (cuotas, vencimientos y días de atraso), y para quienes tienen deuda actualiza los campos del contacto en ChatLevel (curso, total, cantidad y detalle de cuotas) y envía una plantilla de WhatsApp de cobranza. Procesa uno por uno con pausas para no saturar la API.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="cobranza-chatlevel-whatsapp-loop-seguro-3-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/cobranza-chatlevel-whatsapp-loop-seguro-3-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="eventos-mercado-pago">
+  <p class="cat">CRM, ventas y cobranza · 2 nodos</p>
+  <h3>eventos_mercado_pago</h3>
+  <p class="desc">Webhook receptor de eventos de <strong>Mercado Pago</strong> (notificaciones de pago), base para conciliar pagos con las ventas.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Mercado Pago</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="eventos-mercado-pago"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/eventos-mercado-pago">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="recepcion-datos-inscritos-evento-presencial">
+  <p class="cat">CRM, ventas y cobranza · 11 nodos · <span class="new">nuevo</span></p>
+  <h3>Recepción datos Inscritos Evento Presencial</h3>
+  <p class="desc">Recibe los inscritos de un evento presencial y los registra en Google Sheets y en el CRM.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="recepcion-datos-inscritos-evento-presencial"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/recepcion-datos-inscritos-evento-presencial">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="recepcion-datos-inscritos-web">
+  <p class="cat">CRM, ventas y cobranza · 43 nodos</p>
+  <h3>Recepción datos inscritos web</h3>
+  <p class="desc">Sincronización de <strong>matrículas</strong> desde el sistema de ventas. Recibe cada negociación por webhook, la transforma (una fila por curso, valor de venta e IGV, cuotas y vencimientos dinámicos, teléfono normalizado con código de país) y la registra en Google Sheets. Después hace un <strong>upsert del contacto en ChatLevel</strong> (busca por teléfono; actualiza o crea) y dispara un flujo de bienvenida por WhatsApp. Las actualizaciones de datos personales se tratan en una rama aparte (append-or-update por documento).</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="recepcion-datos-inscritos-web"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/recepcion-datos-inscritos-web">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="recepcion-de-datos-de-ventas-portal-academia-2-0">
+  <p class="cat">CRM, ventas y cobranza · 22 nodos</p>
+  <h3>Recepción de Datos de Ventas - Portal Academia 2.0</h3>
+  <p class="desc">Recibe ventas del portal por webhook, las registra en Google Sheets según su tipo y sincroniza el contacto en ChatLevel (busca, crea si no existe) disparando el flujo de WhatsApp correspondiente.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="recepcion-de-datos-de-ventas-portal-academia-2-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/recepcion-de-datos-de-ventas-portal-academia-2-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="recepcion-de-leads-de-chat-level">
+  <p class="cat">CRM, ventas y cobranza · 4 nodos</p>
+  <h3>Recepción de Leads de Chat Level</h3>
+  <p class="desc">Webhook que recibe los leads capturados por el chatbot de ChatLevel y los crea como contactos en <strong>Google Contacts</strong>, respondiendo al webhook al terminar.</p>
+  <div class="chips"><span class='chip'>Google Contacts</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="recepcion-de-leads-de-chat-level"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/recepcion-de-leads-de-chat-level">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="sus-encuesta-comunidad-chatlevel">
+  <p class="cat">CRM, ventas y cobranza · 17 nodos · <span class="new">nuevo</span></p>
+  <h3>SUS · Encuesta comunidad → ChatLevel</h3>
+  <p class="desc">Recibe cada respuesta de una encuesta de Google Forms (vía Apps Script), busca o crea el contacto en ChatLevel y dispara el flujo de bienvenida.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="sus-encuesta-comunidad-chatlevel"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sus-encuesta-comunidad-chatlevel">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="sus-formulario-meta-chatlevel">
+  <p class="cat">CRM, ventas y cobranza · 23 nodos · <span class="new">nuevo</span></p>
+  <h3>SUS · Formulario Meta → ChatLevel</h3>
+  <p class="desc">Recibe los leads de formularios de Meta Ads y los carga en ChatLevel (busca o crea el contacto y dispara el flujo de entrada).</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Data Tables de n8n</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="sus-formulario-meta-chatlevel"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sus-formulario-meta-chatlevel">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="CRM, ventas y cobranza" id="webhook-zoom-academia-webinar-3-0">
+  <p class="cat">CRM, ventas y cobranza · 101 nodos</p>
+  <h3>Webhook Zoom Academia Webinar 3.0</h3>
+  <p class="desc">Gestión de <strong>inscritos a webinars de Zoom</strong>. Recibe los eventos del webhook de Zoom, normaliza los datos del registrante según el webinar, los registra en Google Sheets y sincroniza el contacto en ChatLevel para enviar confirmaciones y recordatorios por WhatsApp.</p>
+  <div class="chips"><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="webhook-zoom-academia-webinar-3-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/webhook-zoom-academia-webinar-3-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-dashboard-de-metricas">
+  <p class="cat">Dashboards y paneles · 11 nodos</p>
+  <h3>Academia - Dashboard de Métricas</h3>
+  <p class="desc">Dashboard web servido por n8n: un webhook GET lee leads, eventos y ventas desde Google Sheets, combina los datos, calcula métricas y responde con una página HTML del dashboard.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-dashboard-de-metricas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-dashboard-de-metricas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-gasto-de-meta-ads-por-curso">
+  <p class="cat">Dashboards y paneles · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>📈 Academia - Gasto de Meta Ads por curso</h3>
+  <p class="desc">Cada día trae de la Graph API el gasto mensual por conjunto de anuncios y actualiza el presupuesto con el curso sugerido por palabras clave.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Meta Graph API</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="academia-gasto-de-meta-ads-por-curso"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-gasto-de-meta-ads-por-curso">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-panel-de-finanzas-costos-cursos-y-resultados">
+  <p class="cat">Dashboards y paneles · 25 nodos · <span class="new">nuevo</span></p>
+  <h3>📅 Academia - Panel de finanzas (costos, cursos y resultados)</h3>
+  <p class="desc">Panel de finanzas con pestañas de costos, cursos y estado de resultados, más una API para editar; al crear un curso agenda sus clases en Google Calendar.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Subflujos</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-panel-de-finanzas-costos-cursos-y-resultados"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-panel-de-finanzas-costos-cursos-y-resultados">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-portal-auth-2-0">
+  <p class="cat">Dashboards y paneles · 11 nodos</p>
+  <h3>Academia - Portal &amp; Auth 2.0</h3>
+  <p class="desc"><strong>Portal interno con login</strong> construido solo con n8n: página de login, validación de credenciales, emisión de un token firmado con HMAC y verificación del token en cada visita al portal (que enlaza a los dashboards y herramientas del equipo).</p>
+  <div class="chips"><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-portal-auth-2-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-portal-auth-2-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-simulador-ifrs-18">
+  <p class="cat">Dashboards y paneles · 3 nodos</p>
+  <h3>Academia - Simulador IFRS 18</h3>
+  <p class="desc">Simulador interactivo de <strong>NIIF 18 (IFRS 18)</strong> servido como página web desde un webhook de n8n, usado como recurso educativo y de captación.</p>
+  <div class="chips"><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-simulador-ifrs-18"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-simulador-ifrs-18">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="academia-simulador-ifrs-18-v2-fases-1-y-2">
+  <p class="cat">Dashboards y paneles · 8 nodos · <span class="new">nuevo</span></p>
+  <h3>Academia - Simulador IFRS 18 v2 (Fases 1 y 2)</h3>
+  <p class="desc">Simulador NIIF 18: página HTML que calcula en el navegador y una API que lee el mapeo del plan contable a NIIF 18.</p>
+  <div class="chips"><span class='chip'>Google Sheets</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="academia-simulador-ifrs-18-v2-fases-1-y-2"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-simulador-ifrs-18-v2-fases-1-y-2">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="dashboard-educativo-academia">
+  <p class="cat">Dashboards y paneles · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>🎓 Dashboard Educativo - Academia</h3>
+  <p class="desc">Dashboard educativo que unifica encuestas a docentes, iniciales y finales: satisfacción, programas, tendencia y voz del alumno.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="dashboard-educativo-academia"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/dashboard-educativo-academia">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="dashboard-ventas-academia-3-0">
+  <p class="cat">Dashboards y paneles · 6 nodos</p>
+  <h3>Dashboard Ventas Academia 3.0</h3>
+  <p class="desc">Dashboard de ventas servido como página web desde un webhook: lee las ventas de Google Sheets, calcula métricas y genera el HTML.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="dashboard-ventas-academia-3-0"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/dashboard-ventas-academia-3-0">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="firma-contable-portal-auth">
+  <p class="cat">Dashboards y paneles · 10 nodos · <span class="new">nuevo</span></p>
+  <h3>🔐 Firma Contable - Portal &amp; Auth</h3>
+  <p class="desc">Portal con acceso por correo y contraseña (token de 12 h) que enlaza el panel y los formularios internos sin pedir otra clave.</p>
+  <div class="chips"><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="firma-contable-portal-auth"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/firma-contable-portal-auth">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="meta-ads-dashboard-academia">
+  <p class="cat">Dashboards y paneles · 18 nodos · <span class="new">nuevo</span></p>
+  <h3>📊 Meta Ads Dashboard - Academia</h3>
+  <p class="desc">Dashboard web de Meta Ads: un webhook consulta la Graph API en lote y responde una página con KPIs, campañas, audiencia y un chatbot de IA.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Analytics</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Meta Graph API</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="meta-ads-dashboard-academia"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/meta-ads-dashboard-academia">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Dashboards y paneles" id="panel-firma-contable-clientes-propuestas-servicios-y-proyect">
+  <p class="cat">Dashboards y paneles · 20 nodos · <span class="new">nuevo</span></p>
+  <h3>🗂️ Panel Firma Contable - Clientes, Propuestas, Servicios y Proyectos</h3>
+  <p class="desc">Panel web de clientes y propuestas sobre Google Sheets: edita solo columnas manuales, con clave de acceso y control de conflictos.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="panel-firma-contable-clientes-propuestas-servicios-y-proyect"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/panel-firma-contable-clientes-propuestas-servicios-y-proyect">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="academia-aviso-de-pagos-de-la-semana">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>📧 Academia - Aviso de pagos de la semana</h3>
+  <p class="desc">Cada lunes lee la hoja de costos con un subflujo y envía por correo los pagos de la semana al equipo.</p>
+  <div class="chips"><span class='chip'>Gmail</span><span class='chip'>Programación (cron)</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="academia-aviso-de-pagos-de-la-semana"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/academia-aviso-de-pagos-de-la-semana">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="alta-de-clientes-clientes-maestro">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>🧾 Alta de clientes - Clientes maestro</h3>
+  <p class="desc">Formulario de alta de clientes con código automático, validación de RUC, bloqueo de duplicados y control de altas simultáneas.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Formularios n8n</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="alta-de-clientes-clientes-maestro"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/alta-de-clientes-clientes-maestro">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="cambio-de-estado-de-propuesta-propuestas">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 18 nodos · <span class="new">nuevo</span></p>
+  <h3>🔄 Cambio de estado de propuesta - Propuestas</h3>
+  <p class="desc">Formulario para cambiar el estado de una propuesta; si se gana crea el servicio vinculado y si se pierde exige el motivo.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Formularios n8n</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="cambio-de-estado-de-propuesta-propuestas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/cambio-de-estado-de-propuesta-propuestas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="costos-academia-leer-costos-y-gastos">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>Costos Academia: leer costos y gastos</h3>
+  <p class="desc">Subflujo que lee la hoja de costos y gastos fijos y devuelve categorías, ítems y fechas de pago estructurados.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Subflujos</span></div>
+  <div class="demo" data-slug="costos-academia-leer-costos-y-gastos"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/costos-academia-leer-costos-y-gastos">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="facturas-no-domiciliados-drive-capacitacion">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 31 nodos · <span class="new">nuevo</span></p>
+  <h3>Facturas No Domiciliados → Drive (capacitacion)</h3>
+  <p class="desc">Lee el correo una vez por día y sube a Drive, por año y mes, las facturas de proveedores del exterior (pasa a PDF los enlaces de pago).</p>
+  <div class="chips"><span class='chip'>Apify</span><span class='chip'>ChatLevel (CRM + WhatsApp)</span><span class='chip'>Gmail</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>IMAP</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Programación (cron)</span><span class='chip'>Vimeo</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="facturas-no-domiciliados-drive-capacitacion"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/facturas-no-domiciliados-drive-capacitacion">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="nueva-propuesta-propuestas">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 16 nodos · <span class="new">nuevo</span></p>
+  <h3>📝 Nueva propuesta - Propuestas</h3>
+  <p class="desc">Formulario de dos páginas para registrar propuestas comerciales con numeración automática y listas vivas de clientes y servicios.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Formularios n8n</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="nueva-propuesta-propuestas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/nueva-propuesta-propuestas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="programar-trabajo-programacion">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>📅 Programar trabajo - Programación</h3>
+  <p class="desc">Formulario para programar horas por colaborador, proyecto y día: reparte rangos, salta feriados y avisa sobrecargas.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Formularios n8n</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="programar-trabajo-programacion"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/programar-trabajo-programacion">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="registro-semanal-de-horas-form1">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>⏱️ Registro semanal de horas - Form1</h3>
+  <p class="desc">Formulario público de dos páginas que registra horas semanales por proyecto y bloquea semanas duplicadas.</p>
+  <div class="chips"><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Formularios n8n</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="registro-semanal-de-horas-form1"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/registro-semanal-de-horas-form1">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="tareas-asignar-tarea">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>📝 Tareas: asignar tarea</h3>
+  <p class="desc">Formulario del portal para asignar tareas: valida la sesión, guarda la tarea en una hoja y envía un correo con botón para completarla.</p>
+  <div class="chips"><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="tareas-asignar-tarea"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/tareas-asignar-tarea">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="tareas-completar-tarea">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 15 nodos · <span class="new">nuevo</span></p>
+  <h3>✅ Tareas: completar tarea</h3>
+  <p class="desc">Formulario al que se entra desde el correo de la tarea: pide horas y comentario, la marca como completada y avisa a quien la asignó.</p>
+  <div class="chips"><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="tareas-completar-tarea"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/tareas-completar-tarea">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="tareas-resumen-diario">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>📧 Tareas: resumen diario</h3>
+  <p class="desc">De lunes a viernes envía a cada colaborador un correo con sus tareas vencidas, de hoy y por vencer, con botón para completarlas.</p>
+  <div class="chips"><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="tareas-resumen-diario"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/tareas-resumen-diario">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Gestión interna (tareas, horas, propuestas y finanzas)" id="tareas-revisar-tarea">
+  <p class="cat">Gestión interna (tareas, horas, propuestas y finanzas) · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>🔎 Tareas: revisar tarea</h3>
+  <p class="desc">Formulario para revisar tareas completadas: marcarlas como revisadas o devolverlas con comentario y aviso por correo.</p>
+  <div class="chips"><span class='chip'>Formularios n8n</span><span class='chip'>Gmail</span><span class='chip'>HTTP / APIs REST</span></div>
+  <div class="demo" data-slug="tareas-revisar-tarea"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/tareas-revisar-tarea">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="reconciliacion-nocturna-de-encuestas-airtablesheets">
+  <p class="cat">Encuestas y datos académicos · 13 nodos · <span class="new">nuevo</span></p>
+  <h3>Reconciliación nocturna de encuestas (Airtable→Sheets)</h3>
+  <p class="desc">Cada noche compara Airtable con Google Sheets y completa las respuestas de encuestas que no se sincronizaron.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Gmail</span><span class='chip'>Google Sheets</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="reconciliacion-nocturna-de-encuestas-airtablesheets"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/reconciliacion-nocturna-de-encuestas-airtablesheets">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-especializaciones-1-2">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (11c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (especializaciones, 11 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-especializaciones-1-2"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-especializaciones-1-2">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-especializaciones-1">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (13c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (especializaciones, 13 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-especializaciones-1"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-especializaciones-1">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-especializaciones-2">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (24c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (especializaciones, 24 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-especializaciones-2"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-especializaciones-2">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-talleres-10c">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Talleres (10c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (talleres, 10 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-talleres-10c"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-talleres-10c">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-talleres-13c">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Talleres (13c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (talleres, 13 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-talleres-13c"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-talleres-13c">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-al-docente-talleres-9c">
+  <p class="cat">Encuestas y datos académicos · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta al Docente - Talleres (9c)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta al docente (talleres, 9 criterios) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-al-docente-talleres-9c"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-al-docente-talleres-9c">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-final-generica">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta Final (genérica)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta final (genérica) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-final-generica"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-final-generica">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-final-ia-contable">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta Final - IA Contable</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta final del curso de IA contable de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-final-ia-contable"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-final-ia-contable">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-inicial-generica">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta Inicial (genérica)</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta inicial (genérica) de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-inicial-generica"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-inicial-generica">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-inicial-ia-contable">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta Inicial - IA Contable</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta inicial del curso de IA contable de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-inicial-ia-contable"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-inicial-ia-contable">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Encuestas y datos académicos" id="sync-airtable-sheets-encuesta-inicial-niif">
+  <p class="cat">Encuestas y datos académicos · 4 nodos · <span class="new">nuevo</span></p>
+  <h3>Sync Airtable-Sheets - Encuesta Inicial - NIIF</h3>
+  <p class="desc">Sincroniza las respuestas de la encuesta inicial del curso de NIIF de Airtable a Google Sheets.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="sync-airtable-sheets-encuesta-inicial-niif"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/sync-airtable-sheets-encuesta-inicial-niif">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Contenido y medios" id="meet-drive-a-vimeo">
+  <p class="cat">Contenido y medios · 26 nodos</p>
+  <h3>Meet Drive a Vimeo</h3>
+  <p class="desc">Publica automáticamente las <strong>grabaciones de clases</strong> en Vimeo: busca videos nuevos en Google Drive, los registra en una Data Table de n8n, los comparte y crea el video en Vimeo por *pull* (Vimeo descarga desde la URL), marcando cada clase como subida o con error. Incluye la validación del webhook de Zoom para grabaciones.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>Google Drive</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>Procesamiento por lotes</span><span class='chip'>Programación (cron)</span><span class='chip'>Vimeo</span><span class='chip'>Webhooks</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="meet-drive-a-vimeo"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/meet-drive-a-vimeo">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Contenido y medios" id="publicacion-en-redes-sociales">
+  <p class="cat">Contenido y medios · 25 nodos</p>
+  <h3>Publicación en Redes Sociales</h3>
+  <p class="desc">Publicación programada en <strong>redes sociales</strong> desde un calendario editorial en Airtable: busca las publicaciones pendientes, las enruta por red (LinkedIn, Facebook, Instagram) y actualiza el estado de cada registro.</p>
+  <div class="chips"><span class='chip'>Airtable</span><span class='chip'>Esperas y aprobaciones</span><span class='chip'>HTTP / APIs REST</span><span class='chip'>LinkedIn</span><span class='chip'>Meta Graph API</span><span class='chip'>Programación (cron)</span></div>
+  <div class="demo" data-slug="publicacion-en-redes-sociales"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/publicacion-en-redes-sociales">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Contenido y medios" id="zoom-recording-to-vimeo-pull-informes">
+  <p class="cat">Contenido y medios · 10 nodos</p>
+  <h3>Zoom Recording to Vimeo (Pull) informes</h3>
+  <p class="desc">Webhook de Zoom que, cuando una grabación termina de procesarse, toma el MP4 y lo sube a <strong>Vimeo por pull</strong>. Incluye la validación de URL que exige Zoom.</p>
+  <div class="chips"><span class='chip'>HTTP / APIs REST</span><span class='chip'>Vimeo</span><span class='chip'>Webhooks</span><span class='chip'>Zoom</span></div>
+  <div class="demo" data-slug="zoom-recording-to-vimeo-pull-informes"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/zoom-recording-to-vimeo-pull-informes">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="automatizacion-de-calendario">
+  <p class="cat">Operaciones y utilidades · 3 nodos</p>
+  <h3>Automatización de Calendario</h3>
+  <p class="desc">Prueba de concepto para crear eventos en <strong>Google Calendar</strong> desde n8n.</p>
+  <div class="chips"><span class='chip'>Google Calendar</span></div>
+  <div class="demo" data-slug="automatizacion-de-calendario"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/automatizacion-de-calendario">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="error-wf">
+  <p class="cat">Operaciones y utilidades · 3 nodos</p>
+  <h3>Error WF</h3>
+  <p class="desc"><strong>Flujo central de manejo de errores</strong>: lo usan los demás flujos como *Error Workflow* y envía un email con el detalle cada vez que una ejecución en producción falla.</p>
+  <div class="chips"><span class='chip'>Error Trigger</span><span class='chip'>Gmail</span></div>
+  <div class="demo" data-slug="error-wf"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/error-wf">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="inventario-de-formularios-google-sls-academia">
+  <p class="cat">Operaciones y utilidades · 8 nodos</p>
+  <h3>Inventario de Formularios Google (SLS + Academia)</h3>
+  <p class="desc">Inventario de <strong>Google Forms</strong> de dos cuentas: lista los formularios de cada cuenta en Google Drive, los etiqueta, los une y los escribe en una hoja de cálculo nueva.</p>
+  <div class="chips"><span class='chip'>Google Drive</span><span class='chip'>Google Sheets</span></div>
+  <div class="demo" data-slug="inventario-de-formularios-google-sls-academia"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/inventario-de-formularios-google-sls-academia">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="listar-sheets-deteccion-de-respuestas-vinculadas">
+  <p class="cat">Operaciones y utilidades · 6 nodos</p>
+  <h3>Listar Sheets (detección de respuestas vinculadas)</h3>
+  <p class="desc">Lista las hojas de cálculo de dos cuentas de Google Drive y las etiqueta para detectar cuáles están vinculadas como respuestas de formularios.</p>
+  <div class="chips"><span class='chip'>Google Drive</span></div>
+  <div class="demo" data-slug="listar-sheets-deteccion-de-respuestas-vinculadas"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/listar-sheets-deteccion-de-respuestas-vinculadas">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="utilidad-cargar-lista-en-contactos-especiales">
+  <p class="cat">Operaciones y utilidades · 5 nodos · <span class="new">nuevo</span></p>
+  <h3>Utilidad · Cargar lista en contactos especiales</h3>
+  <p class="desc">Utilidad para cargar una lista de números en la tabla de contactos especiales con un mismo tipo.</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="utilidad-cargar-lista-en-contactos-especiales"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/utilidad-cargar-lista-en-contactos-especiales">Código y README en GitHub →</a>
+</article>
+<article class="card" data-cat="Operaciones y utilidades" id="utilidad-sacar-numero-de-contactos-especiales">
+  <p class="cat">Operaciones y utilidades · 6 nodos · <span class="new">nuevo</span></p>
+  <h3>Utilidad · Sacar número de contactos especiales</h3>
+  <p class="desc">Utilidad para borrar un número de la tabla de contactos especiales (limpiar pruebas o aplicar "no contactar").</p>
+  <div class="chips"><span class='chip'>Data Tables de n8n</span><span class='chip'>Webhooks</span></div>
+  <div class="demo" data-slug="utilidad-sacar-numero-de-contactos-especiales"><button type="button" class="btn">Ver el diagrama interactivo</button></div>
+  <a class="link" href="https://github.com/KevinMarcos26/n8n-portfolio/tree/main/workflows/utilidad-sacar-numero-de-contactos-especiales">Código y README en GitHub →</a>
+</article>
+  </section>
+  <footer>Flujos anonimizados: nombres de clientes y personas, credenciales, tokens, correos, teléfonos e IDs reemplazados por marcadores (<code>YOUR_…</code>, <code>user@example.com</code>). Diagramas con el componente oficial <code>n8n-demo</code>. Hecho por <a href="https://kevinmarcos26.github.io/?de=portfolio">Kevin Agüi Manera</a>.</footer>
+</main>
+<script>
+  async function cargar(box) {
+    const btn = box.querySelector('.btn'); if (!btn) return;
+    btn.textContent = 'Cargando…';
+    const wf = await (await fetch('flows/' + box.dataset.slug + '.json')).text();
+    const demo = document.createElement('n8n-demo');
+    demo.setAttribute('workflow', wf); demo.setAttribute('clicktointeract', 'true');
+    box.replaceChildren(demo); box.classList.add('loaded');
+  }
+  document.querySelectorAll('.demo .btn').forEach(b => b.addEventListener('click', () => cargar(b.parentElement)));
+  let cat = '', q = '';
+  function filtrar() {
+    document.querySelectorAll('.card').forEach(c => {
+      const okCat = !cat || c.dataset.cat === cat;
+      const okQ = !q || c.textContent.toLowerCase().includes(q);
+      c.hidden = !(okCat && okQ);
+    });
+  }
+  document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach(x => x.classList.toggle('on', x === b)); cat = b.dataset.cat; filtrar();
+  }));
+  document.querySelector('.search').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); filtrar(); });
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) { el.scrollIntoView(); cargar(el.querySelector('.demo')); } }
+</script>
+</body>
+</html>

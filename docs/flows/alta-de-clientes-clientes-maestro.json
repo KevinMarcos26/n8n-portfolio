@@ -1,0 +1,704 @@
+{
+  "name": "🧾 Alta de clientes - Clientes maestro",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Alta de cliente nuevo",
+        "formDescription": "Completa todos los campos para registrar al cliente en la hoja «Clientes maestro». El código de cliente (CLI####) se asigna automáticamente. Si algún dato no aplica, escribe N/A.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nombre comercial",
+              "fieldName": "nombre_comercial",
+              "placeholder": "Ej.: Caja Huancayo",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Cliente (razón social)",
+              "fieldName": "razon_social",
+              "placeholder": "Ej.: CAJA MUNICIPAL DE AHORRO Y CRÉDITO DE HUANCAYO S.A.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Grupo",
+              "fieldName": "grupo",
+              "placeholder": "Grupo empresarial al que pertenece. Escribe N/A si no aplica",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "RUC",
+              "fieldName": "ruc",
+              "placeholder": "11 dígitos (Perú). Del extranjero: NIT u otra identificación",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Actividad económica",
+              "fieldType": "textarea",
+              "fieldName": "actividad",
+              "placeholder": "Ej.: Principal - 6419 - OTROS TIPOS DE INTERMEDIACIÓN MONETARIA",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contacto",
+              "fieldName": "contacto",
+              "placeholder": "Nombre y apellido de la persona de contacto",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Cargo",
+              "fieldName": "cargo",
+              "placeholder": "Ej.: Gerente de Administración y Finanzas",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Correo",
+              "fieldType": "email",
+              "fieldName": "correo",
+              "placeholder": "user@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Instagram",
+              "fieldName": "instagram",
+              "placeholder": "@usuario (escribe N/A si no tiene)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Celular",
+              "fieldName": "celular",
+              "placeholder": "Ej.: 945 035 341",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Teléfono central",
+              "fieldName": "telefono",
+              "placeholder": "Ej.: (01) 213-5660 (escribe N/A si no tiene)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Dirección",
+              "fieldType": "textarea",
+              "fieldName": "direccion",
+              "placeholder": "Dirección fiscal completa",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "País",
+              "fieldType": "dropdown",
+              "fieldName": "pais",
+              "defaultValue": "PERU",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "PERU"
+                  },
+                  {
+                    "option": "ARGENTINA"
+                  },
+                  {
+                    "option": "BOLIVIA"
+                  },
+                  {
+                    "option": "BRASIL"
+                  },
+                  {
+                    "option": "CHILE"
+                  },
+                  {
+                    "option": "COLOMBIA"
+                  },
+                  {
+                    "option": "COSTA RICA"
+                  },
+                  {
+                    "option": "ECUADOR"
+                  },
+                  {
+                    "option": "EL SALVADOR"
+                  },
+                  {
+                    "option": "ESPAÑA"
+                  },
+                  {
+                    "option": "ESTADOS UNIDOS"
+                  },
+                  {
+                    "option": "GUATEMALA"
+                  },
+                  {
+                    "option": "HONDURAS"
+                  },
+                  {
+                    "option": "MEXICO"
+                  },
+                  {
+                    "option": "NICARAGUA"
+                  },
+                  {
+                    "option": "PANAMA"
+                  },
+                  {
+                    "option": "PARAGUAY"
+                  },
+                  {
+                    "option": "REPUBLICA DOMINICANA"
+                  },
+                  {
+                    "option": "URUGUAY"
+                  },
+                  {
+                    "option": "VENEZUELA"
+                  },
+                  {
+                    "option": "OTRO"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Origen del cliente",
+              "fieldType": "dropdown",
+              "fieldName": "origen",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Referido"
+                  },
+                  {
+                    "option": "Página web"
+                  },
+                  {
+                    "option": "Redes sociales"
+                  },
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "Evento o capacitación"
+                  },
+                  {
+                    "option": "Licitación o convocatoria"
+                  },
+                  {
+                    "option": "Contacto directo"
+                  },
+                  {
+                    "option": "Cliente recurrente"
+                  },
+                  {
+                    "option": "Otro"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Registrar cliente",
+          "path": "your-webhook-path"
+        }
+      },
+      "id": "53b21bb4YOUR_ID",
+      "name": "Formulario de alta",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Limpia y valida lo que llegó del formulario\nconst f = $input.first().json;\nconst CAMPOS = {\n  nombre_comercial: 'Nombre comercial',\n  razon_social: 'Cliente (razón social)',\n  grupo: 'Grupo',\n  ruc: 'RUC',\n  actividad: 'Actividad económica',\n  contacto: 'Contacto',\n  cargo: 'Cargo',\n  correo: 'Correo',\n  instagram: 'Instagram',\n  celular: 'Celular',\n  telefono: 'Teléfono central',\n  direccion: 'Dirección',\n  pais: 'País',\n  origen: 'Origen del cliente',\n};\nconst limpio = (v) => String(v ?? '').replace(/\\s+/g, ' ').trim();\nconst d = {};\nconst errores = [];\nfor (const [k, etiqueta] of Object.entries(CAMPOS)) {\n  d[k] = limpio(f[k] ?? f[etiqueta]);\n  if (!d[k]) errores.push('Falta completar «' + etiqueta + '».');\n}\nd.correo = d.correo.toLowerCase();\nif (d.correo && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(d.correo)) errores.push('El correo no tiene un formato válido.');\nif (d.pais === 'PERU' && d.ruc) {\n  const digitos = d.ruc.replace(/\\D/g, '');\n  if (!/^(10|15|16|17|20)\\d{9}$/.test(digitos)) errores.push('El RUC de una empresa peruana debe tener 11 dígitos y empezar con 10, 15, 16, 17 o 20.');\n  else d.ruc = digitos;\n}\nreturn [{ json: { ok: errores.length === 0, errores: errores.join(' '), datos: d } }];\n"
+      },
+      "id": "c8f5b6beYOUR_ID",
+      "name": "Validar datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c7db802cYOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/%27Clientes%20maestro%27!A1:O",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "1362b525YOUR_ID",
+      "name": "Leer clientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calcula el siguiente código (máximo existente + 1) y la fila libre, y arma la escritura\n// Solo se escriben las columnas A–O: las columnas P–W se calculan solas con las fórmulas del encabezado (fila 1)\nconst d = $('Validar datos').first().json.datos;\nconst lectura = $input.first().json;\nconst filas = lectura.values || [];\nconst intento = $runIndex + 1;\nlet filaPropia = null;\ntry { if ($('Verificar alta').isExecuted) filaPropia = $('Verificar alta').last().json.filaPropia || null; } catch (e) {}\n\nconst soloDigitos = (s) => String(s ?? '').replace(/\\D/g, '');\nlet maximo = 0;\nfilas.forEach((r) => {\n  const m = /^CLI(\\d+)$/i.exec(String(r[0] ?? '').trim());\n  if (m) maximo = Math.max(maximo, Number(m[1]));\n});\nconst codigo = 'CLI' + String(maximo + 1).padStart(4, '0');\n// La fila nueva va justo debajo del último cliente (o se reutiliza la propia en un reintento)\nconst fila = filaPropia || filas.length + 1;\n\n// ¿Ya existe un cliente con el mismo RUC / identificación?\nconst ruc = soloDigitos(d.ruc);\nlet duplicado = null;\nif (ruc.length >= 8) {\n  filas.forEach((r, i) => {\n    if (i + 1 === filaPropia || duplicado) return;\n    if (soloDigitos(r[4]) === ruc) duplicado = { codigo: String(r[0] ?? '').trim() || '(sin código)', nombre: r[1] || r[2] || '', fila: i + 1 };\n  });\n}\n\n// Tamaño actual de la pestaña (la API devuelve el rango recortado al último renglón existente, p. ej. A1:O100)\nconst filasHoja = Number((/:[A-Z]+(\\d+)$/.exec(String(lectura.range ?? '')) || [])[1]) || 0;\n\nconst texto = (v) => ({ userEnteredValue: { stringValue: v } });\nconst valores = [codigo, d.nombre_comercial, d.razon_social, d.grupo, d.ruc, d.actividad, d.contacto, d.cargo,\n  d.correo, d.instagram, d.celular, d.telefono, d.direccion, d.pais, d.origen].map(texto);\nconst SHEET_ID = 1234567890; // pestaña \"Clientes maestro\"\nconst requests = [];\n// Si la pestaña se quedó sin filas, se agregan 50 al final (las fórmulas del encabezado las cubren solas)\nif (filasHoja && fila > filasHoja) requests.push({ appendDimension: { sheetId: SHEET_ID, dimension: 'ROWS', length: 50 } });\n// A–O: datos del formulario\nrequests.push({ updateCells: { range: { sheetId: SHEET_ID, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: 0, endColumnIndex: 15 },\n  rows: [{ values: valores }], fields: 'userEnteredValue' } });\nreturn [{ json: { codigo, fila, filasHoja, intento, duplicado, esDuplicado: !!duplicado, datos: d, cuerpo: { requests } } }];\n"
+      },
+      "id": "3e0c77e2YOUR_ID",
+      "name": "Preparar alta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.esDuplicado }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fbf21de4YOUR_ID",
+      "name": "¿Ya existe el RUC?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Este cliente ya está registrado",
+        "completionMessage": "=Ya existe un cliente con el RUC {{ $json.datos.ruc }}: {{ $json.duplicado.codigo }} – {{ $json.duplicado.nombre }} (fila {{ $json.duplicado.fila }}). No se creó un registro nuevo.",
+        "options": {}
+      },
+      "id": "2009f10eYOUR_ID",
+      "name": "Cliente ya existe",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "id": "e20955a8YOUR_ID",
+      "name": "Guardar cliente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.round((1.5 + Math.random() * 2) * 10) / 10 }}"
+      },
+      "id": "7ca68fefYOUR_ID",
+      "name": "Esperar altas simultáneas",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/%27Clientes%20maestro%27!A1:O",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "a76eec7bYOUR_ID",
+      "name": "Releer clientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Relee la hoja: confirma que la fila es nuestra y que el código no está repetido\nconst p = $('Preparar alta').last().json;\nconst filas = $input.first().json.values || [];\nconst limpio = (v) => String(v ?? '').trim();\nconst r = filas[p.fila - 1] || [];\nconst esNuestra = limpio(r[0]) === p.codigo && limpio(r[1]) === p.datos.nombre_comercial\n  && limpio(r[2]) === p.datos.razon_social && limpio(r[4]) === p.datos.ruc;\nconst vecesCodigo = filas.filter((x) => limpio(x[0]).toUpperCase() === p.codigo).length;\nlet estado = 'ok';\nlet filaPropia = null;\nif (!esNuestra) estado = 'reintentar';                              // otra alta simultánea ocupó la misma fila\nelse if (vecesCodigo > 1) { estado = 'reintentar'; filaPropia = p.fila; } // código repetido: se renumera la misma fila\nif (estado === 'reintentar' && p.intento >= 4) estado = 'fallo';\nreturn [{ json: { estado, filaPropia, codigo: p.codigo, fila: p.fila, intento: p.intento, nombre: p.datos.nombre_comercial } }];\n"
+      },
+      "id": "4459114dYOUR_ID",
+      "name": "Verificar alta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ok"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Registrado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reintentar"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reintentar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "fallo"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Fallo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4c13f186YOUR_ID",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2240,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "✅ Cliente registrado",
+        "completionMessage": "=Se registró «{{ $json.nombre }}» con el código {{ $json.codigo }} en la hoja Clientes maestro (fila {{ $json.fila }}).",
+        "options": {}
+      },
+      "id": "8f8596efYOUR_ID",
+      "name": "Cliente registrado",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2464,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No se pudo registrar",
+        "completionMessage": "La hoja estaba recibiendo otras altas al mismo tiempo. Espera unos segundos y vuelve a enviar el formulario.",
+        "options": {}
+      },
+      "id": "874ae334YOUR_ID",
+      "name": "No se pudo registrar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2464,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Revisa los datos",
+        "completionMessage": "={{ $json.errores }} Vuelve a abrir el formulario y envíalo de nuevo.",
+        "options": {}
+      },
+      "id": "eabb1f63YOUR_ID",
+      "name": "Datos por corregir",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        672,
+        544
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario de alta": {
+      "main": [
+        [
+          {
+            "node": "Validar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar datos": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Leer clientes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datos por corregir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer clientes": {
+      "main": [
+        [
+          {
+            "node": "Preparar alta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alta": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe el RUC?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe el RUC?": {
+      "main": [
+        [
+          {
+            "node": "Cliente ya existe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar cliente": {
+      "main": [
+        [
+          {
+            "node": "Esperar altas simultáneas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar altas simultáneas": {
+      "main": [
+        [
+          {
+            "node": "Releer clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer clientes": {
+      "main": [
+        [
+          {
+            "node": "Verificar alta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar alta": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Cliente registrado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer clientes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo registrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

@@ -1,0 +1,464 @@
+{
+  "name": "📅 Programar trabajo - Programación",
+  "nodes": [
+    {
+      "id": "37cd548bYOUR_ID",
+      "name": "Formulario programación",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "formTitle": "Programar trabajo",
+        "formDescription": "Programa las horas de uno o varios colaboradores en un engagement (o una ausencia) para un día o un rango de fechas. Se guarda un registro por persona y por día en la hoja «Programación»; los feriados se saltan solos.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Desde",
+              "fieldName": "desde",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hasta (déjalo vacío si es un solo día)",
+              "fieldName": "hasta",
+              "fieldType": "date"
+            }
+          ]
+        },
+        "options": {
+          "path": "your-webhook-path",
+          "buttonLabel": "Continuar",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "954a6e8bYOUR_ID",
+      "name": "Leer listas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        272,
+        320
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Listas!L1%3AL&ranges=Listas!D1%3AD&ranges='Ajustes%20programaci%C3%B3n'!A1%3AK",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "027eefdfYOUR_ID",
+      "name": "Armar página 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Página 2: colaboradores (Listas L), engagements y ausencias («Ajustes programación» J:K), gerentes (Listas D)\nconst p1 = $('Formulario programación').first().json;\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst BASE = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\n\n// Listas L hasta la primera celda vacía (debajo hay una nota)\nconst colaboradores = [];\nfor (const x of filas(0).slice(1)) { const n = t(x[0]); if (!n) break; colaboradores.push(n); }\nconst gerentes = [...new Set(filas(1).slice(1).map((x) => t(x[0])).filter(Boolean))];\nconst aj = filas(2);\nconst opciones = aj.slice(1).map((x) => ({ v: t(x[9]), d: t(x[10]) })).filter((o) => o.v)\n  .map((o) => (o.v + (o.d ? ' · ' + o.d : '')).slice(0, 120));\nconst feriados = {};\naj.slice(1).forEach((x) => { const n = Number(x[6]); if (isFinite(n) && n > 40000) feriados[Math.floor(n)] = t(x[7]) || 'Feriado'; });\n\n// Resumen de las fechas elegidas\nconst serial = (v) => { const s = t(v).slice(0, 10); if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return (Date.UTC(y, m - 1, d) - BASE) / DIA; };\nconst fmt = (s) => { const x = new Date(BASE + s * DIA); return DIAS[x.getUTCDay()].slice(0, 3) + ' ' + String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear(); };\nconst desde = serial(p1.desde), hasta = t(p1.hasta) ? serial(p1.hasta) : desde;\nlet resumen = '';\nif (desde == null || hasta == null || hasta < desde) resumen = '<p><b>⚠️ Las fechas no son válidas.</b> Puedes seguir, pero al guardar te pediremos corregirlas.</p>';\nelse {\n  const fer = [];\n  for (let s = desde; s <= hasta && s - desde < 400; s++) if (feriados[s]) fer.push(fmt(s) + ' (' + feriados[s] + ')');\n  resumen = '<p>Vas a programar <b>' + (desde === hasta ? 'el ' + fmt(desde) : 'del ' + fmt(desde) + ' al ' + fmt(hasta)) + '</b>.'\n    + (fer.length ? ' Se omiten los feriados: ' + fer.join(', ') + '.' : '') + '</p>';\n}\n\nconst op = (l) => ({ values: l.map((o) => ({ option: o })) });\nconst campos = [\n  { fieldType: 'html', html: resumen + '<p>Elige a quién programas y en qué. Indica <b>horas por día</b> o un <b>total a repartir</b> (no los dos). Si eliges varias personas, todas reciben la misma programación.</p>' },\n  { fieldLabel: 'Colaboradores', fieldType: 'checkbox', fieldOptions: op(colaboradores), requiredField: true },\n  { fieldLabel: 'Engagement o ausencia', fieldType: 'dropdown', fieldOptions: op(opciones), requiredField: true },\n  { fieldLabel: 'Horas por día', fieldType: 'number', placeholder: 'Ej.: 8 o 4.5' },\n  { fieldLabel: 'O total de horas a repartir', fieldType: 'number', placeholder: 'Opcional: se reparte en partes iguales entre los días' },\n  { fieldLabel: 'Días de la semana', fieldType: 'checkbox', fieldOptions: op(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']) },\n  { fieldType: 'html', html: '<p style=\"margin-top:-8px;color:#666;font-size:13px\">Si no marcas ningún día, se usa de lunes a viernes. Si programas un solo día, se usa ese día.</p>' },\n  { fieldLabel: 'Gerente / responsable', fieldType: 'dropdown', fieldOptions: op(gerentes) },\n  { fieldLabel: 'Tarea / detalle', fieldType: 'text', placeholder: 'Ej.: Cierre de EEFF, revisión de notas' },\n  { fieldLabel: 'Si ya había horas de este engagement en esos días', fieldType: 'radio', fieldOptions: op(['Sumar las nuevas a las que ya había', 'Reemplazar lo que ya había por estas']), defaultValue: 'Sumar las nuevas a las que ya había', requiredField: true },\n  { fieldLabel: 'Programado por', fieldType: 'dropdown', fieldOptions: op([...new Set(colaboradores.concat(gerentes))]), requiredField: true },\n];\nreturn [{ json: { campos, opciones: opciones.length } }];\n"
+      }
+    },
+    {
+      "id": "25d513f1YOUR_ID",
+      "name": "Detalle de la programación",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        320
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Detalle de la programación",
+          "buttonLabel": "Guardar programación",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "a3e37366YOUR_ID",
+      "name": "Leer programación actual",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        320
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Programaci%C3%B3n!A1%3AO",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "35cc95cdYOUR_ID",
+      "name": "Preparar programación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Valida la programación, la reparte por día (sin feriados) y arma la escritura en «Programación»\nconst p1 = $('Formulario programación').first().json;\nconst p2 = $('Detalle de la programación').first().json;\nconst L = $('Leer listas').first().json.valueRanges || [];\nconst prog = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst BASE = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst SH_PROG = 210000001; // sheetId de «Programación» (cámbialo si copias la hoja a otro libro)\nconst DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\nconst errores = [], avisos = [];\n\n// --- Ajustes («Ajustes programación»: A:B parámetros, G:H feriados, J:K opciones) ---\nconst aj = (L[2] && L[2].values) || [];\nconst param = (fila, defecto) => { const n = Number(aj[fila - 1] && aj[fila - 1][1]); return isFinite(n) && n > 0 ? n : defecto; };\nconst JORNADA = param(2, 8), MAXDIA = param(7, 12);\nconst feriados = {};\naj.slice(1).forEach((x) => { const n = Number(x[6]); if (isFinite(n) && n > 40000) feriados[Math.floor(n)] = t(x[7]) || 'Feriado'; });\nconst opciones = new Map(aj.slice(1).filter((x) => t(x[9])).map((x) => [t(x[9]), t(x[10])]));\nconst colabsValidos = [];\nfor (const x of ((L[0] && L[0].values) || []).slice(1)) { const n = t(x[0]); if (!n) break; colabsValidos.push(n); }\n\n// --- Lectura de campos (checkbox puede llegar como lista o como texto) ---\nconst lista = (v) => { if (Array.isArray(v)) return v.map(t).filter(Boolean); const s = t(v); if (!s) return []; try { const j = JSON.parse(s); if (Array.isArray(j)) return j.map(t).filter(Boolean); } catch (e) {} return s.split(',').map(t).filter(Boolean); };\nconst numero = (v) => { const n = Number(t(v).replace(',', '.')); return isFinite(n) ? n : NaN; };\nconst serial = (v) => { const s = t(v).slice(0, 10); if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return (Date.UTC(y, m - 1, d) - BASE) / DIA; };\nconst fmt = (s) => { const x = new Date(BASE + s * DIA); return DIAS[x.getUTCDay()].slice(0, 3) + ' ' + String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0'); };\nconst fmtLargo = (s) => { const x = new Date(BASE + s * DIA); return String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear(); };\nconst r2 = (n) => Math.round(n * 100) / 100;\n\nconst colaboradores = [...new Set(lista(p2['Colaboradores']))];\nconst elegido = t(p2['Engagement o ausencia']);\nconst codigo = elegido.split(' · ')[0].trim();\nconst horasDia = numero(p2['Horas por día']);\nconst total = numero(p2['O total de horas a repartir']);\nconst diasMarcados = lista(p2['Días de la semana']).map((d) => d.toLowerCase());\nconst gerente = t(p2['Gerente / responsable']);\nconst tarea = t(p2['Tarea / detalle']);\nconst reemplazar = /^reemplazar/i.test(t(p2['Si ya había horas de este engagement en esos días']));\nconst quien = t(p2['Programado por']);\n\nif (!colaboradores.length) errores.push('Elige al menos un colaborador.');\ncolaboradores.filter((c) => !colabsValidos.includes(c)).forEach((c) => errores.push(c + ' no está en la lista de colaboradores (Listas, columna L).'));\nif (!codigo) errores.push('Elige el engagement o la ausencia.');\nelse if (!opciones.has(codigo)) errores.push('«' + codigo + '» ya no está en las opciones para programar (¿el engagement se cerró?).');\nif (!quien) errores.push('Indica quién programa.');\n\n// --- Fechas ---\nconst desde = serial(p1.desde);\nconst hasta = t(p1.hasta) ? serial(p1.hasta) : desde;\nif (desde == null) errores.push('La fecha «Desde» no es válida.');\nelse if (hasta == null || hasta < desde) errores.push('La fecha «Hasta» debe ser igual o posterior a «Desde».');\nelse if (hasta - desde > 92) errores.push('El rango es muy largo (' + (hasta - desde + 1) + ' días). Programa como máximo 3 meses por envío.');\n\nlet dias = [], omitidos = [];\nif (!errores.length) {\n  const marcados = diasMarcados.length ? diasMarcados : ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];\n  for (let s = desde; s <= hasta; s++) {\n    const nombre = DIAS[new Date(BASE + s * DIA).getUTCDay()];\n    if (desde !== hasta && !marcados.includes(nombre)) continue;\n    if (nombre === 'domingo' && desde !== hasta) continue;\n    if (feriados[s]) { omitidos.push(fmt(s) + ' (' + feriados[s] + ')'); continue; }\n    dias.push(s);\n  }\n  if (!dias.length) errores.push('En ese rango no queda ningún día para programar' + (omitidos.length ? ' (todos son feriados: ' + omitidos.join(', ') + ')' : '') + '.');\n}\n\n// --- Horas por día ---\nconst conDia = isFinite(horasDia) && horasDia > 0, conTotal = isFinite(total) && total > 0; // n8n manda 0 en los números vacíos\nlet reparto = [];\nif (!errores.length) {\n  if (conDia && conTotal) errores.push('Indica horas por día o un total a repartir, pero no los dos.');\n  else if (!conDia && !conTotal) errores.push('Indica las horas por día o el total de horas a repartir.');\n  else if (conDia) {\n    if (horasDia > MAXDIA) errores.push('Las horas por día (' + horasDia + ') superan el máximo de ' + MAXDIA + ' h.');\n    reparto = dias.map(() => r2(horasDia));\n  } else {\n    const base = Math.floor((total / dias.length) * 4) / 4; // en cuartos de hora\n    if (base <= 0) errores.push('El total (' + total + ' h) es muy poco para ' + dias.length + ' días. Usa menos días o más horas.');\n    else { reparto = dias.map(() => base); reparto[reparto.length - 1] = r2(base + (total - base * dias.length)); }\n  }\n}\n\n// --- Lo que ya hay en «Programación» (A ID, B Fecha, E Colaborador, G Engagement, L Tarea, M Horas) ---\nconst cab = (prog[0] || []).map(t);\nif (cab[0] !== 'ID' || cab[1] !== 'Fecha' || cab[4] !== 'Colaborador' || cab[6] !== 'Engagement / ausencia' || cab[12] !== 'Horas programadas') errores.push('Los encabezados de la hoja «Programación» cambiaron. Avisa al administrador.');\nconst existentes = prog.slice(1).map((x, i) => ({ fila: i + 2, id: t(x[0]), fecha: Math.floor(Number(x[1])), colab: t(x[4]), eng: t(x[6]), tarea: t(x[11]), horas: Number(x[12]) || 0 }));\nconst reemplazadas = reemplazar && !errores.length\n  ? existentes.filter((e) => colaboradores.includes(e.colab) && e.eng === codigo && dias.includes(e.fecha) && e.horas > 0) : [];\n\nif (!errores.length) {\n  const suma = {};\n  existentes.forEach((e) => { if (!e.colab || !isFinite(e.fecha) || reemplazadas.includes(e)) return; const k = e.colab + '|' + e.fecha; suma[k] = (suma[k] || 0) + e.horas; });\n  colaboradores.forEach((c) => dias.forEach((s, k) => {\n    const tot = r2((suma[c + '|' + s] || 0) + reparto[k]);\n    if (tot > MAXDIA) errores.push(c + ' quedaría con ' + tot + ' h el ' + fmt(s) + ' (máximo ' + MAXDIA + ' h por día).');\n    else if (tot > JORNADA) avisos.push(c + ' queda con ' + tot + ' h el ' + fmt(s) + ' (jornada de ' + JORNADA + ' h).');\n  }));\n}\nif (errores.length) return [{ json: { ok: false, errores: [...new Set(errores)].slice(0, 8).join(' ') } }];\n\n// --- Filas nuevas ---\nlet maxId = 0; existentes.forEach((e) => { const m = /^PRG-(\\d+)$/.exec(e.id); if (m) maxId = Math.max(maxId, Number(m[1])); });\nconst ahora = Math.round(((Date.now() - 5 * 3600000 - BASE) / DIA) * 1e6) / 1e6; // hora de Lima\nlet ultima = 1; prog.forEach((x, i) => { if (i > 0 && (t(x[0]) || t(x[1]))) ultima = i + 1; }); // última fila con datos (1 = encabezado)\nconst fila0 = ultima; // índice 0 de la primera fila libre\nconst nuevas = [];\ncolaboradores.forEach((c) => dias.forEach((s, k) => nuevas.push({ id: 'PRG-' + String(maxId + nuevas.length + 1).padStart(6, '0'), fecha: s, colab: c, horas: reparto[k] })));\n\nconst S = (v) => ({ userEnteredValue: { stringValue: String(v) } });\nconst Nn = (v) => ({ userEnteredValue: { numberValue: v } });\nconst celdas = (r0, c0, filas) => ({ updateCells: { range: { sheetId: SH_PROG, startRowIndex: r0, endRowIndex: r0 + filas.length, startColumnIndex: c0, endColumnIndex: c0 + filas[0].length }, rows: filas.map((f) => ({ values: f })), fields: 'userEnteredValue' } });\nconst requests = [{ appendDimension: { sheetId: SH_PROG, dimension: 'ROWS', length: nuevas.length } }];\nrequests.push(celdas(fila0, 0, nuevas.map((n) => [S(n.id), Nn(n.fecha)])));                       // A:B\nrequests.push(celdas(fila0, 4, nuevas.map((n) => [S(n.colab)])));                                  // E\nrequests.push(celdas(fila0, 6, nuevas.map(() => [S(codigo)])));                                    // G\nrequests.push(celdas(fila0, 10, nuevas.map((n) => [gerente ? S(gerente) : {}, tarea ? S(tarea) : {}, Nn(n.horas), S(quien), Nn(ahora)]))); // K:O\nconst etiqueta = '[Reemplazado ' + fmtLargo(Math.floor(ahora)) + '] ';\nreemplazadas.forEach((e) => requests.push(celdas(e.fila - 1, 11, [[S(e.tarea.startsWith('[Reemplazado') ? e.tarea : etiqueta + e.tarea), Nn(0)]])));\n\nconst totalH = r2(reparto.reduce((a, h) => a + h, 0) * colaboradores.length);\nconst nombre = opciones.get(codigo) || '';\nreturn [{ json: {\n  ok: true, fila0, ids: nuevas.map((n) => n.id), marca: ahora, cuerpo: { requests },\n  resumen: {\n    colaboradores, codigo, nombre, registros: nuevas.length, totalH, desde: fmtLargo(dias[0]), hasta: fmtLargo(dias[dias.length - 1]),\n    dias: dias.length, omitidos, avisos: [...new Set(avisos)], reemplazadas: reemplazadas.length,\n  },\n} }];\n"
+      }
+    },
+    {
+      "id": "1d814a07YOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "4eebda32YOUR_ID",
+      "name": "Guardar en Programación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1552,
+        224
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "5b8761cbYOUR_ID",
+      "name": "Esperar",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        224
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 2,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "6d8220d9YOUR_ID",
+      "name": "Releer Programación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        224
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Programaci%C3%B3n!A1%3AA",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "f3a46394YOUR_ID",
+      "name": "Verificar programación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Relee «Programación»: las filas escritas deben tener nuestros ID (si otra persona guardó a la vez, se avisa)\nconst p = $('Preparar programación').first().json;\nconst v = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst llegaron = p.ids.filter((id, k) => t((v[p.fila0 + k] || [])[0]) === id).length;\nconst R = p.resumen;\nconst lista = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0] || '');\nif (llegaron === p.ids.length) {\n  let m = 'Se programaron ' + R.registros + ' registros (' + R.totalH + ' h en total) para ' + lista(R.colaboradores)\n    + ' en ' + R.codigo + (R.nombre ? ' · ' + R.nombre : '') + ', ' + (R.desde === R.hasta ? 'el ' + R.desde : 'del ' + R.desde + ' al ' + R.hasta) + ' (' + R.dias + ' días).';\n  if (R.reemplazadas) m += ' Se reemplazaron ' + R.reemplazadas + ' registros anteriores de ese engagement (quedaron con 0 h).';\n  if (R.omitidos.length) m += ' Feriados omitidos: ' + R.omitidos.join(', ') + '.';\n  if (R.avisos.length) m += ' ⚠️ Atención: ' + R.avisos.slice(0, 6).join(' ') + (R.avisos.length > 6 ? ' (y ' + (R.avisos.length - 6) + ' días más)' : '');\n  m += ' Puedes verlo en el panel (pestaña «Carga de trabajo») o en las hojas «Vista semanal» y «Carga por colaborador».';\n  return [{ json: { ok: true, mensaje: m } }];\n}\nreturn [{ json: { ok: false, mensaje: 'Otra persona guardó una programación al mismo tiempo y solo quedaron ' + llegaron + ' de tus ' + p.ids.length\n  + ' registros (filas ' + (p.fila0 + 1) + ' a ' + (p.fila0 + p.ids.length) + ' de «Programación»). Revisa la hoja o el panel y vuelve a enviar lo que falte.' } }];\n"
+      }
+    },
+    {
+      "id": "6d0c78f4YOUR_ID",
+      "name": "¿Quedó guardado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "0d947cccYOUR_ID",
+      "name": "Programación guardada",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2256,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "✅ Programación guardada",
+        "completionMessage": "={{ $json.mensaje }}"
+      }
+    },
+    {
+      "id": "97b377edYOUR_ID",
+      "name": "No se pudo guardar todo",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2256,
+        192
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Revisa la programación",
+        "completionMessage": "={{ $json.mensaje }}"
+      }
+    },
+    {
+      "id": "704ecf5dYOUR_ID",
+      "name": "Datos por corregir",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1664,
+        288
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Revisa los datos",
+        "completionMessage": "={{ $json.errores }} Vuelve a abrir el formulario y envíalo de nuevo."
+      }
+    }
+  ],
+  "connections": {
+    "Formulario programación": {
+      "main": [
+        [
+          {
+            "node": "Leer listas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer listas": {
+      "main": [
+        [
+          {
+            "node": "Armar página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar página 2": {
+      "main": [
+        [
+          {
+            "node": "Detalle de la programación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detalle de la programación": {
+      "main": [
+        [
+          {
+            "node": "Leer programación actual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer programación actual": {
+      "main": [
+        [
+          {
+            "node": "Preparar programación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar programación": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Programación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datos por corregir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en Programación": {
+      "main": [
+        [
+          {
+            "node": "Esperar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar": {
+      "main": [
+        [
+          {
+            "node": "Releer Programación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer Programación": {
+      "main": [
+        [
+          {
+            "node": "Verificar programación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar programación": {
+      "main": [
+        [
+          {
+            "node": "¿Quedó guardado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Quedó guardado?": {
+      "main": [
+        [
+          {
+            "node": "Programación guardada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo guardar todo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

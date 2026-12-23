@@ -1,0 +1,848 @@
+{
+  "name": "Base Normativa · Carga de RTF desde boletines",
+  "nodes": [
+    {
+      "id": "1b60c87eYOUR_ID",
+      "name": "Boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Boletines del Tribunal Fiscal (del más reciente al más antiguo: la primera sumilla que aparece es la que se usa).\nconst J = 'https://www.mef.gob.pe/contenidos/tribu_fisc/jurisprude/boletines/compedio/';\nconst lista = [\n  '2026/Setiembre-2026.pdf', '2026/Agosto-2026.pdf', '2026/Julio-2026.pdf', '2026/Junio-2026.pdf', '2026/Mayo-2026.pdf', '2026/Abril-2026.pdf', '2026/Marzo-2026.pdf', '2026/Febrero-2026.pdf', '2026/Enero-2026.pdf',\n  '2025/Diciembre-2025.pdf', '2025/noviembre-2025.pdf', '2025/Octubre-2025.pdf', '2025/Setiembre-2025.pdf', '2025/Agosto-2025.pdf', '2025/Julio-2025.pdf', '2025/Junio-2025.pdf', '2025/Mayo-2025.pdf', '2025/Abril-2025.pdf', '2025/ITrimestre-2025.pdf',\n  '2024/Compendio-2024.pdf', '2023/Compendio-2023.pdf', '2022/Compendio-2022.pdf', '2021/Compendio-2021.pdf', '2020/Compendio-2020.pdf', '2019/Compendio-2019.pdf',\n  '2018/Compendio-2018-01.pdf', '2017/Compendio-2017-02.pdf', '2017/Compendio-2017-01.pdf', '2016/Compendio-2016-02.pdf', '2016/Compendio-2016-01.pdf', '2015/Compendio-2015-02.pdf', '2015/Compendio-2015-01.pdf'\n];\nconst p = $('Parámetros').first().json;\nconst filtro = Array.isArray(p.boletines) ? p.boletines.map(String) : [];\nreturn lista\n  .filter(f => !filtro.length || filtro.some(x => f.includes(x)))\n  .map(f => ({ json: { archivo: f, url: J + f, boletin: f.split('/')[1].replace('.pdf', '').replace(/-/g, ' ') } }));"
+      }
+    },
+    {
+      "id": "217a87d9YOUR_ID",
+      "name": "Descargar boletín",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "d58b206aYOUR_ID",
+      "name": "Extraer texto del boletín",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      }
+    },
+    {
+      "id": "9bf5499fYOUR_ID",
+      "name": "Listar RTF ya guardadas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}"
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "49e49ddaYOUR_ID",
+      "name": "Leer RTF de los boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Extrae de cada boletín las RTF citadas (\"RTF N° 11348-8-2025 (05/12/2025)\", \"RTF 09322-13-2025 (...)\", \"RTF N° 009731-2-2025 (...)\") con su tema, sumilla y resumen.\nconst body = $('Parámetros').first().json;\nconst anios = Array.isArray(body.anios_rtf) ? body.anios_rtf.map(String) : [];\nconst solo = Array.isArray(body.solo) ? body.solo.map(String) : [];\nconst max = Number(body.max) || 100000;\nconst guardadas = new Set();\nfor (const it of $('Listar RTF ya guardadas').all()) {\n  for (const f of (it.json.files || [])) { const g = f.name.match(/^RTF (\\S+)/); if (g) guardadas.add(g[1]); }\n}\nconst RE = /RTF\\s*(?:N[^\\d\\n]{0,4})?\\s*(\\d{3,6})\\s*-\\s*(\\d{1,2}|[A-Z])\\s*-\\s*((?:19|20)\\d\\d)\\s*\\(\\s*(\\d{1,2}\\s*\\/\\s*\\d{1,2}\\s*\\/\\s*\\d{4})\\s*\\)/g;\nconst textos = $('Extraer texto del boletín').all();\nconst boletines = $('Boletines').all();\nconst vistos = new Map();\nconst porBoletin = {};\nfor (let i = 0; i < textos.length; i++) {\n  const bol = (boletines[i] || {}).json || {};\n  const t = String(textos[i].json.text || '').replace(/\\r/g, '');\n  const ms = [...t.matchAll(RE)];\n  porBoletin[bol.boletin] = ms.length;\n  for (let k = 0; k < ms.length; k++) {\n    const m = ms[k];\n    const numero = String(Number(m[1])).padStart(5, '0');\n    const sala = /^\\d+$/.test(m[2]) ? String(Number(m[2])) : m[2];\n    const anio = m[3];\n    const codigo = numero + '-' + sala + '-' + anio;\n    if (vistos.has(codigo)) continue;\n    const ini = k > 0 ? ms[k - 1].index + ms[k - 1][0].length : 0;\n    let antes = t.slice(ini, m.index);\n    const corte = Math.max(antes.lastIndexOf('.pdf'), antes.search(/Resoluci[óo]n\\s*:[^\\n]*$/));\n    if (corte >= 0) antes = antes.slice(corte + 4);\n    const bloques = antes.split(/\\n\\s*\\n/).map(b => b.replace(/\\s+/g, ' ').trim()).filter(b => b && !/^\\d{1,3}$/.test(b) && !/^https?:/i.test(b) && !/^Resoluci[óo]n\\s*:?$/i.test(b));\n    let sumilla = bloques.length ? bloques[bloques.length - 1] : '';\n    let tema = bloques.length > 1 && bloques[bloques.length - 2].length <= 90 ? bloques[bloques.length - 2] : '';\n    if (sumilla.length > 400) sumilla = sumilla.slice(-400);\n    const fin = k + 1 < ms.length ? ms[k + 1].index : t.length;\n    let resumen = t.slice(m.index + m[0].length, fin);\n    const cut = resumen.search(/Resoluci[óo]n\\s*:/);\n    if (cut >= 0) resumen = resumen.slice(0, cut);\n    resumen = resumen.replace(/\\s+/g, ' ').trim();\n    vistos.set(codigo, { codigo, anio, sala, numero, fecha: m[4].replace(/\\s+/g, ''), tema, sumilla, resumen, boletin: bol.boletin });\n  }\n}\nconst todos = [...vistos.values()];\nconst porAnio = {};\ntodos.forEach(r => { porAnio[r.anio] = (porAnio[r.anio] || 0) + 1; });\nlet pendientes = todos\n  .filter(r => !guardadas.has(r.codigo))\n  .filter(r => !anios.length || anios.includes(r.anio))\n  .filter(r => !solo.length || solo.some(s => r.codigo.includes(s)));\nconst totalPendientes = pendientes.length;\npendientes = pendientes.slice(0, max);\nconst limpiar = s => s.replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\nreturn pendientes.map((r, idx) => {\n  let titulo = (r.tema ? r.tema + ' - ' : '') + r.sumilla;\n  titulo = titulo.replace(/^\\d{1,2}\\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/^[IVX]{1,4}\\.\\s+/, '');\n  if (titulo.length > 140) titulo = titulo.slice(0, 140).replace(/\\s+\\S*$/, '') + '…';\n  const url = 'https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/' + r.anio + '/' + r.sala + '/' + r.anio + '_' + r.sala + '_' + r.numero + '.pdf';\n  const descripcion = ('Fecha: ' + r.fecha + ' | Tema: ' + (r.tema || '-') + ' | Sumilla: ' + (r.sumilla || '-') + ' | Resumen del boletín ' + r.boletin + ': ' + r.resumen).slice(0, 1800) + ' | Fuente oficial: ' + url + ' | Texto obtenido por OCR del PDF escaneado.';\n  const salida = { codigo: r.codigo, fecha: r.fecha, nombre: limpiar('RTF ' + r.codigo + ' - ' + (titulo || 'Tribunal Fiscal')), descripcion, url };\n  if (idx === 0) Object.assign(salida, { resumen_carga: { rtf_en_boletines: todos.length, por_anio: porAnio, ya_guardadas: guardadas.size, pendientes_con_filtro: totalPendientes, en_esta_tanda: pendientes.length } });\n  return { json: salida, pairedItem: { item: 0 } };\n});"
+      }
+    },
+    {
+      "id": "a8af4bf8YOUR_ID",
+      "name": "¿Cargar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !$('Parámetros').first().json.listar }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8e51a2f2YOUR_ID",
+      "name": "Descargar PDF de la RTF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "72cdc792YOUR_ID",
+      "name": "Unir PDF y sesión de subida",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "aa12fcbaYOUR_ID",
+      "name": "Iniciar subida con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "resumable"
+            },
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "fields",
+              "value": "id,name"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Leer RTF de los boletines').item.json.nombre, mimeType: 'application/vnd.google-apps.document', parents: ['YOUR_ID'], description: $('Leer RTF de los boletines').item.json.descripcion }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 200
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "4f9a62adYOUR_ID",
+      "name": "Subir PDF y convertir con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.headers.location }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 200
+            }
+          },
+          "timeout": 240000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "951ae2b5YOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2464,
+        80
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "rtf",
+              "value": "={{ $json.codigo ?? 'ver nodo de origen' }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "error",
+              "value": "={{ String($json.error?.message ?? JSON.stringify($json.error ?? $json)).replace(/<[^>]+>/g, \" \").replace(/\\s+/g, \" \").slice(0, 160) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4ebb80efYOUR_ID",
+      "name": "Iniciar carga completa",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -160
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8983ce49YOUR_ID",
+      "name": "Repartir en cadenas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Cuatro cadenas por años de RTF; cada una se encadena sola hasta terminar.\nreturn ['2026,2025', '2024,2023,2022,2021', '2020,2019,2018', '2017,2016,2015']\n  .map(a => ({ json: { anios_rtf: a, max: 120, ronda: 1, pendientes_previos: -1 } }));"
+      }
+    },
+    {
+      "id": "7558d038YOUR_ID",
+      "name": "Lanzar cadenas",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -160
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "zn7g3bIzsV5tzHNr"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "anios_rtf": "={{ $json.anios_rtf }}",
+            "max": "={{ $json.max }}",
+            "ronda": "={{ $json.ronda }}",
+            "pendientes_previos": "={{ $json.pendientes_previos }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "anios_rtf",
+              "displayName": "anios_rtf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "max",
+              "displayName": "max",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ronda",
+              "displayName": "ronda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "pendientes_previos",
+              "displayName": "pendientes_previos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "737a6d94YOUR_ID",
+      "name": "Continuar (llamada interna)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -448,
+        80
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "anios_rtf"
+            },
+            {
+              "name": "max",
+              "type": "number"
+            },
+            {
+              "name": "ronda",
+              "type": "number"
+            },
+            {
+              "name": "pendientes_previos",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4604e8bYOUR_ID",
+      "name": "Parámetros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  anios_rtf: String(e.anios_rtf || '').split(',').map(s => s.trim()).filter(Boolean),\n  max: Number(e.max) || 120,\n  ronda: Number(e.ronda) || 1,\n  pendientes_previos: e.pendientes_previos === undefined || e.pendientes_previos === null ? -1 : Number(e.pendientes_previos),\n  listar: Boolean(e.listar)\n} }];"
+      }
+    },
+    {
+      "id": "12b95043YOUR_ID",
+      "name": "Siguiente ronda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Corre después de la rama de carga (está más abajo en el lienzo). Decide si lanza otra ronda.\nconst p = $('Parámetros').first().json;\nconst r = ($input.first().json || {}).resumen_carga || {};\nconst pend = Number(r.pendientes_con_filtro || 0);\nif (p.listar || pend === 0) return [];\nif (p.ronda >= 25) return [];\nif (pend === p.pendientes_previos) return []; // la ronda anterior no avanzó\nreturn [{ json: { anios_rtf: p.anios_rtf.join(','), max: p.max, ronda: p.ronda + 1, pendientes_previos: pend } }];"
+      }
+    },
+    {
+      "id": "9edfd091YOUR_ID",
+      "name": "Llamar siguiente ronda",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1340,
+        900
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "zn7g3bIzsV5tzHNr"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "anios_rtf": "={{ $json.anios_rtf }}",
+            "max": "={{ $json.max }}",
+            "ronda": "={{ $json.ronda }}",
+            "pendientes_previos": "={{ $json.pendientes_previos }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "anios_rtf",
+              "displayName": "anios_rtf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "max",
+              "displayName": "max",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ronda",
+              "displayName": "ronda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "pendientes_previos",
+              "displayName": "pendientes_previos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "c10fc000YOUR_ID",
+      "name": "¿Es un PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($binary.data && $binary.data.mimeType || '').includes('pdf') }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Boletines": {
+      "main": [
+        [
+          {
+            "node": "Descargar boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar boletín": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto del boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto del boletín": {
+      "main": [
+        [
+          {
+            "node": "Listar RTF ya guardadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar RTF ya guardadas": {
+      "main": [
+        [
+          {
+            "node": "Leer RTF de los boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer RTF de los boletines": {
+      "main": [
+        [
+          {
+            "node": "¿Cargar?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Siguiente ronda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cargar?": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF de la RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF de la RTF": {
+      "main": [
+        [
+          {
+            "node": "¿Es un PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir PDF y sesión de subida": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF y convertir con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar subida con OCR": {
+      "main": [
+        [
+          {
+            "node": "Unir PDF y sesión de subida",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Subir PDF y convertir con OCR": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar carga completa": {
+      "main": [
+        [
+          {
+            "node": "Repartir en cadenas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repartir en cadenas": {
+      "main": [
+        [
+          {
+            "node": "Lanzar cadenas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Continuar (llamada interna)": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parámetros": {
+      "main": [
+        [
+          {
+            "node": "Boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siguiente ronda": {
+      "main": [
+        [
+          {
+            "node": "Llamar siguiente ronda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es un PDF?": {
+      "main": [
+        [
+          {
+            "node": "Unir PDF y sesión de subida",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Iniciar subida con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

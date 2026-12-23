@@ -1,0 +1,259 @@
+{
+  "name": "SEACE PRO - Descargar Documentos",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "SEACE PRO - Descargar Documentos del Procedimiento (+ de 8 UITs)",
+        "formDescription": "Ingrese la nomenclatura del procedimiento en SEACE PRO (prod1) para descargar todos sus documentos (bases, absoluciones, etc.). Los archivos llegarán por correo en unos minutos.\n\nEjemplo de nomenclatura: CONV-PROC-66-2026-UNI-1\n\nTambién puede escribir una frase de la descripción del objeto; en ese caso se usa el primer resultado.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "ID Referencia",
+              "placeholder": "CONV-PROC-66-2026-UNI-1",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Entidad",
+              "placeholder": "UNIVERSIDAD NACIONAL DE INGENIERIA",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Servicio",
+              "placeholder": "ADQUISICIÓN DE SOFTWARE DE INTELIGENCIA ARTIFICIAL CLAUDE",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "599516f4YOUR_ID",
+      "name": "Formulario SEACE PRO",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/9fNHpHyl732vgVaBa/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  searchPhrase: ($json[\"ID Referencia\"] || \"\").trim(),\n  entidad: ($json[\"Entidad\"] || \"\").trim(),\n  descripcionObjeto:($json[\"Servicio\"] || \"\").trim(),\n  n8nWebhookUrl: \"https://your-instance.app.n8n.cloud/webhook/your-webhook-path\"\n}) }}",
+        "options": {}
+      },
+      "id": "b0a531b4YOUR_ID",
+      "name": "Ejecutar Actor Apify SEACE PRO",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Tu credencial (httpHeaderAuth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "id": "f331c1acYOUR_ID",
+      "name": "Webhook - Documentos SEACE PRO",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ── Payload del actor SEACE PRO Documentos (archivos en base64) ──\nconst body = items[0].json.body || items[0].json;\nconst archivos = body.archivos || [];\nconst consulta = body.search_phrase || '';\nconst codigo = body.licitacion_codigo || 'no encontrada';\nconst entidad = body.entidad || '';\nconst descripcion = body.descripcion || '';\nconst runAt = body.run_at || '';\nconst urlPortal = 'https://prod1.seace.gob.pe/portal/';\nconst separador = '━'.repeat(50);\n\nlet cabecera = '🔍 Búsqueda: ' + consulta + '\\n';\ncabecera += '📋 Procedimiento: ' + codigo + '\\n';\nif (entidad) cabecera += '🏛️ Entidad: ' + entidad + '\\n';\nif (descripcion) cabecera += '📝 Objeto: ' + descripcion + '\\n';\ncabecera += '📅 Ejecutado: ' + runAt + '\\n';\n\n// Sin archivos: avisar igual\nif (archivos.length === 0) {\n  return [{\n    json: {\n      total_archivos: 0,\n      subject: '📎 SEACE PRO (+ de 8 UITs): Sin documentos - ' + codigo,\n      body: 'No se encontraron documentos para descargar.\\n\\n' + cabecera + '\\n🔗 Ver en SEACE: ' + urlPortal\n    }\n  }];\n}\n\n// Base64 → binarios para adjuntar en Gmail\nconst binaryData = {};\nfor (let i = 0; i < archivos.length; i++) {\n  const archivo = archivos[i];\n  binaryData['attachment_' + i] = await this.helpers.prepareBinaryData(\n    Buffer.from(archivo.contenido_base64, 'base64'),\n    archivo.nombre,\n    archivo.tipo\n  );\n}\n\nlet emailBody = '📎 SEACE PRO - ' + archivos.length + ' documento(s) descargado(s)\\n\\n';\nemailBody += cabecera + '\\n' + separador + '\\n\\nDocumentos adjuntos:\\n';\nfor (const a of archivos) {\n  const etiqueta = [a.etapa, a.documento].filter(Boolean).join(' / ');\n  emailBody += '  📄 ' + (etiqueta ? etiqueta + ': ' : '') + a.nombre + ' (' + a.size_kb + ' KB)\\n';\n}\nemailBody += '\\n' + separador + '\\n\\n🔗 Ver en SEACE: ' + urlPortal + '\\n';\nemailBody += '⚡ Automatización SEACE PRO Documentos Downloader\\n';\n\nreturn [{\n  json: {\n    total_archivos: archivos.length,\n    subject: '📎 SEACE PRO (+ de 8 UITs): ' + archivos.length + ' documento(s) - ' + codigo,\n    body: emailBody,\n    attachments: Object.keys(binaryData).join(',')\n  },\n  binary: binaryData\n}];"
+      },
+      "id": "0ebde6bbYOUR_ID",
+      "name": "Decodificar Documentos Base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condDocs",
+              "leftValue": "={{ $json.total_archivos }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "59bf6c62YOUR_ID",
+      "name": "¿Hay documentos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com,user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "={{ $json.attachments }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9f1514fbYOUR_ID",
+      "name": "Enviar Gmail con Documentos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        336
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com,user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "5f068074YOUR_ID",
+      "name": "Notificar Sin Documentos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        528
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "462e2295YOUR_ID",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "connections": {
+    "Formulario SEACE PRO": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Actor Apify SEACE PRO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Documentos SEACE PRO": {
+      "main": [
+        [
+          {
+            "node": "Decodificar Documentos Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decodificar Documentos Base64": {
+      "main": [
+        [
+          {
+            "node": "¿Hay documentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay documentos?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Gmail con Documentos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar Sin Documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Actor Apify SEACE PRO": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,488 @@
+{
+  "name": "Base Normativa · Mensual · SUNAT",
+  "nodes": [
+    {
+      "id": "f56a60f3YOUR_ID",
+      "name": "Desde la actualización mensual",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        272
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "prueba",
+              "type": "boolean"
+            },
+            {
+              "name": "listar",
+              "type": "boolean"
+            },
+            {
+              "name": "max",
+              "type": "number"
+            },
+            {
+              "name": "dias",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3da3df23YOUR_ID",
+      "name": "Parámetros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Índices de SUNAT a revisar: el año en curso (y el anterior en enero y febrero).\nconst e = $input.first().json || {};\nconst si = v => v === true || v === 'true';\nconst lima = new Date(Date.now() - 5 * 3600 * 1000);\nconst anio = lima.getUTCFullYear(), mes = lima.getUTCMonth() + 1;\nconst dias = Number(e.dias) > 0 ? Number(e.dias) : 60;\nconst desde = new Date(lima.getTime() - dias * 86400000).toISOString().slice(0, 10).replace(/-/g, '');\nconst B = 'https://www.sunat.gob.pe/legislacion/';\nconst fuentes = [];\nfor (const y of (mes <= 2 ? [anio - 1, anio] : [anio])) {\n  fuentes.push({ fuente: 'rs', anio: y, url: B + 'superin/' + y + '/indices/indcor.htm' });\n  fuentes.push({ fuente: 'informes', anio: y, url: B + 'oficios/' + y + '/indcor.htm' });\n  fuentes.push({ fuente: 'informes_aduanas', anio: y, url: B + 'oficiosAd/' + y + '/' + (y <= 2019 ? 'informes/indinf.htm' : 'indinf.htm') });\n}\nconst comun = { prueba: si(e.prueba), listar: si(e.listar), max: Number(e.max) > 0 ? Number(e.max) : 60, desde };\nreturn fuentes.map(x => ({ json: Object.assign({}, comun, x) }));\n"
+      }
+    },
+    {
+      "id": "2a3beec3YOUR_ID",
+      "name": "Juntar índices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une lo leído en todos los índices y anota los que fallaron.\nconst docs = [], errores = [], por_indice = {};\nlet descartadas = 0;\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  por_indice[j.fuente + ' ' + j.anio] = (j.docs || []).length;\n  descartadas += j.descartadas || 0;\n  if (j.error) errores.push(j.fuente + ' ' + j.anio + ': ' + j.error);\n  docs.push(...(j.docs || []));\n}\nreturn [{ json: { docs, errores, por_indice, descartadas } }];\n"
+      }
+    },
+    {
+      "id": "7feda448YOUR_ID",
+      "name": "Listar lo que ya está",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "('YOUR_ID' in parents or 'YOUR_ID' in parents or 'YOUR_ID' in parents) and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken, files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 40,
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "fd4cd8c3YOUR_ID",
+      "name": "Elegir novedades",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Elige lo nuevo de SUNAT: R.S. normativas del periodo (con sus anexos) e informes que aún no están en la base.\nconst p = $('Parámetros').first().json;\nconst j = $('Juntar índices').first().json;\nconst TANDA = 20;\nconst primerSegmento = new Set(), rsExistentes = new Set();\nconst RS = /^R\\.S\\.\\s*(?:N[°º.]*\\s*)?0*(\\d{1,6})-(\\d{4})/i;\nfor (const it of $input.all()) for (const f of (it.json.files || [])) {\n  const segs = String(f.name || '').replace(/\\.pdf$/i, '').split(' - ').map(x => x.trim());\n  primerSegmento.add(segs[0]);\n  for (let i = 0; i < segs.length; i++) {\n    const m = segs[i].match(RS);\n    if (!m) continue;\n    const base = 'RS|' + Number(m[1]) + '-' + m[2], sig = segs[i + 1] || '';\n    rsExistentes.add(/^anexos?\\b/i.test(sig) ? base + '|' + sig.toLowerCase() : base);\n    break;\n  }\n}\nconst elegidas = [], yaEstaban = [], vistas = new Set();\nlet fueraDelPeriodo = 0;\nfor (const d of (j.docs || [])) {\n  if (vistas.has(d.clave)) continue;\n  vistas.add(d.clave);\n  if (d.tipo === 'informe' ? primerSegmento.has(d.clave) : rsExistentes.has(d.clave)) { yaEstaban.push(d.nombre); continue; }\n  // R.S. y anexos solo del periodo: las más antiguas ya se revisaron (y algunas se descartaron a mano).\n  if (d.tipo !== 'informe' && (!d.fecha || d.fecha < p.desde)) { fueraDelPeriodo++; continue; }\n  elegidas.push(d);\n}\nelegidas.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));\nconst van = elegidas.slice(0, p.max);\nconst porTipo = {};\nvan.forEach(d => { porTipo[d.tipo] = (porTipo[d.tipo] || 0) + 1; });\nconst resumen = {\n  rs_desde: p.desde, indices: j.por_indice, encontrados: (j.docs || []).length, elegidos: elegidas.length, van_ahora: van.length,\n  quedan_para_el_proximo_mes: elegidas.length - van.length, por_tipo: porTipo, ya_estaban: yaEstaban.length,\n  rs_fuera_del_periodo: fueraDelPeriodo, rs_administrativas_descartadas: j.descartadas, errores_de_lectura: j.errores\n};\nconst tandas = [];\nfor (let i = 0; i < van.length; i += TANDA) tandas.push(van.slice(i, i + TANDA).map(d => ({ nombre: d.nombre, url: d.url, formato: d.formato, carpeta: d.carpeta, descripcion: d.descripcion })));\nif (!tandas.length) tandas.push([]);\nreturn tandas.map((docs, i) => ({ json: { docs, prueba: p.prueba, etiqueta: 'SUNAT ' + (i + 1) + '/' + tandas.length, resumen: i === 0 ? resumen : undefined, nombres: i === 0 ? van.map(d => d.nombre) : undefined } }));\n"
+      }
+    },
+    {
+      "id": "170adb3dYOUR_ID",
+      "name": "¿Solo listar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Parámetros').first().json.listar === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "257afc58YOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst juntarGuardado = (salidas) => {\n  const r = { por_estado: {}, guardados: [], se_guardarian: [], errores: [], avisos: [] };\n  for (const g of salidas) {\n    if (g.error) { r.errores.push({ nombre: '(tanda completa)', motivo: String(g.error.message || JSON.stringify(g.error)).slice(0, 200) }); continue; }\n    for (const [k, v] of Object.entries(g.por_estado || {})) r.por_estado[k] = (r.por_estado[k] || 0) + v;\n    r.guardados.push(...(g.guardados || []));\n    r.se_guardarian.push(...(g.se_guardarian || []));\n    r.errores.push(...(g.errores || []));\n    r.avisos.push(...(g.avisos || []));\n  }\n  return r;\n};\n\nconst p = $('Parámetros').first().json;\nconst e = $('Elegir novedades').first().json;\nlet salidas = null;\ntry { salidas = $('Guardar documentos').all().map(x => x.json); } catch (err) { salidas = null; }\nconst out = { paso: 'SUNAT', prueba: p.prueba, solo_listar: p.listar, deteccion: e.resumen };\nif (p.listar) out.se_cargarian = e.nombres;\nif (salidas) Object.assign(out, juntarGuardado(salidas));\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "8952e801YOUR_ID",
+      "name": "Guardar documentos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        80
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ctqnepU3tf2vKRXL"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "docs": "={{ $json.docs }}",
+            "prueba": "={{ $json.prueba }}",
+            "etiqueta": "={{ $json.etiqueta }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "docs",
+              "displayName": "docs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            },
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "etiqueta",
+              "displayName": "etiqueta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a89487f5YOUR_ID",
+      "name": "Leer índice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lee UN índice de SUNAT (R.S., informes tributarios o informes de aduanas) y devuelve lo publicado.\n// Siempre devuelve un ítem (si no, el bucle se detendría).\nconst f = $input.first().json || {};\nconst y = Number(f.anio);\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst T0 = Date.now(), LIMITE = 45000;\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst quedan = () => LIMITE - (Date.now() - T0);\nconst CARPETA_RS = 'YOUR_ID', CARPETA_INF = 'YOUR_ID';\n\nconst bajar = async (url) => {\n  // Por partes de 256 KB: SUNAT corta las descargas completas.\n  const partes = []; let desde = 0, total = null, fallos = 0, ultimo = '';\n  while (fallos < 5) {\n    if (quedan() < 6000) throw new Error('sin tiempo para leer el índice');\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, timeout: 20000, headers: { 'User-Agent': UA, Range: 'bytes=' + desde + '-' + (desde + 262143) } });\n      const st = r.statusCode || 0;\n      if (st === 404) return null;\n      const buf = Buffer.from(r.body || []);\n      if (st === 206) {\n        const m = String((r.headers || {})['content-range'] || '').match(/\\/(\\d+)\\s*$/);\n        if (m) total = Number(m[1]);\n        partes.push(buf); desde += buf.length;\n        if (!buf.length || (total !== null ? desde >= total : buf.length < 262144)) return Buffer.concat(partes);\n      } else if (st === 200) return buf;\n      else throw new Error('HTTP ' + st);\n    } catch (e) { fallos++; ultimo = String(e.message || e).slice(0, 120); await esperar(2000 * fallos); }\n  }\n  throw new Error(ultimo || 'no se pudo leer el índice');\n};\nconst ENT = { nbsp: ' ', amp: '&', quot: '\"', lt: '<', gt: '>', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', deg: '°', ordm: 'º', ordf: 'ª', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', ndash: '–', mdash: '—', iquest: '¿', iexcl: '¡' };\nconst limpiar = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n))).replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m)).replace(/\\s+/g, ' ').trim();\nconst corta = (s, n) => { s = String(s || '').trim().replace(/[.;,]$/, ''); return s.length <= n ? s : s.slice(0, n).replace(/\\s+\\S*$/, '').replace(/[,;:-]$/, '') + '…'; };\nconst nombreLimpio = s => s.replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst fin = extra => [{ json: Object.assign({ fuente: f.fuente, anio: y, indice: f.url, docs: [], descartadas: 0, error: '' }, extra) }];\n\nlet t;\ntry {\n  const buf = await bajar(f.url);\n  if (!buf) return fin({ error: 'el índice ' + y + ' todavía no existe' });\n  t = buf.toString('utf8');\n  if (t.includes('�')) t = buf.toString('latin1');\n} catch (e) { return fin({ error: String(e.message || e) }); }\n\nconst docs = [];\nlet descartadas = 0;\nif (f.fuente === 'rs') {\n  // Mismo filtro que se usó para cargar 2015-2026: deja fuera las R.S. administrativas.\n  const NAME = /Superintendencia Nacional de Aduanas y de Administraci.n+ Tributaria|Administraci.n Tributaria/gi;\n  const ADM = /\\bdesign|encarg|\\bdelega|plan operativo|presupuest|desagregaci|teletrabajo|estrategia publicitaria|set de indicadores|proceso de selecci|contrataci.n|transferencias? financiera|organizaci.n y funciones|\\bROF\\b|\\bMOF\\b|perfiles de puestos|cuadro (para asignaci|de puestos)|clasificador de cargos|comisi.n|comit.|fedatari|ejecutor(es)? coactivo|auxiliar(es)? coactivo|plan estrat.gico|\\bPEI \\d|plan de integridad|c.digo de .tica|control interno|gobierno digital|seguridad (de la informaci|y confianza digital)|gesti.n documental|archivo|texto .nico de procedimientos administrativos|\\bTUPA\\b|felicita|licencia|disciplinari|personal (de la|del)|(servidor|trabajador)(es|as|a)? de lab|remunerativ|bonific|convenio|donaci|viaje|pol.tica|plan de|memoria anual|rendici.n de cuentas|estados financieros|.rgano de control|unidad(es)? org.nica|estructura org.nica|subunidades|competencias de las divisiones|.mbito de acci.n de las divisiones|asigna(n|ci.n)? (de )?contribuyentes a|horario|transparencia y acceso|publicaci.n del? proyecto|proyecto de resoluci|pliego de reclamos|sindicato|terreno|adquisici.n|arrendamiento|sismo|contingencia|renuncia|cargo de confianza|despacho de superintendente|nulidad de oficio|recurso de apelaci.n|procedimiento sancionador|instituto aduanero y tributario|escuela|capacitaci|concurso|laudo|sentencias? con calidad|deuda .* sentencias|listado priorizado|ecoeficiencia|riesgo de desastres|defensa nacional|procurador|apoderad|representante|becas|programa de integridad|cargos estructurales|grupos? ocupacional|curso|grupo de comando|inversi.n|expediente t.cnico|sorteo|premio|entidad colaboradora|tr.mites presenciales|prestaci.n adicional|deductivo/i;\n  const NORM = /agentes? de (retenci|percepci)|emisor(es)? electr.nico|sistema de emisi.n electr.nica|comprobantes? de pago|gu.as? de remisi|documentos? autorizado|procedimiento (general|espec.fico)|[A-Z]{4,7}-P[GE]\\.\\d|obligaciones tributarias|cronograma|gradualidad|registro .nico de contribuyentes|\\bRUC\\b|libros? (y registros|electr.nic)|SIRE|PEI ?WEB|programa (para el )?env.o de informaci|declaraci.n|devoluci.n|l.mite m.ximo|directorio de principales contribuyentes|detracci|fraccionamiento|aplazamiento|exportadores de servicios|registros? de (ventas|compras)|r.gimen de|impuesto|formulario|plazo/i;\n  const EXCL = /estructura remunerativa|transparencia|131-2012|proyecto de resoluci|publicaci.n del? proyecto|\\bviaje\\b|anticorrupci|fondo de (asistencia|empleados)|\\bFESUNAT\\b|estatuto|sorteo|incentivo por desempe|libro de reclamaciones|modelo de competencias|perfiles de puestos|reglamento electoral|\\bobras?\\b|prestaci.n adicional/i;\n  const STRONG = /anticorrupci|fondo de (asistencia|empleados)|\\bFESUNAT\\b|estatuto|sorteo|incentivo por desempe|libro de reclamaciones|modelo de competencias|perfiles de puestos|reglamento electoral|trabajadores de la SUNAT|personal de la SUNAT|representante alterno|comisi.n multisectorial|contrataci.n directa|desconcentraci|reglamento interno|superintendente nacional adjunto\\b|teletrabajo|servidores civiles|clima laboral|y funciones de la superintendencia|unidad ejecutora|corrupci|documentos normativos institucionales|unidades de organizaci|autorizan montos|transacci.n extrajudicial|servidores autorizados|asigna funciones|equipo de trabajo|\\bBIM\\b/i;\n  const BAJO = /agentes? de (retenci|percepci)|designa.*agentes|excluye.*agentes|buenos contribuyentes|directorio|principales contribuyentes/i;\n  const pat = new RegExp('<a[^>]*href=\"([^\"]*?)(\\\\d{2,6}-' + y + ')\\\\.pdf\"[^>]*>\\\\s*R\\\\.?\\\\s*(?:de\\\\s*)?Superintendencia[^<]*</a>', 'gi');\n  const ms = [...t.matchAll(pat)];\n  const normativas = {};\n  ms.forEach((m, i) => {\n    const desde = m.index + m[0].length;\n    let txt = limpiar(t.slice(desde, i + 1 < ms.length ? ms[i + 1].index : desde + 4000));\n    txt = txt.split(/R\\.\\s*(?:de\\s*)?Superintendencia\\s*N/i)[0].trim();\n    const fm = txt.match(/\\b(\\d{2})\\/(\\d{2})\\/(\\d{4})\\b/);\n    const sumilla = txt.replace(/\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b.*$/, '').trim().replace(/\\s*(-\\s*)?Anexo\\s*\\d*(\\s*-\\s*Anexo\\s*\\d*)*\\s*$/i, '').replace(/^[\\s-]+|[\\s-]+$/g, '');\n    const s = sumilla.replace(NAME, '');\n    let adm = ADM.test(s);\n    if (adm && NORM.test(s) && !EXCL.test(s)) adm = false;\n    if (STRONG.test(s)) adm = true;\n    if (adm || !sumilla) { descartadas++; return; }\n    const num = m[2];\n    let corto = sumilla.replace(NAME, 'SUNAT').replace(/^Resoluci.n de Superintendencia\\s+que\\s+/i, '');\n    corto = corto.charAt(0).toUpperCase() + corto.slice(1);\n    const fecha = fm ? fm[3] + fm[2] + fm[1] : '';\n    const url = 'https://www.sunat.gob.pe/legislacion/superin/' + y + '/' + num + '.pdf';\n    normativas[Number(num.split('-')[0])] = { num, corto, fecha, bajo: BAJO.test(s) };\n    docs.push({ tipo: 'rs', clave: 'RS|' + Number(num.split('-')[0]) + '-' + y, fecha, url, formato: 'pdf', carpeta: CARPETA_RS,\n      nombre: nombreLimpio('R.S. ' + num + ' SUNAT - ' + corta(corto, 150)),\n      descripcion: 'Resolución de Superintendencia N° ' + num + '/SUNAT' + (fm ? ' del ' + fm[0] : '') + ' | Sumilla: ' + corto.slice(0, 900) + ' | Fuente oficial: ' + url });\n  });\n  // Anexos de esas R.S. (salvo los de poco valor: listas de agentes, directorios, etc.).\n  const hrefs = new Set([...t.matchAll(/href=\"\\.\\.\\/([^\"]*anexo[^\"]*\\.pdf)\"/gi)].map(m => m[1]));\n  for (const h of hrefs) {\n    const m = h.match(new RegExp('(?:rs)?(\\\\d{2,6})-(' + y + ')\\\\.pdf$', 'i'));\n    if (!m) continue;\n    const rs = normativas[Number(m[1])];\n    if (!rs || rs.bajo) continue;\n    const base = h.split('/').pop().slice(0, -4);\n    const sinNum = base.replace(new RegExp('[-_ ]?(?:rs)?0*' + Number(m[1]) + '-' + y + '$', 'i'), '');\n    const e = sinNum.match(/^(anexos?)(.*)$/i);\n    const etiqueta = e ? ((e[1].toLowerCase() === 'anexos' ? 'Anexos' : 'Anexo') + ' ' + e[2].replace(/^[-_ ]+|[-_ ]+$/g, '')).trim() : 'Anexo ' + base;\n    const url = 'https://www.sunat.gob.pe/legislacion/superin/' + y + '/' + h;\n    docs.push({ tipo: 'anexo', clave: 'RS|' + Number(m[1]) + '-' + y + '|' + etiqueta.toLowerCase(), fecha: rs.fecha, url, formato: 'pdf', carpeta: CARPETA_RS,\n      nombre: nombreLimpio('R.S. ' + rs.num + ' SUNAT - ' + etiqueta + ' - ' + corta(rs.corto, 120)),\n      descripcion: etiqueta + ' de la Resolución de Superintendencia N° ' + rs.num + '/SUNAT | Sumilla de la R.S.: ' + rs.corto.slice(0, 700) + ' | Fuente oficial: ' + url });\n  }\n} else {\n  // Informes, cartas y oficios: tributarios (oficios/) o de aduanas (oficiosAd/).\n  const aduanas = f.fuente === 'informes_aduanas';\n  const EXCLUIR = ['000107-2025-SUNAT'];\n  // Enlaces relativos del índice (sin URL(), que no siempre existe en el entorno de n8n).\n  const resolver = (href, base) => {\n    href = String(href).trim();\n    if (/^https?:\\/\\//i.test(href)) return href.replace(/^http:/i, 'https:');\n    if (href.startsWith('/')) return 'https://www.sunat.gob.pe' + href;\n    const partes = base.split('/'); partes.pop();\n    for (const s of href.split('/')) { if (s === '..') partes.pop(); else if (s && s !== '.') partes.push(s); }\n    return partes.join('/');\n  };\n  let filas = 0;\n  for (const fila of t.split(/<tr[\\s>]/i).slice(1)) {\n    const a = fila.match(/<a[^>]*href=\"([^\"]+\\.pdf)\"[^>]*>([\\s\\S]*?)<\\/a>/i);\n    if (!a) continue;\n    filas++;\n    const enlace = limpiar(a[2]);\n    const m = enlace.match(/^(informe|carta|oficio)\\s*n[^\\d]*(.+)$/i);\n    if (!m) { descartadas++; continue; }\n    const url = resolver(a[1], f.url);\n    if (!url.includes('/' + y + '/')) continue;\n    const celdas = fila.split(/<\\/td>/i).map(limpiar);\n    const conclusion = celdas[1] || '', fecha = celdas[2] || '';\n    const cuerpo = m[2].replace(/\\s*-\\s*/g, '-').replace(/\\s*\\/\\s*/g, '/').replace(/\\s+/g, '').toUpperCase().replace(/^0+(\\d{6})-/, '$1-');\n    if (EXCLUIR.some(x => cuerpo.includes(x))) continue;\n    const tipo = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();\n    const resumen = conclusion.replace(/^\\d+[.)]\\s*/, '').replace(/^Se emite opini.n legal,?\\s*(en el sentido (de )?que,?\\s*)?/i, '');\n    const clave = tipo + ' SUNAT ' + (aduanas ? 'Aduanas ' : '') + cuerpo.replace(/\\//g, '-');\n    const fm = fecha.match(/(\\d{2})[./](\\d{2})[./](\\d{4})/);\n    docs.push({ tipo: 'informe', clave: nombreLimpio(clave), fecha: fm ? fm[3] + fm[2] + fm[1] : '', url, formato: 'pdf', carpeta: CARPETA_INF,\n      nombre: nombreLimpio(clave + ' - ' + corta(resumen, 110)),\n      descripcion: 'SUNAT - ' + enlace + (fecha ? ' | Fecha: ' + fecha : '') + ' | Conclusión: ' + conclusion.slice(0, 1200) + ' | Fuente oficial: ' + url });\n  }\n  // Si el índice cambió de formato, avisarlo en el informe en vez de pasar en silencio.\n  if (!docs.length) return fin({ descartadas, error: 'no se reconoció ningún informe en el índice (' + t.length + ' caracteres, ' + filas + ' filas con PDF)' });\n}\nreturn fin({ docs, descartadas });\n"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "af4da7d0YOUR_ID",
+      "name": "Esperar 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        272
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "bdf35243YOUR_ID",
+      "name": "De a un índice",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "7c35e65aYOUR_ID",
+      "name": "Probar a mano (solo lista)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fc0796dcYOUR_ID",
+      "name": "Datos de prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Prueba a mano: solo lista lo que se cargaría (no descarga ni guarda nada).\nreturn [{ json: { prueba: true, listar: true } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Desde la actualización mensual": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parámetros": {
+      "main": [
+        [
+          {
+            "node": "De a un índice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar índices": {
+      "main": [
+        [
+          {
+            "node": "Listar lo que ya está",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar lo que ya está": {
+      "main": [
+        [
+          {
+            "node": "Elegir novedades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir novedades": {
+      "main": [
+        [
+          {
+            "node": "¿Solo listar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Solo listar?": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar documentos": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer índice": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s": {
+      "main": [
+        [
+          {
+            "node": "De a un índice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a un índice": {
+      "main": [
+        [
+          {
+            "node": "Juntar índices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer índice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano (solo lista)": {
+      "main": [
+        [
+          {
+            "node": "Datos de prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de prueba": {
+      "main": [
+        [
+          {
+            "node": "Parámetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

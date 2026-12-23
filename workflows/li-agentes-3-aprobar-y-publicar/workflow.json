@@ -1,0 +1,901 @@
+{
+  "name": "LI Agentes 3 · Aprobar y publicar",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "post_id"
+            }
+          ]
+        }
+      },
+      "id": "4721d3b5YOUR_ID",
+      "name": "Recibe post del Redactor",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $json.post_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "4aca10c7YOUR_ID",
+      "name": "Leer post",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.formato }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Imagen"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0842bc70YOUR_ID",
+      "name": "¿Lleva imagen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "=Ilustración profesional para LinkedIn de Academia, estilo 2D plano, limpio y moderno. Paleta Academia combinada con el estilo ACCA: rojo #E30613, rojo profundo #C80000, magenta #E4006A, gris #575756 y blanco; {{ ['fondo degradado de rojo a magenta', 'fondo blanco con bloques cuadrados rojo y magenta superpuestos', 'fondo gris grafito con un gran bloque rojo'][$json.post_id.length % 3] }}. Alto contraste, un solo foco visual claro. {{ $json.prompt_imagen }}. Sin texto, sin letras, sin números, sin logos.",
+        "options": {
+          "quality": "high",
+          "size": "1024x1536"
+        }
+      },
+      "id": "9c5ae24dYOUR_ID",
+      "name": "Generar imagen del post",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Leer post').first().json.post_id }}.png",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {
+          "simplifyOutput": false
+        }
+      },
+      "id": "e91b3e5fYOUR_ID",
+      "name": "Guardar imagen en Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        960,
+        320
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "user@example.com",
+        "subject": "=✅ Aprobar post LinkedIn ({{ $('Leer post').first().json.cuenta }} · {{ $('Leer post').first().json.formato }}): {{ $('Leer post').first().json.gancho.slice(0, 60) }}",
+        "message": "=Cuenta: {{ $('Leer post').first().json.cuenta }} · Formato: {{ $('Leer post').first().json.formato }} · ID: {{ $('Leer post').first().json.post_id }}\n\n========== TEXTO DEL POST ==========\n{{ $('Leer post').first().json.texto }}\n\n========== PRIMER COMENTARIO (pégalo tú apenas se publique) ==========\n{{ $('Leer post').first().json.primer_comentario }}\n{{ $('Leer post').first().json.formato === 'Imagen' ? '\\n========== IMAGEN ==========\\n' + ($('Guardar imagen en Drive').isExecuted ? $('Guardar imagen en Drive').first().json.webViewLink : '(no se generó)') : '' }}{{ $('Leer post').first().json.formato === 'Carrusel PDF' ? '\\n========== CARRUSEL ==========\\n' + JSON.parse($('Leer post').first().json.slides_json || '[]').map((s, i) => (i + 1) + '. ' + s.titulo + ' — ' + s.cuerpo).join('\\n') + '\\n\\nPDF: en tu PC ejecuta  python \"D:\\\\Academia YouTube\\\\armar_carrusel.py\" ' + $('Leer post').first().json.post_id : '' }}\n\n========== REVISIÓN TÉCNICA (NIIF · NIA · SUNAT · IA) ==========\n{{ JSON.parse($('Leer post').first().json.correcciones || '[]').map(c => '- ' + c).join('\\n') || '- Sin correcciones' }}\n\nSi apruebas, se publica en la próxima hora ideal de esa cuenta.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Aprobar y programar",
+            "disapproveLabel": "No publicar"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 3,
+              "resumeUnit": "days"
+            }
+          },
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "b56f3f3aYOUR_ID",
+      "name": "Pedir aprobación del post",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        384
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data?.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b54c5d3bYOUR_ID",
+      "name": "¿Aprobado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Horarios de publicación (hora de Lima). Día: 1 = lunes ... 7 = domingo. Ajústalos con lo que veas en las estadísticas de LinkedIn.\nconst HORARIOS = {\n  'Director': [{ dia: 2, hora: 8, minuto: 0 }, { dia: 3, hora: 8, minuto: 0 }, { dia: 4, hora: 8, minuto: 0 }],\n  'Academia': [{ dia: 2, hora: 12, minuto: 30 }, { dia: 3, hora: 12, minuto: 30 }, { dia: 4, hora: 12, minuto: 30 }]\n};\nconst p = $('Leer post').first().json;\nconst lista = HORARIOS[p.cuenta] || HORARIOS['Director'];\nconst desde = $now.setZone('America/Lima').plus({ minutes: 20 });\nlet t = null;\nfor (let d = 0; d < 14 && !t; d++) {\n  const dia = desde.startOf('day').plus({ days: d });\n  const c = lista.filter(h => h.dia === dia.weekday).map(h => dia.set({ hour: h.hora, minute: h.minuto })).filter(x => x > desde).sort((a, b) => a - b);\n  if (c.length) t = c[0];\n}\nreturn [{ json: { ...p, publicar_en_utc: t.toUTC().toISO({ suppressMilliseconds: true }), publicar_en_lima: t.toFormat(\"cccc d 'de' LLLL, HH:mm\", { locale: 'es' }) } }];"
+      },
+      "id": "69e30820YOUR_ID",
+      "name": "Calcular hora ideal de la cuenta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $('Calcular hora ideal de la cuenta').first().json.post_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "programado",
+            "publicar_en": "={{ $('Calcular hora ideal de la cuenta').first().json.publicar_en_utc }}",
+            "imagen_drive_id": "={{ $('Guardar imagen en Drive').isExecuted ? $('Guardar imagen en Drive').first().json.id : '' }}"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publicar_en",
+              "displayName": "publicar_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "imagen_drive_id",
+              "displayName": "imagen_drive_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ddfbcd34YOUR_ID",
+      "name": "Marcar como programado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1968,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ $('Calcular hora ideal de la cuenta').first().json.publicar_en_utc }}"
+      },
+      "id": "52ab5838YOUR_ID",
+      "name": "Esperar la hora ideal",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Calcular hora ideal de la cuenta').first().json;\nlet binary;\nif (p.formato === 'Imagen' && $('Generar imagen del post').isExecuted) binary = $('Generar imagen del post').first().binary;\nreturn [{ json: { ...p, media: binary ? 'IMAGE' : 'NONE' }, ...(binary ? { binary } : {}) }];"
+      },
+      "id": "4e32e61fYOUR_ID",
+      "name": "Preparar publicación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.formato }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Carrusel PDF"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bbd07696YOUR_ID",
+      "name": "¿Es carrusel?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2752,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=⏰ Es la hora: publica el carrusel en LinkedIn ({{ $json.cuenta }})",
+        "emailType": "text",
+        "message": "=Es la hora ideal para publicar este carrusel en la cuenta de {{ $json.cuenta }}.\n\n1. En tu PC: python \"D:\\Academia YouTube\\armar_carrusel.py\" {{ $json.post_id }}\n2. En LinkedIn: Crear publicación > Añadir documento > sube el PDF.\n3. Pega este texto:\n\n{{ $json.texto }}\n\n4. Apenas se publique, pega el primer comentario:\n{{ $json.primer_comentario }}\n\nResponde los comentarios durante la primera hora: es lo que más alcance da.",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Publicador LinkedIn"
+        }
+      },
+      "id": "892aa2c3YOUR_ID",
+      "name": "Avisar: publica el carrusel",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2976,
+        112
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $('Preparar publicación').first().json.post_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "publicar_a_mano"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d3f85815YOUR_ID",
+      "name": "Marcar carrusel para publicar a mano",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.cuenta }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Director"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6e34ebafYOUR_ID",
+      "name": "¿Cuenta de Director?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2976,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "person": "tsl6UCM5fn",
+        "text": "={{ $json.texto }}",
+        "shareMediaCategory": "={{ $json.media }}",
+        "additionalFields": {
+          "visibility": "PUBLIC"
+        }
+      },
+      "id": "deb9ae23YOUR_ID",
+      "name": "Publicar en perfil de Director",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        304
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "name": "Tu credencial (linkedInOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "postAs": "organization",
+        "organization": "109641978",
+        "text": "={{ $json.texto }}",
+        "shareMediaCategory": "={{ $json.media }}",
+        "additionalFields": {}
+      },
+      "id": "055fa45dYOUR_ID",
+      "name": "Publicar en página Academia",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        592
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "name": "Tu credencial (linkedInOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $('Leer post').first().json.post_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "no_publicado"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8b463f4YOUR_ID",
+      "name": "Marcar como no publicado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $('Preparar publicación').first().json.post_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "publicado",
+            "linkedin_urn": "={{ $json.urn || \"\" }}"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "linkedin_urn",
+              "displayName": "linkedin_urn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5d700382YOUR_ID",
+      "name": "Marcar como publicado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3424,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=🚀 Publicado en LinkedIn ({{ $('Preparar publicación').first().json.cuenta }})",
+        "emailType": "text",
+        "message": "=Se publicó el post {{ $('Preparar publicación').first().json.post_id }} en la cuenta de {{ $('Preparar publicación').first().json.cuenta }}.\n\nAHORA (primeros 5 minutos): pega este primer comentario:\n{{ $('Preparar publicación').first().json.primer_comentario }}\n\nY responde todos los comentarios durante la primera hora.",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Publicador LinkedIn"
+        }
+      },
+      "id": "2afd3e19YOUR_ID",
+      "name": "Confirmar y recordar primer comentario",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3648,
+        352
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=⚠️ No se pudo publicar solo: publica a mano ({{ $('Preparar publicación').first().json.cuenta }})",
+        "emailType": "text",
+        "message": "=LinkedIn no permitió publicar automáticamente (probablemente falta el permiso de la página o la credencial). Publícalo a mano ahora, que es la hora ideal:\n\n{{ $('Preparar publicación').first().json.texto }}\n\nPrimer comentario:\n{{ $('Preparar publicación').first().json.primer_comentario }}\n\nError: {{ $json.error?.message || JSON.stringify($json.error || {}) }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Publicador LinkedIn"
+        }
+      },
+      "id": "251d2f2aYOUR_ID",
+      "name": "Avisar: publicar a mano",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3424,
+        544
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Aprobar y Publicar (LinkedIn)\nLo llama el Redactor, una ejecución por post.\n\n1. Si es **Imagen**, la genera y la guarda en Drive.\n2. Te pide **aprobación por correo** (hasta 3 días).\n3. Espera la **hora ideal** de cada cuenta (edita HORARIOS).\n4. Publica en el **perfil de Director** o en la **página de Academia**. Si LinkedIn lo rechaza, te manda el texto para publicarlo a mano.\n5. **Carrusel PDF:** LinkedIn no permite subir documentos por esta vía; te avisa a la hora ideal con el comando para armar el PDF.\n\n⚠️ Configurar: elegir el perfil de Director en el nodo y el ID de la página de Academia + credencial Community Management.",
+        "height": 224,
+        "width": 384,
+        "color": 3
+      },
+      "id": "3cdc4b43YOUR_ID",
+      "name": "Sticky Note 589117e5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        576
+      ]
+    }
+  ],
+  "connections": {
+    "Recibe post del Redactor": {
+      "main": [
+        [
+          {
+            "node": "Leer post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer post": {
+      "main": [
+        [
+          {
+            "node": "¿Lleva imagen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Lleva imagen?": {
+      "main": [
+        [
+          {
+            "node": "Generar imagen del post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedir aprobación del post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar imagen del post": {
+      "main": [
+        [
+          {
+            "node": "Guardar imagen en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar imagen en Drive": {
+      "main": [
+        [
+          {
+            "node": "Pedir aprobación del post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir aprobación del post": {
+      "main": [
+        [
+          {
+            "node": "¿Aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aprobado?": {
+      "main": [
+        [
+          {
+            "node": "Calcular hora ideal de la cuenta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar como no publicado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular hora ideal de la cuenta": {
+      "main": [
+        [
+          {
+            "node": "Marcar como programado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar como programado": {
+      "main": [
+        [
+          {
+            "node": "Esperar la hora ideal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar la hora ideal": {
+      "main": [
+        [
+          {
+            "node": "Preparar publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar publicación": {
+      "main": [
+        [
+          {
+            "node": "¿Es carrusel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es carrusel?": {
+      "main": [
+        [
+          {
+            "node": "Avisar: publica el carrusel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Cuenta de Director?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: publica el carrusel": {
+      "main": [
+        [
+          {
+            "node": "Marcar carrusel para publicar a mano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cuenta de Director?": {
+      "main": [
+        [
+          {
+            "node": "Publicar en perfil de Director",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publicar en página Academia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar en perfil de Director": {
+      "main": [
+        [
+          {
+            "node": "Marcar como publicado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar: publicar a mano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar en página Academia": {
+      "main": [
+        [
+          {
+            "node": "Marcar como publicado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar: publicar a mano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar como publicado": {
+      "main": [
+        [
+          {
+            "node": "Confirmar y recordar primer comentario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

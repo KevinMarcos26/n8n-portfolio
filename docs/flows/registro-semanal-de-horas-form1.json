@@ -1,0 +1,518 @@
+{
+  "name": "⏱️ Registro semanal de horas - Form1",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Registro semanal de horas",
+        "formDescription": "Registra las horas que dedicaste a cada engagement durante la semana. Elige cualquier día de la semana: se guarda con el lunes de esa semana. Solo se permite un registro por persona y semana. Las horas de las tareas que completas desde el correo ya se cargan solas: no las repitas aquí.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Semana (cualquier día)",
+              "fieldType": "date",
+              "fieldName": "fecha",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Continuar",
+          "path": "your-webhook-path"
+        }
+      },
+      "id": "c311acf5YOUR_ID",
+      "name": "Formulario horas",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Proyectos!A1%3AI&ranges=Listas!L1%3AL&ranges=%27Horas%20semanales%27!A2%3AG",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "922ad704YOUR_ID",
+      "name": "Leer colaboradores y proyectos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Página 2: colaboradores (Listas L), engagements activos (Proyectos, sin los Cerrados) y aviso de las horas de tareas ya cargadas esa semana\nconst p1 = $('Formulario horas').first().json;\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst esc = (x) => t(x).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst N = 8; // pares engagement / horas (igual que el formulario anterior)\n\n// Nombres de Listas L hasta la primera celda vacía (debajo hay una nota de instrucciones)\nconst colaboradores = [];\nfor (const x of filas(1).slice(1)) { const n = t(x[0]); if (!n) break; colaboradores.push(n); }\nconst corto = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);\nconst engs = filas(0).slice(1)\n  .filter((x) => /^ENG\\d{6}$/i.test(t(x[0])) && t(x[8]) !== 'Cerrado')\n  .map((x) => t(x[0]).toUpperCase() + '-' + (t(x[2]) || 'Sin cliente') + '-' + (t(x[4]) || 'Sin tipo') + (t(x[5]) ? ' (' + corto(t(x[5]).replace(/\\s+/g, ' '), 45) + ')' : ''))\n  .sort();\n\n// Lunes de la semana elegida (para mostrarlo y para buscar las horas de tareas de esa semana)\nconst BASE = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst iso = t(p1.fecha ?? p1['Semana (cualquier día)']).slice(0, 10);\nlet lunesTxt = '', lunes = null;\nif (/^\\d{4}-\\d{2}-\\d{2}$/.test(iso)) {\n  const [y, m, d] = iso.split('-').map(Number);\n  const f = new Date(Date.UTC(y, m - 1, d));\n  f.setUTCDate(f.getUTCDate() - ((f.getUTCDay() + 6) % 7));\n  lunes = (f.getTime() - BASE) / DIA;\n  const v = new Date(f); v.setUTCDate(v.getUTCDate() + 4);\n  const dd = (x) => String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear();\n  lunesTxt = dd(f) + ' al ' + dd(v);\n}\n\n// Horas semanales (A Engagement, B Horas, C Lunes, F Colaborador, G Origen): las filas «Tarea TAR-…» de esta semana\nconst n2 = (h) => String(Math.round(h * 100) / 100).replace('.', ',');\nconst porPersona = {};\nfilas(2).forEach((x) => {\n  const origen = t(x[6]), h = Number(x[1]);\n  if (!/^Tarea /.test(origen) || !(h > 0) || lunes == null || Math.floor(Number(x[2])) !== lunes) return;\n  (porPersona[t(x[5]) || 'Sin colaborador'] = porPersona[t(x[5]) || 'Sin colaborador'] || []).push({ e: t(x[0]), h, o: origen.slice(6) });\n});\nconst personas = Object.keys(porPersona).sort();\nconst aviso = personas.length\n  ? '<div style=\"background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 12px;margin:8px 0;text-align:left\">'\n    + '<b>Horas de tareas que ya se cargaron esta semana</b> (se suman solas al completar la tarea: <b>no las repitas aquí</b>):<ul style=\"margin:6px 0 0;padding-left:18px\">'\n    + personas.map((p) => { const l = porPersona[p]; return '<li><b>' + esc(p) + '</b>: ' + n2(l.reduce((a, x) => a + x.h, 0)) + ' h — ' + l.map((x) => esc(x.e) + ' ' + n2(x.h) + ' h (' + esc(x.o) + ')').join(', ') + '</li>'; }).join('')\n    + '</ul></div>'\n  : '<p style=\"color:#5b6780;font-size:13px\">Las horas de las tareas que completes desde el correo se cargan solas: no las repitas aquí.</p>';\n\nconst op = (l) => ({ values: l.map((o) => ({ option: o })) });\nconst campos = [];\ncampos.push({ fieldType: 'html', html: '<p>Semana del <b>' + lunesTxt + '</b>. Elige tu nombre y registra las horas de cada engagement en el que trabajaste (máximo ' + N + '). Deja vacíos los que no uses.</p>' + aviso });\ncampos.push({ fieldLabel: 'Colaborador', fieldType: 'dropdown', fieldOptions: op(colaboradores), requiredField: true });\nfor (let i = 1; i <= N; i++) {\n  campos.push({ fieldLabel: 'Engagement ' + i, fieldType: 'dropdown', fieldOptions: op(engs), requiredField: i === 1 });\n  campos.push({ fieldLabel: 'Horas ' + i, fieldType: 'number', placeholder: 'Ej.: 4 o 2.5', requiredField: i === 1 });\n}\ncampos.push({ fieldLabel: 'Comentario', fieldType: 'textarea', placeholder: 'Opcional' });\nreturn [{ json: { campos, total: engs.length, horasDeTareas: personas.length } }];\n"
+      },
+      "id": "bfc9e896YOUR_ID",
+      "name": "Armar página 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Tus horas de la semana",
+          "buttonLabel": "Guardar horas"
+        }
+      },
+      "id": "20f6b676YOUR_ID",
+      "name": "Registrar horas",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        736,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Form1!A1%3AAZ&valueRenderOption=UNFORMATTED_VALUE",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "b0aebc15YOUR_ID",
+      "name": "Leer registros actuales",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida las horas y arma la fila para Form1 (columnas buscadas por su título, como hace «Respuestas»)\nconst p1 = $('Formulario horas').first().json;\nconst p2 = $('Registrar horas').first().json;\nconst f1 = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst N = 8;\nconst errores = [];\n\nconst colaborador = t(p2['Colaborador']);\nif (!colaborador) errores.push('Elige tu nombre.');\n\n// Semana → lunes (número de serie de Sheets)\nconst BASE = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst iso = t(p1.fecha ?? p1['Semana (cualquier día)']).slice(0, 10);\nlet lunes = null;\nif (/^\\d{4}-\\d{2}-\\d{2}$/.test(iso)) {\n  const [y, m, d] = iso.split('-').map(Number);\n  const s = (Date.UTC(y, m - 1, d) - BASE) / DIA;\n  lunes = s - ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7);\n} else errores.push('La fecha de la semana no es válida.');\nconst hoyLima = (Date.now() - 5 * 3600000 - BASE) / DIA;\nif (lunes != null && lunes > Math.floor(hoyLima) + 7) errores.push('No se pueden registrar horas de semanas futuras.');\nconst lunesDe = (v) => { const n = Number(String(v).replace(',', '.')); if (!isFinite(n) || n <= 0) return null; const s = Math.floor(n); return s - ((new Date(BASE + s * DIA).getUTCDay() + 6) % 7); };\nconst fmt = (s) => { const x = new Date(BASE + s * DIA); return String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0') + '/' + x.getUTCFullYear(); };\n\n// Pares engagement / horas\nconst pares = [];\nconst vistos = new Set();\nfor (let i = 1; i <= N; i++) {\n  const eng = t(p2['Engagement ' + i]);\n  const hTxt = t(p2['Horas ' + i]).replace(',', '.');\n  if (!eng && (!hTxt || Number(hTxt) === 0)) continue; // n8n manda 0 en los números vacíos\n  const h = Number(hTxt);\n  if (!eng) { errores.push('Pusiste horas en la fila ' + i + ' pero no elegiste el engagement.'); continue; }\n  if (!hTxt || !isFinite(h) || h <= 0) { errores.push('Indica las horas del engagement ' + i + ' (' + eng.slice(0, 9) + ').'); continue; }\n  if (h > 80) { errores.push('Las horas del engagement ' + i + ' son demasiadas (' + h + ').'); continue; }\n  const cod = eng.slice(0, 9).toUpperCase();\n  if (vistos.has(cod)) { errores.push('El engagement ' + cod + ' está repetido; suma sus horas en una sola fila.'); continue; }\n  vistos.add(cod);\n  pares.push({ eng, horas: Math.round(h * 100) / 100 });\n}\nif (!pares.length && !errores.length) errores.push('Registra al menos un engagement con sus horas.');\nconst total = pares.reduce((a, p) => a + p.horas, 0);\nif (total > 100) errores.push('El total de la semana (' + total + ' h) supera 100 horas. Revisa las cifras.');\n\n// Encabezados de Form1\nconst cab = (f1[0] || []).map(t);\nconst col = (nombre) => cab.findIndex((h) => h.toLowerCase() === nombre.toLowerCase());\nconst faltan = ['ID', 'Start time', 'Completion time', 'Email', 'Name', 'Colaborador', 'Fecha de inicio de semana', 'Comentario']\n  .concat(Array.from({ length: N }, (_, i) => ['Engagement ' + (i + 1), 'Horas ' + (i + 1)]).flat())\n  .filter((h) => col(h) < 0);\nif (faltan.length) errores.push('A la hoja Form1 le faltan las columnas: ' + faltan.join(', ') + '.');\n\n// Semana ya registrada por la misma persona\nif (!errores.length) {\n  const iC = col('Colaborador'), iF = col('Fecha de inicio de semana');\n  const dup = f1.slice(1).find((x) => t(x[iC]).toLowerCase() === colaborador.toLowerCase() && lunesDe(x[iF]) === lunes);\n  if (dup) errores.push(colaborador + ' ya registró horas de la semana del ' + fmt(lunes) + ' (registro ID ' + t(dup[col('ID')]) + '). Si necesitas corregirlas, pide que se ajuste ese registro en la hoja Form1.');\n}\nif (errores.length) return [{ json: { ok: false, errores: errores.join(' ') } }];\n\n// Fila nueva\nlet maxId = 0; f1.slice(1).forEach((x) => { const n = Number(x[col('ID')]); if (isFinite(n)) maxId = Math.max(maxId, n); });\nconst ancho = Math.max(cab.length, 1);\nconst fila = Array(ancho).fill('');\nconst ahora = Math.round(hoyLima * 1e6) / 1e6;\nfila[col('ID')] = maxId + 1;\nfila[col('Start time')] = ahora;\nfila[col('Completion time')] = ahora;\nfila[col('Email')] = 'formulario n8n';\nfila[col('Name')] = colaborador;\nfila[col('Colaborador')] = colaborador;\nfila[col('Fecha de inicio de semana')] = lunes;\npares.forEach((p, i) => { fila[col('Engagement ' + (i + 1))] = p.eng; fila[col('Horas ' + (i + 1))] = p.horas; });\nfila[col('Comentario')] = t(p2['Comentario']);\n\n// Escritura en una fila explícita (Form1 es una «Tabla» de Sheets y values.append la inserta mal).\n// Se agrega 1 fila al final de la hoja para que siempre haya espacio y se escribe justo debajo del último registro.\nconst SH_FORM1 = 1234567890; // sheetId de Form1 (cámbialo si copias la hoja a otro libro)\nconst fila0 = f1.length;    // índice 0: primera fila libre\nconst celda = (v) => (v === '' || v == null ? {} : typeof v === 'number' ? { userEnteredValue: { numberValue: v } } : { userEnteredValue: { stringValue: String(v) } });\nconst cuerpo = { requests: [\n  { appendDimension: { sheetId: SH_FORM1, dimension: 'ROWS', length: 1 } },\n  { updateCells: { range: { sheetId: SH_FORM1, startRowIndex: fila0, endRowIndex: fila0 + 1, startColumnIndex: 0, endColumnIndex: ancho }, rows: [{ values: fila.map(celda) }], fields: 'userEnteredValue' } },\n] };\nreturn [{ json: {\n  ok: true, id: maxId + 1, colaborador, semana: fmt(lunes) + ' al ' + fmt(lunes + 4), total,\n  fila: fila0 + 1, marca: ahora, intento: $runIndex + 1, cuerpo,\n} }];\n"
+      },
+      "id": "c42b7ec8YOUR_ID",
+      "name": "Preparar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f8815df4YOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "id": "f742cd40YOUR_ID",
+      "name": "Guardar en Form1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1856,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "✅ Horas registradas",
+        "completionMessage": "={{ $json.mensaje }}",
+        "options": {}
+      },
+      "id": "f5c7e051YOUR_ID",
+      "name": "Horas guardadas",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3024,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Revisa los datos",
+        "completionMessage": "={{ $json.errores }} Vuelve a abrir el formulario y envíalo de nuevo.",
+        "options": {}
+      },
+      "id": "dc93df1dYOUR_ID",
+      "name": "Datos por corregir",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2192,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.round((1.5 + Math.random() * 2) * 10) / 10 }}"
+      },
+      "id": "48a3b4abYOUR_ID",
+      "name": "Esperar",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Form1!A1%3AAZ&valueRenderOption=UNFORMATTED_VALUE",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "f3cdce2cYOUR_ID",
+      "name": "Releer Form1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2304,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Relee Form1: la fila escrita debe seguir siendo la nuestra (si otro envío escribió en la misma fila, se reintenta)\nconst p = $('Preparar registro').last().json;\nconst f1 = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst cab = (f1[0] || []).map(t);\nconst col = (n) => cab.findIndex((h) => h.toLowerCase() === n.toLowerCase());\nconst F = f1[p.fila - 1] || [];\nconst nuestra = t(F[col('Colaborador')]).toLowerCase() === p.colaborador.toLowerCase()\n  && Math.abs(Number(F[col('Start time')]) - p.marca) < 1e-6\n  && Number(F[col('ID')]) === p.id;\nconst encabezadoOk = cab[0] === 'ID';\nlet estado = nuestra && encabezadoOk ? 'ok' : 'reintentar';\nlet mensaje = '';\nif (!encabezadoOk) { estado = 'fallo'; mensaje = 'El encabezado de Form1 ya no está en la fila 1. Avisa al administrador antes de volver a enviar.'; }\nelse if (estado === 'reintentar' && p.intento >= 4) { estado = 'fallo'; mensaje = 'Se estaban guardando otros registros al mismo tiempo y no se pudo confirmar el tuyo. Vuelve a intentarlo en un minuto.'; }\nif (estado === 'ok') mensaje = 'Gracias, ' + p.colaborador + '. Se guardó el registro ' + p.id + ' (fila ' + p.fila + ' de Form1) de la semana del ' + p.semana + ' con ' + p.total + ' h en total. Ya se refleja en «Horas semanales» y en «Proyectos».';\nreturn [{ json: { estado, mensaje } }];\n"
+      },
+      "id": "28980aeeYOUR_ID",
+      "name": "Verificar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ok"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Listo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reintentar"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reintentar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "fallo"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Fallo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa940adaYOUR_ID",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2800,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No se pudo guardar",
+        "completionMessage": "={{ $json.mensaje }}",
+        "options": {}
+      },
+      "id": "c777d047YOUR_ID",
+      "name": "No se pudo guardar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3024,
+        224
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario horas": {
+      "main": [
+        [
+          {
+            "node": "Leer colaboradores y proyectos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer colaboradores y proyectos": {
+      "main": [
+        [
+          {
+            "node": "Armar página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar página 2": {
+      "main": [
+        [
+          {
+            "node": "Registrar horas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar horas": {
+      "main": [
+        [
+          {
+            "node": "Leer registros actuales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer registros actuales": {
+      "main": [
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar registro": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Form1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datos por corregir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en Form1": {
+      "main": [
+        [
+          {
+            "node": "Esperar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar": {
+      "main": [
+        [
+          {
+            "node": "Releer Form1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer Form1": {
+      "main": [
+        [
+          {
+            "node": "Verificar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar registro": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Horas guardadas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer registros actuales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

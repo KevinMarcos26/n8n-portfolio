@@ -1,0 +1,1134 @@
+{
+  "name": "Meet Drive a Vimeo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        -368
+      ],
+      "id": "0eba3a7dYOUR_ID",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "content": "Token\nScopes\nCreated\nLast Used\nYOUR_ID\n\nprivate edit video_files webhooks public\n\nSep 21, 2026\n\nNever",
+        "height": 288,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -352,
+        -752
+      ],
+      "typeVersion": 1,
+      "id": "a843ab52YOUR_ID",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "cLIENT SECRET \n\nYOUR_ID+I6iAH0gy0XMsdjS"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "d89ee9abYOUR_ID",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a8bda4a3YOUR_ID",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "endpoint.url_validation",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -176,
+        -368
+      ],
+      "id": "bd4f6a1cYOUR_ID",
+      "name": "Es URL Validation?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst plainToken = $input.first().json.body.payload.plainToken;\nconst secretToken = 'CHANGE_ME';\n\nconst encryptedToken = crypto\n  .createHmac('sha256', secretToken)\n  .update(plainToken)\n  .digest('hex');\n\nreturn [\n  {\n    json: {\n      plainToken: plainToken,\n      encryptedToken: encryptedToken\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -464
+      ],
+      "id": "638cf7beYOUR_ID",
+      "name": "Generar Token Validacion"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        272,
+        -464
+      ],
+      "id": "314f425eYOUR_ID",
+      "name": "Respond Validation"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        -272
+      ],
+      "id": "914ac394YOUR_ID",
+      "name": "Respond OK"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d587d89fYOUR_ID",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "recording.completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        -272
+      ],
+      "id": "aad591a4YOUR_ID",
+      "name": "Es Recording Completed?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vimeo.com/me/videos",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.vimeo.*+json;version=3.4"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ upload: { approach: 'pull', link: $json.pull_url }, name: $json.topic, privacy: { view: 'unlisted' } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        -272
+      ],
+      "id": "a909cff8YOUR_ID",
+      "name": "Crear Video en Vimeo (Pull)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const recordings = $input.first().json.body.payload.object.recording_files;\nconst downloadToken = $input.first().json.body.download_token;\nconst topic = $input.first().json.body.payload.object.topic;\n\nconst mp4 = recordings.find(f => f.file_type === 'MP4');\n\nif (!mp4) {\n  throw new Error('No se encontró archivo MP4 en la grabación');\n}\n\n// Armar la URL con el token embebido para que Vimeo descargue directo\nconst pullUrl = mp4.download_url + '?access_token=' + downloadToken;\n\nreturn [{\n  json: {\n    pull_url: pullUrl,\n    file_size: mp4.file_size,\n    topic: topic,\n    recording_start: mp4.recording_start,\n    meeting_id: $input.first().json.body.payload.object.id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        -272
+      ],
+      "id": "77cffbe4YOUR_ID",
+      "name": "Extraer MP"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -400,
+        144
+      ],
+      "id": "a2301941YOUR_ID",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "=",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "YOUR_ID-",
+            "mode": "list"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -176,
+        144
+      ],
+      "id": "d9e86899YOUR_ID",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='{{ $json.id }}' in parents and mimeType contains 'video/' and trashed = false",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        144
+      ],
+      "id": "8eba1d55YOUR_ID",
+      "name": "Buscar video en carpeta",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "IBOiRvWq7YJAdrBf",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "drive_id",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "estado",
+              "keyValue": "subido"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        272,
+        144
+      ],
+      "id": "411aff56YOUR_ID",
+      "name": "Filtrar clases nuevas"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "IBOiRvWq7YJAdrBf",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drive_id": "={{ $json.id }}",
+            "nombre": "={{ $json.name }}",
+            "carpeta_id": "={{ $json.parents[0] }}",
+            "size": "={{ Number($json.size) }}",
+            "creado_en": "={{ $json.createdTime }}",
+            "estado": "pendiente"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "drive_id",
+              "displayName": "drive_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "carpeta_id",
+              "displayName": "carpeta_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "creado_en",
+              "displayName": "creado_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vimeo_uri",
+              "displayName": "vimeo_uri",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "fecha_subida",
+              "displayName": "fecha_subida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "operation": "upsert",
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "drive_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        496,
+        144
+      ],
+      "id": "37708184YOUR_ID",
+      "name": "Registrar clase"
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.drive_id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone",
+            "allowFileDiscovery": true
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        144
+      ],
+      "id": "fc242cacYOUR_ID",
+      "name": "Compartir video",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0000001-0000-4000-8000-1234567890",
+              "name": "drive_id",
+              "value": "={{ $('Registrar clase').item.json.drive_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a0000001-0000-4000-8000-1234567890",
+              "name": "pull_url",
+              "value": "=https://drive.usercontent.google.com/download?id={{ $('Registrar clase').item.json.drive_id }}&export=download&confirm=t",
+              "type": "string"
+            },
+            {
+              "id": "a0000001-0000-4000-8000-1234567890",
+              "name": "topic",
+              "value": "={{ $('Registrar clase').item.json.nombre.replace('.mp4', '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a0000001-0000-4000-8000-1234567890",
+              "name": "size",
+              "value": "={{ $('Registrar clase').item.json.size }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        944,
+        144
+      ],
+      "id": "908d9fe6YOUR_ID",
+      "name": "Preparar datos Vimeo"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "IBOiRvWq7YJAdrBf",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "drive_id",
+              "keyValue": "={{ $('Preparar datos Vimeo').item.json.drive_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "subido",
+            "vimeo_uri": "={{ $json.uri }}",
+            "fecha_subida": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "drive_id",
+              "displayName": "drive_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "carpeta_id",
+              "displayName": "carpeta_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "creado_en",
+              "displayName": "creado_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vimeo_uri",
+              "displayName": "vimeo_uri",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "fecha_subida",
+              "displayName": "fecha_subida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        48
+      ],
+      "id": "dcf9a8c8YOUR_ID",
+      "name": "Marcar subido"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "IBOiRvWq7YJAdrBf",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "drive_id",
+              "keyValue": "={{ $('Preparar datos Vimeo').item.json.drive_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "error"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "drive_id",
+              "displayName": "drive_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "carpeta_id",
+              "displayName": "carpeta_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "creado_en",
+              "displayName": "creado_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vimeo_uri",
+              "displayName": "vimeo_uri",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "fecha_subida",
+              "displayName": "fecha_subida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        240
+      ],
+      "id": "e85bfce5YOUR_ID",
+      "name": "Marcar error"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1392,
+        144
+      ],
+      "id": "20627ff2YOUR_ID",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        -48
+      ],
+      "id": "2e988f99YOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2288,
+        224
+      ],
+      "id": "e28c6e94YOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vimeo.com/me/videos",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.vimeo.*+json;version=3.4"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.topic, upload: { approach: 'pull', size: Number($json.size), link: $json.pull_url } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1616,
+        144
+      ],
+      "id": "0bda2adeYOUR_ID",
+      "name": "Crear Video en Vimeo (Pull)2",
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "deleteFolder",
+        "folderNoRootId": {
+          "__rl": true,
+          "value": "={{ $json.carpeta_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2080,
+        32
+      ],
+      "id": "7a7c64c7YOUR_ID",
+      "name": "Delete folder",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "a0767cc5YOUR_ID",
+      "name": "Acortar título",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        144
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Vimeo rechaza títulos de más de 128 caracteres.\n// Limpia el nombre que pone Google Meet y, si sigue siendo largo,\n// recorta el nombre del curso conservando la fecha al final.\nconst MAX = 128;\nconst largo = (s) => Array.from(s).length;\nconst cortar = (s, n) => Array.from(s).slice(0, n).join('');\n\nlet titulo = String($json.topic || 'Clase sin título')\n  .replace(/\\.mp4$/i, '')\n  .replace(/\\s*GMT[+-]\\d{1,2}(:\\d{2})?/gi, '') // quita la zona horaria\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// \"- Recording\" al final se quita; \"- Recording 2\" pasa a \" (parte 2)\"\nlet parte = '';\nconst rec = titulo.match(/\\s*-\\s*Recording(?:\\s+(\\d+))?$/i);\nif (rec) {\n  if (rec[1]) parte = ` (parte ${rec[1]})`;\n  titulo = titulo.slice(0, rec.index).trim();\n}\n\n// Separa la fecha final (\"- 2026/11/11 18:33\") para no perderla al recortar\nlet fecha = '';\nconst f = titulo.match(/\\s*-\\s*(\\d{4}\\/\\d{2}\\/\\d{2}(?:\\s+\\d{1,2}:\\d{2})?)$/);\nif (f) {\n  fecha = ` - ${f[1]}`;\n  titulo = titulo.slice(0, f.index).trim();\n}\n\nconst sufijo = fecha + parte;\nconst espacio = MAX - largo(sufijo);\nif (largo(titulo) > espacio) {\n  titulo = cortar(titulo, espacio - 1).replace(/[\\s\\-|:(,]+$/, '') + '…';\n}\n\nreturn { json: { ...$json, topic: titulo + sufijo } };"
+      },
+      "notes": "Vimeo no acepta títulos de más de 128 caracteres"
+    },
+    {
+      "id": "4c2d0027YOUR_ID",
+      "name": "Acortar título Zoom",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -272
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Vimeo rechaza títulos de más de 128 caracteres.\n// Si el nombre de la reunión de Zoom es más largo, lo recorta\n// conservando la fecha del final (por ejemplo \"- jueves, 03 de diciembre de 2026\").\nconst MAX = 128;\nconst largo = (s) => Array.from(s).length;\nconst cortar = (s, n) => Array.from(s).slice(0, n).join('');\n\nlet titulo = String($json.topic || 'Clase sin título').replace(/\\s+/g, ' ').trim();\n\nlet sufijo = '';\nif (largo(titulo) > MAX) {\n  // Separa la última parte si es una fecha (tiene un año) para no perderla\n  const i = titulo.lastIndexOf(' - ');\n  const ultima = i > 0 ? titulo.slice(i) : '';\n  if (/\\b(19|20)\\d{2}\\b/.test(ultima) && largo(ultima) <= 45) {\n    sufijo = ultima;\n    titulo = titulo.slice(0, i).trim();\n  }\n  const espacio = MAX - largo(sufijo);\n  if (largo(titulo) > espacio) {\n    titulo = cortar(titulo, espacio - 1).replace(/[\\s\\-|:(,]+$/, '') + '…';\n  }\n}\n\nreturn { json: { ...$json, topic: titulo + sufijo } };"
+      },
+      "notes": "Vimeo no acepta títulos de más de 128 caracteres"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Es URL Validation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es URL Validation?": {
+      "main": [
+        [
+          {
+            "node": "Generar Token Validacion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar Token Validacion": {
+      "main": [
+        [
+          {
+            "node": "Respond Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond OK": {
+      "main": [
+        [
+          {
+            "node": "Es Recording Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Recording Completed?": {
+      "main": [
+        [
+          {
+            "node": "Extraer MP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar video en carpeta": {
+      "main": [
+        [
+          {
+            "node": "Filtrar clases nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar clases nuevas": {
+      "main": [
+        [
+          {
+            "node": "Registrar clase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar clase": {
+      "main": [
+        [
+          {
+            "node": "Compartir video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compartir video": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos Vimeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Buscar video en carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear Video en Vimeo (Pull)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar error": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar subido": {
+      "main": [
+        [
+          {
+            "node": "Delete folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Video en Vimeo (Pull)2": {
+      "main": [
+        [
+          {
+            "node": "Marcar subido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete folder": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar datos Vimeo": {
+      "main": [
+        [
+          {
+            "node": "Acortar título",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acortar título": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer MP": {
+      "main": [
+        [
+          {
+            "node": "Acortar título Zoom",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acortar título Zoom": {
+      "main": [
+        [
+          {
+            "node": "Crear Video en Vimeo (Pull)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

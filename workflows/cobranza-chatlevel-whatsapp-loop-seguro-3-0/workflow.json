@@ -1,0 +1,1314 @@
+{
+  "name": "Cobranza ChatLevel WhatsApp - Loop Seguro 3.0",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "9968e6acYOUR_ID",
+      "name": "⏰ Trigger Semanal (Lunes 9AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1520,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1874437449,
+          "mode": "list"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Modalidad",
+              "lookupValue": "cuotas"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5cb3e2caYOUR_ID",
+      "name": "📋 Leer Google Sheets - Inscritos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1280,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-cuotas",
+              "leftValue": "={{ $json.Modalidad }}",
+              "rightValue": "cuotas",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "233320a2YOUR_ID",
+      "name": "🔍 Filtrar Solo Cuotas",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1040,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ══════════════════════════════════════════════════════════════════\n// NODO: Calcular Deuda por Cuotas Vencidas (Compatible con Meta / WhatsApp)\n// ══════════════════════════════════════════════════════════════════\n\nconst hoy = new Date();\nhoy.setHours(0, 0, 0, 0);\n\nconst resultados = [];\n\nfor (const item of $input.all()) {\n  const d = item.json;\n  \n  let totalDeuda = 0;\n  let cuotasVencidas = [];\n  let cuotasPendientes = [];\n  \n  // 1. Revisar cuotas de 1 a 6\n  for (let i = 1; i <= 6; i++) {\n    const montoCuota = d[`Cuota ${i}`];\n    const vencimiento = d[`Vencimiento Cuota ${i}`];\n    const pagada = d[`Pagada Cuota ${i}`];\n    \n    // Si no hay datos, saltar\n    if (!montoCuota && !vencimiento) continue;\n    \n    // Limpiar y parsear monto (soporta \"S/ 400.00\", \"400,00\", etc.)\n    let montoNum = 0;\n    if (montoCuota !== undefined && montoCuota !== null && montoCuota !== '') {\n      let montoStr = String(montoCuota).replace(/[^0-9.,]/g, '').trim();\n      if (montoStr.includes(',') && montoStr.includes('.')) {\n        montoNum = parseFloat(montoStr.replace(/\\./g, '').replace(',', '.'));\n      } else if (montoStr.includes(',')) {\n        montoNum = parseFloat(montoStr.replace(',', '.'));\n      } else {\n        montoNum = parseFloat(montoStr);\n      }\n      if (isNaN(montoNum)) montoNum = 0;\n    }\n    \n    // Verificar si ya está pagada\n    const pagadaStr = String(pagada || '').trim().toUpperCase();\n    const esPagada = pagadaStr === 'TRUE' || pagadaStr === '1' || pagadaStr === 'SÍ' || pagadaStr === 'SI';\n    if (esPagada) continue;\n    \n    // Parsear fecha de vencimiento\n    let fechaVenc = null;\n    if (vencimiento) {\n      if (vencimiento instanceof Date) {\n        fechaVenc = new Date(vencimiento.getTime());\n      } else {\n        const vencStr = String(vencimiento).trim();\n        // Formato DD/MM/YYYY o D/M/YYYY\n        const matchDMY = vencStr.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4})/);\n        if (matchDMY) {\n          let [, dia, mes, anio] = matchDMY;\n          if (anio.length === 2) anio = '20' + anio;\n          fechaVenc = new Date(parseInt(anio), parseInt(mes) - 1, parseInt(dia));\n        } else {\n          // Formato ISO YYYY-MM-DD\n          const matchISO = vencStr.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n          if (matchISO) {\n            fechaVenc = new Date(parseInt(matchISO[1]), parseInt(matchISO[2]) - 1, parseInt(matchISO[3]));\n          } else {\n            const parsed = new Date(vencStr);\n            if (!isNaN(parsed.getTime())) fechaVenc = parsed;\n          }\n        }\n      }\n    }\n    \n    if (!fechaVenc) {\n      if (montoNum > 0) {\n        cuotasPendientes.push({\n          numero: i,\n          monto: montoNum,\n          vencimiento: 'Sin fecha',\n          estado: 'pendiente_sin_fecha'\n        });\n      }\n      continue;\n    }\n    \n    fechaVenc.setHours(0, 0, 0, 0);\n    \n    const fechaVencFormatted = fechaVenc.toLocaleDateString('es-PE', {\n      day: '2-digit',\n      month: '2-digit',\n      year: 'numeric'\n    });\n\n    if (fechaVenc < hoy && montoNum > 0) {\n      totalDeuda += montoNum;\n      const diasAtraso = Math.max(0, Math.floor((hoy - fechaVenc) / (1000 * 60 * 60 * 24)));\n      \n      cuotasVencidas.push({\n        numero: i,\n        monto: montoNum,\n        vencimiento: fechaVencFormatted,\n        dias_atraso: diasAtraso\n      });\n    } else if (montoNum > 0) {\n      cuotasPendientes.push({\n        numero: i,\n        monto: montoNum,\n        vencimiento: fechaVencFormatted,\n        estado: 'pendiente_no_vencida'\n      });\n    }\n  }\n  \n  // 2. Nombre del alumno\n  const nombreCompleto = [\n    d.nombres || '',\n    d.apellido_paterno || '',\n    d.apellido_materno || ''\n  ].filter(Boolean).join(' ').trim();\n  \n  // 3. Normalizar teléfono para WhatsApp (Perú +51)\n  let telefono = String(d['Telefono con Codigo'] || '').trim().replace(/[^\\d+]/g, '');\n  if (telefono.startsWith('+')) {\n    telefono = telefono.slice(1);\n  }\n  // Si tiene 9 dígitos (celular peruano ej: 1234567890), anteponer 51\n  if (telefono.length === 9 && telefono.startsWith('9')) {\n    telefono = '51' + telefono;\n  }\n  if (telefono) {\n    telefono = '+' + telefono;\n  }\n  \n  // 4. CONSTRUCCIÓN DEL DETALLE (100% COMPATIBLE CON WHATSAPP / META)\n  // Formato inline con separador \" | \" en lugar de saltos de línea \\n\n  // Resultado ejemplo: \"Cuota 5: S/ 400.00 (venció 18/08/2026 - 44d) | Cuota 6: S/ 400.00 (venció 18/09/2026 - 13d)\"\n  let detalleCuotas = cuotasVencidas.map(c => \n    `Cuota ${c.numero}: S/ ${c.monto.toFixed(2)} (venció ${c.vencimiento} - ${c.dias_atraso}d)`\n  ).join(' | ');\n\n  // Sanitizador estricto para Meta (sin saltos de línea, sin tabs y sin espacios múltiples)\n  detalleCuotas = detalleCuotas.replace(/[\\r\\n\\t]+/g, ' ').replace(/\\s{2,}/g, ' ').trim();\n  \n  // Meta tiene un límite de longitud por parámetro en plantillas (evitar overflow)\n  if (detalleCuotas.length > 500) {\n    detalleCuotas = detalleCuotas.substring(0, 497) + '...';\n  }\n\n  resultados.push({\n    json: {\n      nombre_completo: nombreCompleto.replace(/[\\r\\n\\t]+/g, ' ').trim(),\n      nombres: (d.nombres || '').trim(),\n      apellido_paterno: (d.apellido_paterno || '').trim(),\n      apellido_materno: (d.apellido_materno || '').trim(),\n      email: (d.email || '').trim(),\n      telefono: telefono,\n      telefono_raw: d['Telefono con Codigo'] || '',\n      documento_identidad: d['Documento de Identidad'] || '',\n      curso: (d.Curso || '').replace(/[\\r\\n\\t]+/g, ' ').trim(),\n      \n      modalidad: d.Modalidad || 'cuotas',\n      cuotas_cantidad: d.cuotas_cantidad || '',\n      total_deuda_vencida: totalDeuda,\n      total_deuda_formateado: `S/ ${totalDeuda.toFixed(2)}`,\n      cantidad_cuotas_vencidas: cuotasVencidas.length,\n      cuotas_vencidas: cuotasVencidas,\n      cuotas_pendientes: cuotasPendientes,\n      detalle_cuotas_texto: detalleCuotas, // <-- Ahora es seguro para Meta\n      \n      tiene_deuda: totalDeuda > 0,\n      fecha_procesamiento: hoy.toLocaleDateString('es-PE', {\n        day: '2-digit',\n        month: '2-digit',\n        year: 'numeric'\n      }),\n      precio_venta: d['Precio de venta'] || '',\n      comprobante_total: d.comprobante_total || '',\n      vendedor: d.Vendedor || ''\n    }\n  });\n}\n\nreturn resultados;"
+      },
+      "id": "add6a55bYOUR_ID",
+      "name": "🧮 Calcular Deuda Vencida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-tiene-deuda",
+              "leftValue": "={{ $json.tiene_deuda }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "871ad81eYOUR_ID",
+      "name": "🚦 ¿Tiene Deuda Vencida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        96
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dc3a1b55YOUR_ID",
+      "name": "🚫 No aplica (Contado)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        336
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        336
+      ],
+      "id": "a12cbf0fYOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bf732688YOUR_ID",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        -16
+      ],
+      "id": "237ba2faYOUR_ID",
+      "name": "IF: ¿existe el contacto?1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: GET contacto1').item.json.id }}/send/1234567890?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2912,
+        -112
+      ],
+      "id": "080c98bdYOUR_ID",
+      "name": "HTTP Request: POST enviar flow2",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.chatlevel.ai/api/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": \"{{ $('Wait4').item.json.telefono_raw }}\",\n  \"first_name\": \"{{ $('Wait4').item.json.nombres }}\",\n  \"last_name\": \"{{ $('Wait4').item.json.apellido_paterno }}\",\n  \"email\": \"{{ $('Wait4').item.json.email }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        80
+      ],
+      "id": "c88cbc55YOUR_ID",
+      "name": "HTTP Request: POST crear contacto1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -320,
+        -80
+      ],
+      "id": "c05ac703YOUR_ID",
+      "name": "Wait4"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        80
+      ],
+      "id": "b7876b35YOUR_ID",
+      "name": "Wait5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3152,
+        -112
+      ],
+      "id": "1979e12eYOUR_ID",
+      "name": "Wait7"
+    },
+    {
+      "parameters": {
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $json.telefono_raw }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        -16
+      ],
+      "id": "7b7d65c0YOUR_ID",
+      "name": "HTTP Request: GET contacto1",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $json.id }}/custom_fields/401893",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $json.full_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        -112
+      ],
+      "id": "b1f0a57dYOUR_ID",
+      "name": "HTTP Request: POST23",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        -112
+      ],
+      "id": "1751851eYOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: GET contacto1').item.json.id }}/custom_fields/852561",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.curso }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        -112
+      ],
+      "id": "c9bb3134YOUR_ID",
+      "name": "HTTP Request: POST24",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        -112
+      ],
+      "id": "3bd758a6YOUR_ID",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: GET contacto1').item.json.id }}/custom_fields/29679",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.total_deuda_vencida }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1568,
+        -112
+      ],
+      "id": "bd2a4c6eYOUR_ID",
+      "name": "HTTP Request: POST25",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        -112
+      ],
+      "id": "8ab983dbYOUR_ID",
+      "name": "Wait3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: GET contacto1').item.json.id }}/custom_fields/69701",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.cantidad_cuotas_vencidas }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2048,
+        -112
+      ],
+      "id": "b704287eYOUR_ID",
+      "name": "HTTP Request: POST26",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2272,
+        -112
+      ],
+      "id": "74a91860YOUR_ID",
+      "name": "Wait8"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('IF: ¿existe el contacto?1').item.json.id }}/custom_fields/36255",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.detalle_cuotas_texto }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2496,
+        -112
+      ],
+      "id": "63a96e7cYOUR_ID",
+      "name": "HTTP Request: POST27",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2704,
+        -112
+      ],
+      "id": "eb8adde0YOUR_ID",
+      "name": "Wait9"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/send/1234567890?channel=whatsapp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3376,
+        80
+      ],
+      "id": "e7fc9ae2YOUR_ID",
+      "name": "HTTP Request: POST enviar flow",
+      "executeOnce": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3616,
+        80
+      ],
+      "id": "98093a3aYOUR_ID",
+      "name": "Wait10"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id}}/custom_fields/401893",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('🚦 ¿Tiene Deuda Vencida?').item.json.nombre_completo }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        80
+      ],
+      "id": "ef6a4508YOUR_ID",
+      "name": "HTTP Request: POST",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        80
+      ],
+      "id": "545082e0YOUR_ID",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/852561",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.curso }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1568,
+        80
+      ],
+      "id": "4eea1493YOUR_ID",
+      "name": "HTTP Request: POST28",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        80
+      ],
+      "id": "d0ada38dYOUR_ID",
+      "name": "Wait6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/29679",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.total_deuda_vencida }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2032,
+        80
+      ],
+      "id": "2177c361YOUR_ID",
+      "name": "HTTP Request: POST29",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2256,
+        80
+      ],
+      "id": "46193630YOUR_ID",
+      "name": "Wait11"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/69701",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.cantidad_cuotas_vencidas }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2512,
+        80
+      ],
+      "id": "09ff5235YOUR_ID",
+      "name": "HTTP Request: POST30",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2736,
+        80
+      ],
+      "id": "8e695b8bYOUR_ID",
+      "name": "Wait12"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.chatlevel.ai/api/contacts/{{ $('HTTP Request: POST crear contacto1').item.json.data.id }}/custom_fields/36255",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-ACCESS-TOKEN",
+              "value": "YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "value",
+              "value": "={{ $('Wait4').item.json.detalle_cuotas_texto }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2960,
+        80
+      ],
+      "id": "bff95e49YOUR_ID",
+      "name": "HTTP Request: POST31",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3168,
+        80
+      ],
+      "id": "8ad6750bYOUR_ID",
+      "name": "Wait13"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -64,
+        -208
+      ],
+      "id": "a4f0d793YOUR_ID",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -304
+      ],
+      "id": "34de7a13YOUR_ID",
+      "name": "No Operation, do nothing1"
+    }
+  ],
+  "connections": {
+    "⏰ Trigger Semanal (Lunes 9AM)": {
+      "main": [
+        [
+          {
+            "node": "📋 Leer Google Sheets - Inscritos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📋 Leer Google Sheets - Inscritos": {
+      "main": [
+        [
+          {
+            "node": "🔍 Filtrar Solo Cuotas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 Filtrar Solo Cuotas": {
+      "main": [
+        [
+          {
+            "node": "🧮 Calcular Deuda Vencida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🚫 No aplica (Contado)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧮 Calcular Deuda Vencida": {
+      "main": [
+        [
+          {
+            "node": "🚦 ¿Tiene Deuda Vencida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🚦 ¿Tiene Deuda Vencida?": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: ¿existe el contacto?1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST23",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request: POST crear contacto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST enviar flow2": {
+      "main": [
+        [
+          {
+            "node": "Wait7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST crear contacto1": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait7": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: GET contacto1": {
+      "main": [
+        [
+          {
+            "node": "IF: ¿existe el contacto?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST23": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST24",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST24": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST25": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST25",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST26": {
+      "main": [
+        [
+          {
+            "node": "Wait8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST26",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST27": {
+      "main": [
+        [
+          {
+            "node": "Wait9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait8": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST27",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait9": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST enviar flow2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST enviar flow": {
+      "main": [
+        [
+          {
+            "node": "Wait10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait10": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST28",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST28": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST29",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST29": {
+      "main": [
+        [
+          {
+            "node": "Wait11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait11": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST30": {
+      "main": [
+        [
+          {
+            "node": "Wait12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait12": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST31",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request: POST31": {
+      "main": [
+        [
+          {
+            "node": "Wait13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait13": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request: POST enviar flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request: GET contacto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

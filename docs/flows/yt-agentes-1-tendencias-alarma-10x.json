@@ -1,0 +1,274 @@
+{
+  "name": "YT Agentes 1 · Tendencias + Alarma 10x",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "8c15c565YOUR_ID",
+      "name": "Cada día 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const vistos = new Set();\nconst videos = [];\nfor (const it of $input.all()) {\n  const j = it.json;\n  const id = j.id || String(j.url || '').split('v=')[1];\n  const vistas = Number(j.viewCount || j.views || 0);\n  if (!id || vistos.has(id) || !vistas) continue;\n  vistos.add(id);\n  videos.push({ id, j, vistas });\n}\nif (!videos.length) return [];\nconst ord = videos.map(v => v.vistas).sort((a, b) => a - b);\nconst mitad = Math.floor(ord.length / 2);\nconst media = ord.length % 2 ? ord[mitad] : Math.round((ord[mitad - 1] + ord[mitad]) / 2);\nconst texto = v => typeof v === 'string' ? v : (v && (v.search || v.searchQuery || v.query)) || '';\nreturn videos.map(({ id, j, vistas }) => {\n  const veces = media ? Math.round((vistas / media) * 10) / 10 : 0;\n  return { json: {\n    video_id: String(id),\n    titulo: String(j.title || ''),\n    canal: String(j.channelName || ''),\n    url: String(j.url || ('https://www.youtube.com/watch?v=' + id)),\n    keyword: texto(j.input) || texto(j.searchQuery) || texto(j.query),\n    vistas,\n    suscriptores: Number(j.numberOfSubscribers || 0),\n    media_nicho: media,\n    veces_media: veces,\n    publicado: String(j.date || ''),\n    es_alarma: veces >= 10,\n    usado_en_guion: false,\n    detectado: $now.toISO()\n  } };\n});"
+      },
+      "id": "7153feb0YOUR_ID",
+      "name": "Calcular media del nicho y veces media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pIFlafTu3KCFsYPk"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "video_id",
+              "keyValue": "={{ $json.video_id }}"
+            }
+          ]
+        }
+      },
+      "id": "9200c351YOUR_ID",
+      "name": "Solo videos no registrados",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pIFlafTu3KCFsYPk"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "5ecfe974YOUR_ID",
+      "name": "Guardar en yt_tendencias",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.es_alarma }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8af2e312YOUR_ID",
+      "name": "Solo los que hacen 10x la media",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1072,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const filas = $input.all().map(it => it.json).sort((a, b) => b.veces_media - a.veces_media);\nif (!filas.length) return [];\nconst media = Number(filas[0].media_nicho || 0);\nconst html = '<h2>🚨 Alarma de tendencias: ' + filas.length + ' video(s) hacen 10x la media del nicho</h2>' +\n  '<p>Media del nicho hoy: <b>' + media.toLocaleString('es-PE') + ' vistas</b> (videos del último mes).</p>' +\n  '<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse;font-family:Arial;font-size:13px\">' +\n  '<tr style=\"background:#f2f2f2\"><th>Veces la media</th><th>Video</th><th>Canal</th><th>Vistas</th><th>Búsqueda</th></tr>' +\n  filas.map(f => '<tr><td><b>' + f.veces_media + 'x</b></td><td><a href=\"' + f.url + '\">' + f.titulo + '</a></td><td>' + f.canal + '</td><td>' + Number(f.vistas).toLocaleString('es-PE') + '</td><td>' + f.keyword + '</td></tr>').join('') +\n  '</table><p>Para convertir uno en guion, abre el formulario del agente Guionista y pega el tema (o déjalo vacío: tomará la tendencia más fuerte).</p>';\nreturn [{ json: { asunto: '🚨 ' + filas.length + ' video(s) del nicho hacen 10x la media — Academia', html } }];"
+      },
+      "id": "e1c9a0a9YOUR_ID",
+      "name": "Armar correo de alarma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "={{ $json.asunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Tendencias YouTube"
+        }
+      },
+      "id": "78149ca3YOUR_ID",
+      "name": "Enviar alarma a jdirector",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        336
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Tendencias + Alarma 10x\nCada día a las 7:00 busca en YouTube videos del último mes sobre NIIF, SUNAT, auditoría e IA para contadores (Apify).\n\nCalcula la **media del nicho** (mediana de vistas) y cuántas veces la supera cada video. Guarda los nuevos en la tabla **yt_tendencias**.\n\nSi alguno hace **10x la media**, envía la alarma a user@example.com.\n\nPara cambiar los temas, edita `searchQueries` en el nodo de búsqueda.",
+        "height": 352,
+        "width": 656,
+        "color": 4
+      },
+      "id": "bc82328eYOUR_ID",
+      "name": "Sticky Note 13ebb78b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        512
+      ]
+    },
+    {
+      "id": "010de778YOUR_ID",
+      "name": "Buscar videos del nicho en YouTube",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        288,
+        160
+      ],
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "h7sDV53CddomktSi5"
+        },
+        "customBody": "{\n  \"searchQueries\": [\n    \"NIIF explicación\",\n    \"contabilidad para contadores Perú\",\n    \"estados financieros NIIF\",\n    \"SUNAT declaración renta\",\n    \"tributación Perú 2026\",\n    \"régimen MYPE tributario\",\n    \"auditoría financiera NIA\",\n    \"control interno auditoría\",\n    \"inteligencia artificial para contadores\",\n    \"ChatGPT contabilidad Excel\"\n  ],\n  \"maxResults\": 25,\n  \"maxResultsShorts\": 0,\n  \"maxResultStreams\": 0,\n  \"dateFilter\": \"month\",\n  \"sortingOrder\": \"relevance\"\n}",
+        "timeout": 600,
+        "authentication": "apifyApi"
+      },
+      "credentials": {
+        "apifyApi": {
+          "name": "Tu credencial (apifyApi)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Calcular media del nicho y veces media": {
+      "main": [
+        [
+          {
+            "node": "Solo videos no registrados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo videos no registrados": {
+      "main": [
+        [
+          {
+            "node": "Guardar en yt_tendencias",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo los que hacen 10x la media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo los que hacen 10x la media": {
+      "main": [
+        [
+          {
+            "node": "Armar correo de alarma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar correo de alarma": {
+      "main": [
+        [
+          {
+            "node": "Enviar alarma a jdirector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día 7:00": {
+      "main": [
+        [
+          {
+            "node": "Buscar videos del nicho en YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar videos del nicho en YouTube": {
+      "main": [
+        [
+          {
+            "node": "Calcular media del nicho y veces media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

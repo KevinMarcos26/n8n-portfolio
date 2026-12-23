@@ -1,0 +1,173 @@
+{
+  "name": "Utilidad · Cargar lista en contactos especiales",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "lastNode",
+        "options": {
+          "onlyRunIf": "={{ $json.body && $json.body.secreto === \"rqFu-utyQuSI8PnN4c5gHGXV\" }}"
+        }
+      },
+      "id": "a4ed4d2aYOUR_ID",
+      "name": "Lista para cargar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst tipo = String(b.tipo || '').trim();\nif (!['comunidad', 'suscriptor', 'no_contactar'].includes(tipo)) {\n  throw new Error('Tipo no permitido: ' + tipo);\n}\nconst fuente = String(b.fuente || '').trim();\nreturn (b.filas || [])\n  .map(f => ({ json: { telefono: String(f.telefono || '').replace(/\\D/g, ''), tipo: tipo, fuente: fuente, nota: String(f.nota || '').trim() } }))\n  .filter(i => i.json.telefono.length >= 10);"
+      },
+      "id": "ae566af3YOUR_ID",
+      "name": "Separar filas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "WjEvOUqW4T3TBbb0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $json.telefono }}",
+            "tipo": "={{ $json.tipo }}",
+            "fuente": "={{ $json.fuente }}",
+            "nota": "={{ $json.nota }}"
+          },
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fuente",
+              "displayName": "fuente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "optimizeBulk": true
+        }
+      },
+      "id": "af9c0316YOUR_ID",
+      "name": "Insertar en contactos especiales",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { cargados: $('Separar filas').all().length, tipo: $('Separar filas').first().json.tipo } }];"
+      },
+      "id": "b6fb5d48YOUR_ID",
+      "name": "Resumen de la carga",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## Para qué sirve\nCarga una lista de números en `sus_contactos_especiales` con un mismo tipo (comunidad, suscriptor o no_contactar).\n\nMantenlo **inactivo** y actívalo solo mientras cargas una lista.",
+        "height": 224,
+        "width": 384,
+        "color": 7
+      },
+      "id": "9762dc9dYOUR_ID",
+      "name": "Sticky Note 88293000",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -256
+      ]
+    }
+  ],
+  "connections": {
+    "Lista para cargar": {
+      "main": [
+        [
+          {
+            "node": "Separar filas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar filas": {
+      "main": [
+        [
+          {
+            "node": "Insertar en contactos especiales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insertar en contactos especiales": {
+      "main": [
+        [
+          {
+            "node": "Resumen de la carga",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

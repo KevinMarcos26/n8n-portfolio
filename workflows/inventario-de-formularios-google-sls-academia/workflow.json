@@ -1,0 +1,389 @@
+{
+  "name": "Inventario de Formularios Google (SLS + Academia)",
+  "nodes": [
+    {
+      "id": "78b1231fYOUR_ID",
+      "name": "Ejecutar inventario",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c3ee1ec7YOUR_ID",
+      "name": "Crear hoja de inventario",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        400
+      ],
+      "parameters": {
+        "resource": "spreadsheet",
+        "operation": "create",
+        "title": "Inventario Formularios Google (SLS + Academia)",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "title": "Inventario"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "2167c0e1YOUR_ID",
+      "name": "Listar formularios SLS",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        260
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "name",
+        "queryString": "",
+        "returnAll": true,
+        "filter": {
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.form"
+          ],
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "532bb1e2YOUR_ID",
+      "name": "Etiquetar cuenta SLS",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "cuenta",
+              "value": "SLS (sls.asociados64)",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "formulario",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "enlace",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "formId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8cd40bbdYOUR_ID",
+      "name": "Unir formularios",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "8c5ae551YOUR_ID",
+      "name": "Listar formularios Academia",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        540
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "name",
+        "queryString": "",
+        "returnAll": true,
+        "filter": {
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.form"
+          ],
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "cd3eb67cYOUR_ID",
+      "name": "Etiquetar cuenta Academia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "cuenta",
+              "value": "Academia",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "formulario",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "enlace",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "formId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "044e52f9YOUR_ID",
+      "name": "Escribir formularios",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        400
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $(\"Crear hoja de inventario\").first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Inventario"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incluir": "",
+            "cuenta": "={{ $json.cuenta }}",
+            "formulario": "={{ $json.formulario }}",
+            "enlace": "={{ $json.enlace }}",
+            "formId": "={{ $json.formId }}"
+          },
+          "schema": [
+            {
+              "id": "incluir",
+              "displayName": "incluir",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "cuenta",
+              "displayName": "cuenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "formulario",
+              "displayName": "formulario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "enlace",
+              "displayName": "enlace",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "formId",
+              "displayName": "formId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ejecutar inventario": {
+      "main": [
+        [
+          {
+            "node": "Crear hoja de inventario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear hoja de inventario": {
+      "main": [
+        [
+          {
+            "node": "Listar formularios SLS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Listar formularios Academia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar formularios SLS": {
+      "main": [
+        [
+          {
+            "node": "Etiquetar cuenta SLS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiquetar cuenta SLS": {
+      "main": [
+        [
+          {
+            "node": "Unir formularios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir formularios": {
+      "main": [
+        [
+          {
+            "node": "Escribir formularios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar formularios Academia": {
+      "main": [
+        [
+          {
+            "node": "Etiquetar cuenta Academia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiquetar cuenta Academia": {
+      "main": [
+        [
+          {
+            "node": "Unir formularios",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

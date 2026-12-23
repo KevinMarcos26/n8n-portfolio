@@ -1,0 +1,202 @@
+{
+  "name": "SEACE Multi-Keyword Monitor 2.0",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "id": "290c656bYOUR_ID",
+      "name": "Webhook - Resultados SEACE",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ── Leer el payload del webhook ──────────────────────────\nconst body = items[0].json.body;\nconst resultados = body.resultados || [];\nconst keywords = body.keywords_buscadas || [];\nconst runAt = body.run_at || '';\nconst source = body.source || 'SEACE-PROD6';\n\nconst ahoraLima = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Lima' }));\n\nif (resultados.length === 0) {\n  const motivo = source === 'SEACE-PRO' \n    ? 'No hay convocatorias publicadas hoy en el portal' \n    : `No hay convocatorias vigentes (${source}). Keywords buscadas: ${keywords.join(', ')}`;\n\n  const subjectVacio = source === 'SEACE-PRO'\n    ? '🔔 Oportunidades Academia (+ de 8 UITs) - 0 resultados'\n    : '🔔 Oportunidades Academia (- de 8 UITs) - 0 resultados';\n\n  return [{\n    json: {\n      skip: true,\n      motivo: motivo,\n      subject: subjectVacio,\n      body: motivo\n    }\n  }];\n}\n\n// ── 1. Deduplicar por ID de Referencia (mantiene la 1era palabra donde apareció) ──\nconst deduplicados = [];\nconst seenIDs = new Set();\n\nfor (const r of resultados) {\n  let rawID = source === 'SEACE-PRO' ? (r.nomenclatura || '') : (r.codigo || '');\n  const idRef = rawID.replace(/^\\d+\\.\\s*/, '').trim() || JSON.stringify(r);\n  \n  if (!seenIDs.has(idRef)) {\n    seenIDs.add(idRef);\n    deduplicados.push(r);\n  }\n}\n\n// ── 2. Agrupar por Keyword / Categoría ───────────────────\nconst porKeyword = {};\nfor (const r of deduplicados) {\n  const kw = r.keyword || 'General';\n  if (!porKeyword[kw]) porKeyword[kw] = [];\n  porKeyword[kw].push(r);\n}\n\nconst fechaLimaStr = ahoraLima.toLocaleString('es-PE', {\n  day: '2-digit', month: '2-digit', year: 'numeric',\n  hour: '2-digit', minute: '2-digit', hour12: false\n});\n\nconst tituloPortal = source === 'SEACE-PRO' ? 'SEACE PRO (prod1)' : 'SEACE Portal (prod6)';\nconst urlPortal = source === 'SEACE-PRO' \n  ? 'https://prod1.seace.gob.pe/portal/' \n  : 'https://prod6.seace.gob.pe/cotizacion/contrataciones';\n\n// 📥 Formulario de descarga de documentos según el portal:\n//    + de 8 UITs (SEACE PRO) → formulario SEACE PRO Documentos\n//    - de 8 UITs (prod6)     → formulario SEACE Cotizar\nconst urlFormulario = source === 'SEACE-PRO'\n  ? 'https://your-instance.app.n8n.cloud/form/817cfcf6YOUR_ID'\n  : 'https://your-instance.app.n8n.cloud/form/7b3eb6afYOUR_ID';\n\n// Enlace con los campos del formulario ya llenos (n8n precarga los campos por su etiqueta)\nconst linkFormulario = (campos) => {\n  const query = Object.entries(campos)\n    .filter(([, valor]) => valor && valor !== 'N/A')\n    .map(([campo, valor]) => encodeURIComponent(campo) + '=' + encodeURIComponent(valor))\n    .join('&');\n  return query ? urlFormulario + '?' + query : urlFormulario;\n};\n\n// 🏷️ Encabezado de fecha dinámico según el portal:\nconst columnaFecha = source === 'SEACE-PRO' \n  ? 'Fecha y hora de publicación' \n  : 'Fecha Límite (Cotización)';\n\n// ── 3. Generar filas de la tabla HTML ───────────────────\nlet trsHTML = '';\nlet globalIndex = 0;\n\nfor (const [categoria, items_kw] of Object.entries(porKeyword)) {\n  for (let j = 0; j < items_kw.length; j++) {\n    const c = items_kw[j];\n    const esPrimeraDelGrupo = (j === 0);\n    globalIndex++;\n    \n    const entidad = c.entidad || 'No especificada';\n    const servicio = c.servicio || c.descripcion || c.objeto_contratacion || 'Sin descripción';\n    const fechaCotiz = c.cotizaciones || c.fecha_publicacion || 'N/A';\n    \n    let rawID = source === 'SEACE-PRO' ? (c.nomenclatura || '') : (c.codigo || '');\n    const idRef = rawID.replace(/^\\d+\\.\\s*/, '').trim() || 'N/A';\n\n    // + de 8 UITs: ID Referencia + Entidad + Servicio | - de 8 UITs: frase de búsqueda = servicio\n    const hrefFormulario = source === 'SEACE-PRO'\n      ? linkFormulario({ 'ID Referencia': idRef, 'Entidad': c.entidad || '', 'Servicio': servicio })\n      : linkFormulario({ 'Frase de búsqueda': servicio });\n    \n    const celdaCategoria = esPrimeraDelGrupo \n      ? `<span style=\"display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background-color: #e0f2fe; color: #0369a1; text-transform: uppercase; white-space: nowrap;\">${categoria}</span>`\n      : '';\n      \n    const borderStyle = (esPrimeraDelGrupo && globalIndex > 1) \n      ? 'border-top: 2px solid #cbd5e1;' \n      : 'border-top: 1px solid #e2e8f0;';\n    \n    trsHTML += `\n      <tr style=\"${borderStyle} ${globalIndex % 2 === 0 ? 'background-color: #f8fafc;' : ''}\">\n        <td style=\"padding: 12px 14px; font-weight: 600; color: #1e293b; vertical-align: top;\">\n          ${celdaCategoria}\n        </td>\n        <td style=\"padding: 12px 14px; font-size: 12px; font-weight: 600; color: #1e293b; vertical-align: top;\">\n          ${entidad}\n        </td>\n        <td style=\"padding: 12px 14px; font-size: 12px; color: #334155; vertical-align: top; line-height: 1.4;\">\n          ${servicio}\n        </td>\n        <td style=\"padding: 12px 14px; font-size: 12px; font-weight: 600; color: #059669; vertical-align: top; white-space: nowrap;\">\n          ${fechaCotiz}\n        </td>\n        <td style=\"padding: 12px 14px; font-size: 12px; vertical-align: top; white-space: nowrap;\">\n          <code style=\"font-family: monospace; font-size: 11px; font-weight: 700; color: #4f46e5; background-color: #eef2ff; padding: 3px 6px; border-radius: 4px; border: 1px solid #c7d2fe;\">\n            ${idRef}\n          </code>\n        </td>\n        <td style=\"padding: 12px 14px; font-size: 12px; vertical-align: top; white-space: nowrap; text-align: center;\">\n          <a href=\"${hrefFormulario}\" target=\"_blank\" style=\"display: inline-block; padding: 7px 12px; background-color: #2563eb; color: #ffffff; font-size: 11px; font-weight: 700; text-decoration: none; border-radius: 6px;\">📥 Descargar</a>\n        </td>\n      </tr>\n    `;\n  }\n}\n\n// ── 4. Armar HTML completo del Email ────────────────────────\nconst htmlBody = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n</head>\n<body style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; color: #334155; margin: 0; padding: 20px;\">\n  <div style=\"max-width: 1060px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); border: 1px solid #e2e8f0;\">\n    \n    <!-- Encabezado -->\n    <div style=\"background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 25px 30px;\">\n      <h2 style=\"margin: 0 0 10px 0; font-size: 22px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;\">\n        🔔 ${tituloPortal} &mdash; ${deduplicados.length} resultado(s) único(s)\n      </h2>\n      <div style=\"font-size: 13px; color: #94a3b8; line-height: 1.6;\">\n        📅 <strong>Ejecutado:</strong> ${runAt}<br>\n        🕐 <strong>Hora Lima:</strong> ${fechaLimaStr}<br>\n        🔍 <strong>Keywords buscadas:</strong> <span style=\"color: #cbd5e1;\">${keywords.join(', ')}</span>\n      </div>\n    </div>\n\n    <!-- Tabla Ejecutiva -->\n    <div style=\"padding: 25px 30px;\">\n      <div style=\"overflow-x: auto;\">\n        <table style=\"width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;\">\n          <thead>\n            <tr style=\"background-color: #f8fafc; border-bottom: 2px solid #cbd5e1;\">\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;\">Categoría</th>\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 20%;\">Entidad</th>\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; width: 34%;\">Servicio</th>\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;\">${columnaFecha}</th>\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;\">ID Referencia</th>\n              <th style=\"padding: 12px 14px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; text-align: center;\">Formulario de Descarga</th>\n            </tr>\n          </thead>\n          <tbody>\n            ${trsHTML}\n          </tbody>\n        </table>\n      </div>\n    </div>\n\n    <!-- Pie de Página -->\n    <div style=\"background-color: #f8fafc; padding: 20px 30px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 13px; color: #64748b;\">\n      🔗 <strong>Ver directo en SEACE:</strong> <a href=\"${urlPortal}\" target=\"_blank\" style=\"color: #2563eb; text-decoration: none; font-weight: 600;\">${urlPortal}</a><br>\n      📥 <strong>Formulario de descarga:</strong> <a href=\"${urlFormulario}\" target=\"_blank\" style=\"color: #2563eb; text-decoration: none; font-weight: 600;\">abrir formulario</a><br>\n      <span style=\"font-size: 11px; color: #94a3b8; display: inline-block; margin-top: 6px;\">⚡ Automatización SEACE Monitor v3.5</span>\n    </div>\n\n  </div>\n</body>\n</html>\n`;\n\nconst kwResumen = Object.entries(porKeyword)\n  .map(([kw, items_kw]) => `${kw}(${items_kw.length})`)\n  .join(', ');\n\nconst prefixSubject = source === 'SEACE-PRO' \n  ? 'Oportunidades Academia (+ de 8 UITs)' \n  : 'Oportunidades Academia (- de 8 UITs)';\nconst subject = `🔔 ${prefixSubject} - ${deduplicados.length} resultado(s) - ${kwResumen}`;\n\nreturn [{\n  json: {\n    skip: false,\n    subject: subject,\n    body: htmlBody\n  }\n}];"
+      },
+      "id": "7354d36eYOUR_ID",
+      "name": "Armar Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condSkip",
+              "leftValue": "={{$json.skip}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2aa9c005YOUR_ID",
+      "name": "¿Hay vigentes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        32
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -64
+      ],
+      "id": "1c0f0799YOUR_ID",
+      "name": "Sin vigentes (log)"
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com, user@example.com, user@example.com, user@example.com, user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{$json.body}}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "32eae250YOUR_ID",
+      "name": "Enviar Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        608,
+        -64
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com, user@example.com, user@example.com, user@example.com, user@example.com,user@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.motivo }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "92e856e3YOUR_ID",
+      "name": "Enviar Gmail1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        608,
+        128
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        832,
+        128
+      ],
+      "id": "b8fd26a7YOUR_ID",
+      "name": "Sin vigentes (log)1"
+    }
+  ],
+  "connections": {
+    "Webhook - Resultados SEACE": {
+      "main": [
+        [
+          {
+            "node": "Armar Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar Email": {
+      "main": [
+        [
+          {
+            "node": "¿Hay vigentes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay vigentes?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Gmail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Gmail": {
+      "main": [
+        [
+          {
+            "node": "Sin vigentes (log)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Gmail1": {
+      "main": [
+        [
+          {
+            "node": "Sin vigentes (log)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

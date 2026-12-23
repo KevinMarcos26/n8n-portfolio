@@ -1,0 +1,126 @@
+{
+  "name": "📧 Tareas: resumen diario",
+  "nodes": [
+    {
+      "id": "5d3d325aYOUR_ID",
+      "name": "Días hábiles 8:00 a. m.",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5e3d216aYOUR_ID",
+      "name": "Leer tareas y ajustes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Tareas!A1%3AZ&ranges='Ajustes%20programaci%C3%B3n'!A2%3AH&ranges=Listas!L2%3AN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "6edd97aaYOUR_ID",
+      "name": "Armar correos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Arma un correo por persona: sus tareas pendientes (vencidas, hoy, por vencer y más adelante) y las tareas que le toca revisar\nconst BASE = 'https://your-instance.app.n8n.cloud'; // dirección de n8n (en la instancia de Global: https://your-instance.app.n8n.cloud)\nconst r = $input.first().json.valueRanges || [];\nconst vals = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst norm = (x) => t(x).toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '');\nconst esc = (x) => t(x).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst BASE_DIA = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst fmt = (n) => { const d = new Date(BASE_DIA + n * DIA); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getUTCDay()] + ' ' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };\nconst h2 = (n) => String(Math.round(Number(n) * 100) / 100).replace('.', ',');\nconst hoy = Math.floor((Date.now() - 5 * 3600000 - BASE_DIA) / DIA); // fecha de Lima\n\n// «Ajustes programación» (desde la fila 2): B8 = días para «por vencer», G = feriados (ese día no se envía)\nconst aj = vals(1);\nconst diasAviso = Number(aj[6] && aj[6][1]) > 0 ? Number(aj[6][1]) : 2;\nif (aj.some((x) => Math.floor(Number(x[6])) === hoy)) return [];\n\n// Listas L:N (desde la fila 2): nombre, correo y categoría\nconst gente = [];\nfor (const x of vals(2)) { const n = t(x[0]); if (!n) break; gente.push({ n, c: t(x[1]).toLowerCase(), cat: t(x[2]) }); }\nconst catDe = (n) => (gente.find((g) => g.n === n) || {}).cat || '';\n// Revisión: Asistente → Senior (y también Gerente o Socio) · Senior → Gerente o Socio · Gerente → Socio · Socio → no se revisa.\n// En el resumen la ven el primer nivel y quien la asignó si puede revisarla (los demás la ven en «Revisar tareas»).\nconst REVISAN = { asistente: ['senior', 'gerente', 'socio'], senior: ['gerente', 'socio'], gerente: ['socio'], socio: [] };\nconst AVISAR = { asistente: ['senior'], senior: ['gerente', 'socio'], gerente: ['socio'], socio: [] };\n\nconst grupos = {};\nconst grupo = (correo, persona) => (grupos[correo] = grupos[correo] || { persona, correo, vencidas: [], hoy: [], pronto: [], despues: [], revisar: [] });\nvals(0).slice(1).forEach((x) => {\n  const id = t(x[0]), estado = t(x[13]), correo = t(x[9]).toLowerCase();\n  if (!id || estado === 'Cancelada') return;\n  if (estado === 'Completada') {\n    if (t(x[20]) === 'Sí') return;\n    const cat = catDe(t(x[8]));\n    const puede = REVISAN[norm(cat)] || ['gerente', 'socio'], aviso = AVISAR[norm(cat)] || ['gerente', 'socio'];\n    const quienes = gente.filter((g) => g.c && g.n !== t(x[8]) && (aviso.includes(norm(g.cat)) || (g.c === t(x[2]).toLowerCase() && puede.includes(norm(g.cat)))));\n    quienes.forEach((g) => grupo(g.c, g.n).revisar.push({ id, titulo: t(x[6]), cliente: t(x[4]) || t(x[3]), persona: t(x[8]), fecha: Math.floor(Number(x[14]) || hoy), horas: Number(x[15]) || 0 }));\n    return;\n  }\n  if (!correo) return;\n  const lim = t(x[11]) === '' ? null : Math.floor(Number(x[11]));\n  const dias = lim == null ? null : lim - hoy;\n  const g = grupo(correo, t(x[8]));\n  const tarea = { id, titulo: t(x[6]), cliente: t(x[4]), eng: t(x[3]), lim, dias, estado, codigo: t(x[19]), devuelta: t(x[20]) === 'Devuelta' ? { por: t(x[21]), comentario: t(x[23]) } : null };\n  if (dias == null) g.despues.push(tarea);\n  else if (dias < 0) g.vencidas.push(tarea);\n  else if (dias === 0) g.hoy.push(tarea);\n  else if (dias <= diasAviso) g.pronto.push(tarea);\n  else g.despues.push(tarea);\n});\n\nconst cuando = (x) => (x.dias == null ? 'sin fecha límite' : x.dias < 0 ? 'venció el ' + fmt(x.lim) + ' (hace ' + (-x.dias) + (x.dias === -1 ? ' día)' : ' días)') : x.dias === 0 ? 'vence hoy' : 'vence el ' + fmt(x.lim) + ' (en ' + x.dias + (x.dias === 1 ? ' día)' : ' días)'));\nconst item = (x) => '<li style=\"margin:0 0 10px\"><b>' + esc(x.titulo) + '</b> · ' + esc(x.cliente || x.eng) + '<br><span style=\"color:#5b6780;font-size:13px\">' + cuando(x) + (x.estado === 'En curso' ? ' · en curso' : '') + '</span>'\n  + (x.codigo ? ' · <a href=\"' + BASE + '/form/completar-tarea-firma?tarea=' + encodeURIComponent(x.id) + '&codigo=' + x.codigo + '\" style=\"color:#1d5fa8;font-size:13px\">Marcar como completada</a>' : '')\n  + (x.devuelta ? '<br><span style=\"color:#7c3aed;font-size:13px\">Devuelta para corregir' + (x.devuelta.por ? ' por ' + esc(x.devuelta.por) : '') + (x.devuelta.comentario ? ': «' + esc(x.devuelta.comentario) + '»' : '') + '</span>' : '') + '</li>';\nconst seccion = (titulo, color, lista) => (lista.length ? '<h3 style=\"margin:18px 0 8px;font-size:15px;color:' + color + '\">' + titulo + ' (' + lista.length + ')</h3><ul style=\"padding-left:18px;margin:0\">' + lista.sort((a, b) => (a.lim ?? 1e9) - (b.lim ?? 1e9)).map(item).join('') + '</ul>' : '');\nconst itemRev = (x) => '<li style=\"margin:0 0 8px\"><b>' + esc(x.titulo) + '</b> · ' + esc(x.persona) + ' · ' + esc(x.cliente) + '<br><span style=\"color:#5b6780;font-size:13px\">completada el ' + fmt(x.fecha) + ' · ' + h2(x.horas) + ' h</span></li>';\n\nreturn Object.values(grupos).map((g) => {\n  const partes = [];\n  if (g.vencidas.length) partes.push(g.vencidas.length + (g.vencidas.length === 1 ? ' vencida' : ' vencidas'));\n  if (g.hoy.length) partes.push(g.hoy.length + (g.hoy.length === 1 ? ' vence hoy' : ' vencen hoy'));\n  if (g.pronto.length) partes.push(g.pronto.length + ' por vencer');\n  if (g.revisar.length) partes.push(g.revisar.length + ' por revisar');\n  const propias = g.vencidas.length + g.hoy.length + g.pronto.length + g.despues.length;\n  const asunto = 'Tus tareas de hoy: ' + (partes.length ? partes.join(', ') : propias + (propias === 1 ? ' pendiente' : ' pendientes'));\n  const html = '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#14213a;max-width:600px\">'\n    + '<p>Hola ' + esc(g.persona.split(' ')[0]) + ', ' + (propias ? 'estas son tus tareas pendientes al ' + fmt(hoy) + ':' : 'este es tu resumen de tareas al ' + fmt(hoy) + ':') + '</p>'\n    + seccion('🔴 Vencidas', '#b4373a', g.vencidas)\n    + seccion('🟠 Vencen hoy', '#c2410c', g.hoy)\n    + seccion('🟡 Por vencer (próximos ' + diasAviso + ' días)', '#a86a00', g.pronto)\n    + seccion('🔵 Más adelante', '#1d5fa8', g.despues)\n    + (g.revisar.length ? '<h3 style=\"margin:18px 0 8px;font-size:15px;color:#7c3aed\">🔎 Por revisar (' + g.revisar.length + ')</h3><ul style=\"padding-left:18px;margin:0\">' + g.revisar.sort((a, b) => a.fecha - b.fecha).map(itemRev).join('') + '</ul>'\n      + '<p><a href=\"' + BASE + '/webhook/your-webhook-path\" style=\"color:#1d5fa8\">Revisarlas en el portal → Revisar tareas</a></p>' : '')\n    + (propias ? '<p style=\"color:#5b6780;font-size:13px;margin-top:18px\">Al completar una tarea, anota las horas que te tomó: se cargan solas en tu registro semanal (no las repitas en el formulario de horas).</p>' : '')\n    + '<p style=\"color:#94a3b8;font-size:12px\">Resumen automático de Firma Contable · se envía de lunes a viernes a las 8:00 a. m.</p></div>';\n  return { json: { persona: g.persona, correo: g.correo, asunto, html, total: propias, revisar: g.revisar.length } };\n});\n"
+      }
+    },
+    {
+      "id": "1870dfddYOUR_ID",
+      "name": "Enviar resumen",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.correo }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Firma Contable · Tareas"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Días hábiles 8:00 a. m.": {
+      "main": [
+        [
+          {
+            "node": "Leer tareas y ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tareas y ajustes": {
+      "main": [
+        [
+          {
+            "node": "Armar correos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar correos": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

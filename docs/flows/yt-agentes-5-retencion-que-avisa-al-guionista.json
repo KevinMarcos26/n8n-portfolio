@@ -1,0 +1,506 @@
+{
+  "name": "YT Agentes 5 · Retención que avisa al guionista",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "ea58d193YOUR_ID",
+      "name": "Cada día 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "estado",
+              "keyValue": "programado"
+            },
+            {
+              "keyName": "retencion_revisada",
+              "condition": "isFalse"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "5a5d85daYOUR_ID",
+      "name": "Leer videos publicados sin revisar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.publicar_en && DateTime.fromISO($json.publicar_en) <= $now.minus({ days: 3 }) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "96b96391YOUR_ID",
+      "name": "Publicados hace 3 días o más",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://youtubeanalytics.googleapis.com/v2/reports",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ids",
+              "value": "channel==MINE"
+            },
+            {
+              "name": "startDate",
+              "value": "2020-01-01"
+            },
+            {
+              "name": "endDate",
+              "value": "={{ $today.toFormat('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "metrics",
+              "value": "audienceWatchRatio,relativeRetentionPerformance"
+            },
+            {
+              "name": "dimensions",
+              "value": "elapsedVideoTimeRatio"
+            },
+            {
+              "name": "filters",
+              "value": "=video=={{ $json.youtube_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73551cfdYOUR_ID",
+      "name": "Pedir curva de retención a YouTube Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        736,
+        160
+      ],
+      "credentials": {
+        "googleOAuth2Api": {
+          "name": "Tu credencial (googleOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const v = $('Publicados hace 3 días o más').item.json;\nconst filas = Array.isArray($json.rows) ? $json.rows : [];\nconst dur = Number(v.duracion_seg || 0);\nif (!filas.length || !dur) {\n  return { json: { youtube_id: v.youtube_id, guion_id: v.guion_id, sin_datos: true, alerta: false } };\n}\nconst valorEn = (seg) => {\n  const r = Math.min(seg / dur, 1);\n  let mejor = filas[0];\n  for (const f of filas) if (Math.abs(f[0] - r) < Math.abs(mejor[0] - r)) mejor = f;\n  return Number(mejor[1]);\n};\nconst s3 = Math.round(valorEn(3) * 100) / 100;\nconst s30 = Math.round(valorEn(30) * 100) / 100;\nlet problema, recomendacion, alerta = false;\nif (s3 < 0.7) {\n  alerta = true;\n  problema = 'Se fue el ' + Math.round((1 - s3) * 100) + '% de la gente en los primeros 3 segundos. Gancho usado: \"' + v.gancho + '\"';\n  recomendacion = 'El gancho no retuvo. En el próximo guion abre con una consecuencia concreta o una cifra en la primera frase, muestra el problema en pantalla desde el segundo 0 y evita cualquier introducción. Prueba un tipo de gancho distinto al usado.';\n} else if (s30 < 0.5) {\n  alerta = true;\n  problema = 'El gancho retuvo (' + Math.round(s3 * 100) + '% en el seg. 3) pero a los 30 s solo queda el ' + Math.round(s30 * 100) + '%.';\n  recomendacion = 'Cumplir la promesa del gancho antes del segundo 20: ir directo al ejemplo práctico, eliminar contexto y definiciones del inicio.';\n} else {\n  problema = 'Sin problema: ' + Math.round(s3 * 100) + '% en el seg. 3 y ' + Math.round(s30 * 100) + '% en el seg. 30.';\n  recomendacion = 'Este tipo de gancho funcionó, repetir la estructura: \"' + v.gancho + '\"';\n}\nreturn { json: { youtube_id: v.youtube_id, guion_id: v.guion_id, titulo: v.titulo, gancho_usado: v.gancho, retencion_seg3: s3, retencion_seg30: s30, problema, recomendacion, alerta, sin_datos: false, fecha: $now.toISO() } };"
+      },
+      "id": "7ffa24b7YOUR_ID",
+      "name": "Analizar segundo 3 y segundo 30",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.sin_datos }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2ffdcdfaYOUR_ID",
+      "name": "Solo videos con datos suficientes",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "lbB4fcFHAaYZFYYm"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "youtube_id": "={{ $json.youtube_id }}",
+            "titulo": "={{ $json.titulo }}",
+            "gancho_usado": "={{ $json.gancho_usado }}",
+            "retencion_seg3": "={{ $json.retencion_seg3 }}",
+            "retencion_seg30": "={{ $json.retencion_seg30 }}",
+            "problema": "={{ $json.problema }}",
+            "recomendacion": "={{ $json.recomendacion }}",
+            "fecha": "={{ $json.fecha }}"
+          },
+          "schema": [
+            {
+              "id": "youtube_id",
+              "displayName": "youtube_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titulo",
+              "displayName": "titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gancho_usado",
+              "displayName": "gancho_usado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "retencion_seg3",
+              "displayName": "retencion_seg3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "retencion_seg30",
+              "displayName": "retencion_seg30",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "problema",
+              "displayName": "problema",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recomendacion",
+              "displayName": "recomendacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2ce0eed4YOUR_ID",
+      "name": "Guardar aprendizaje para el guionista",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1632,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $('Solo videos con datos suficientes').item.json.guion_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "retencion_revisada": true
+          },
+          "schema": [
+            {
+              "id": "retencion_revisada",
+              "displayName": "retencion_revisada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "062c8289YOUR_ID",
+      "name": "Marcar retención revisada",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.alerta }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2a7dcdc9YOUR_ID",
+      "name": "Solo si hay problema de retención",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=⚠️ Retención: la gente se va al inicio de \"{{ $json.titulo }}\"",
+        "message": "=<h2>Alerta de retención</h2><p><b>Video:</b> <a href=\"https://studio.youtube.com/video/{{ $json.youtube_id }}/analytics/tab-overview/period-default\">{{ $json.titulo }}</a></p><p><b>Retención en el segundo 3:</b> {{ Math.round($json.retencion_seg3 * 100) }}% · <b>segundo 30:</b> {{ Math.round($json.retencion_seg30 * 100) }}%</p><p><b>Problema:</b> {{ $json.problema }}</p><p><b>Lo que cambiará el guionista:</b> {{ $json.recomendacion }}</p><p>Este aprendizaje ya quedó guardado en <b>yt_aprendizajes</b>: el agente Guionista lo leerá antes de escribir el próximo guion.</p>",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Retención YouTube"
+        }
+      },
+      "id": "b4d4d8ddYOUR_ID",
+      "name": "Avisar al guionista",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1744,
+        336
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Retención\nCada día a las 8:00 revisa los videos publicados hace 3 días o más que aún no tienen análisis.\n\nPide a **YouTube Analytics** la curva de retención y mide cuánta gente queda en el **segundo 3** y el **segundo 30**.\n\n- Guarda el aprendizaje en **yt_aprendizajes** → el Guionista lo lee antes de escribir.\n- Si se fue más del 30% en 3 s (o queda menos del 50% a los 30 s), **avisa por correo**.\n\n⚠️ Requiere una credencial **Google OAuth2** con el permiso `https://www.googleapis.com/auth/yt-analytics.readonly` iniciada con la cuenta del canal. Videos con pocas vistas no tienen datos todavía: se vuelven a revisar al día siguiente.",
+        "height": 352,
+        "width": 656,
+        "color": 2
+      },
+      "id": "39ed0823YOUR_ID",
+      "name": "Sticky Note cf0dd43b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -336
+      ]
+    }
+  ],
+  "connections": {
+    "Cada día 8:00": {
+      "main": [
+        [
+          {
+            "node": "Leer videos publicados sin revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer videos publicados sin revisar": {
+      "main": [
+        [
+          {
+            "node": "Publicados hace 3 días o más",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicados hace 3 días o más": {
+      "main": [
+        [
+          {
+            "node": "Pedir curva de retención a YouTube Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir curva de retención a YouTube Analytics": {
+      "main": [
+        [
+          {
+            "node": "Analizar segundo 3 y segundo 30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar segundo 3 y segundo 30": {
+      "main": [
+        [
+          {
+            "node": "Solo videos con datos suficientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo videos con datos suficientes": {
+      "main": [
+        [
+          {
+            "node": "Guardar aprendizaje para el guionista",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo si hay problema de retención",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar aprendizaje para el guionista": {
+      "main": [
+        [
+          {
+            "node": "Marcar retención revisada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo si hay problema de retención": {
+      "main": [
+        [
+          {
+            "node": "Avisar al guionista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

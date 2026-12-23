@@ -1,0 +1,548 @@
+{
+  "name": "YT Agentes 4 · Subida a la hora ideal",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Agente Subida · Academia",
+        "formDescription": "Sube el video final con el ID del guion. Se sube a YouTube como PRIVADO con título, descripción y tags del guion, y te llega un correo para aprobar la publicación a la hora en que tu audiencia está conectada.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "ID del guion",
+              "fieldName": "guion_id",
+              "placeholder": "Academia-20261108-1030",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Video final (.mp4)",
+              "fieldType": "file",
+              "fieldName": "video",
+              "multipleFiles": false,
+              "acceptFileTypes": ".mp4,.mov",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Subir a YouTube",
+          "path": "your-webhook-path",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Subiendo el video como privado. Te llegará un correo para aprobar la publicación."
+            }
+          }
+        }
+      },
+      "id": "525c674dYOUR_ID",
+      "name": "Formulario: subir video",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $json.guion_id.trim() }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "bf5cb142YOUR_ID",
+      "name": "Leer guion",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Horarios en que tu audiencia está conectada (hora de Lima).\n// Revísalos en YouTube Studio > Estadísticas > Audiencia > \"Cuándo están conectados tus usuarios\" y ajústalos aquí.\n// Día: 1 = lunes ... 7 = domingo.\nconst HORARIOS = [\n  { dia: 2, hora: 19, minuto: 0 },\n  { dia: 3, hora: 19, minuto: 0 },\n  { dia: 4, hora: 19, minuto: 0 },\n  { dia: 6, hora: 10, minuto: 0 }\n];\nconst ahora = $now.setZone('America/Lima').plus({ hours: 3 });\nlet mejor = null;\nfor (let d = 0; d < 14 && !mejor; d++) {\n  const dia = ahora.startOf('day').plus({ days: d });\n  const candidatos = HORARIOS.filter(h => h.dia === dia.weekday)\n    .map(h => dia.set({ hour: h.hora, minute: h.minuto }))\n    .filter(t => t > ahora)\n    .sort((a, b) => a - b);\n  if (candidatos.length) mejor = candidatos[0];\n}\nconst g = $('Leer guion').first().json;\nconst bin = $('Formulario: subir video').first().binary || {};\nconst clave = Object.keys(bin)[0];\nif (!clave) throw new Error('No llegó el archivo de video en el formulario.');\nreturn [{\n  json: {\n    guion_id: g.guion_id,\n    titulo: g.titulo,\n    descripcion: g.descripcion,\n    tags: g.tags,\n    miniaturas_top3: g.miniaturas_top3,\n    publicar_en_lima: mejor.toFormat(\"cccc d 'de' LLLL, HH:mm\", { locale: 'es' }),\n    publicar_en_utc: mejor.toUTC().toISO({ suppressMilliseconds: true })\n  },\n  binary: { data: bin[clave] }\n}];"
+      },
+      "id": "f16e84faYOUR_ID",
+      "name": "Calcular hora ideal y preparar video",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.titulo }}",
+        "regionCode": "PE",
+        "categoryId": "27",
+        "options": {
+          "defaultLanguage": "es",
+          "description": "={{ $json.descripcion }}",
+          "embeddable": true,
+          "privacyStatus": "private",
+          "selfDeclaredMadeForKids": false,
+          "tags": "={{ $json.tags }}"
+        }
+      },
+      "id": "5033b154YOUR_ID",
+      "name": "Subir a YouTube como privado",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        736,
+        160
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "name": "Tu credencial (youTubeOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $('Calcular hora ideal y preparar video').first().json.guion_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "youtube_id": "={{ $json.uploadId }}",
+            "estado": "subido_privado"
+          },
+          "schema": [
+            {
+              "id": "youtube_id",
+              "displayName": "youtube_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a84ce8eYOUR_ID",
+      "name": "Guardar ID de YouTube",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "user@example.com",
+        "subject": "=✅ Aprobar publicación: {{ $('Calcular hora ideal y preparar video').first().json.titulo }}",
+        "message": "=El video ya está en YouTube como PRIVADO.\n\nRevísalo aquí: https://studio.youtube.com/video/{{ $('Subir a YouTube como privado').first().json.uploadId }}/edit\n\nSi apruebas, se programará para publicarse el {{ $('Calcular hora ideal y preparar video').first().json.publicar_en_lima }} (hora de Lima), cuando tu audiencia está conectada.\n\nAntes de aprobar, en YouTube Studio > Miniatura > Probar y comparar, sube las 3 mejores miniaturas:\n{{ JSON.parse($('Calcular hora ideal y preparar video').first().json.miniaturas_top3 || '[]').map((m, i) => (i + 1) + '. ' + m.nombre + ' (' + m.puntaje + '/100): ' + m.link).join('\\n') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Aprobar y programar",
+            "disapproveLabel": "No publicar"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 3,
+              "resumeUnit": "days"
+            }
+          },
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "2831dbaaYOUR_ID",
+      "name": "Pedir aprobación a jdirector",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data?.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d7bfb0cbYOUR_ID",
+      "name": "¿Aprobado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const HORARIOS = [\n  { dia: 2, hora: 19, minuto: 0 },\n  { dia: 3, hora: 19, minuto: 0 },\n  { dia: 4, hora: 19, minuto: 0 },\n  { dia: 6, hora: 10, minuto: 0 }\n];\nconst prev = $('Calcular hora ideal y preparar video').first().json;\nconst limite = $now.setZone('America/Lima').plus({ minutes: 30 });\nlet t = DateTime.fromISO(prev.publicar_en_utc).setZone('America/Lima');\nif (t <= limite) {\n  t = null;\n  for (let d = 0; d < 14 && !t; d++) {\n    const dia = limite.startOf('day').plus({ days: d });\n    const c = HORARIOS.filter(h => h.dia === dia.weekday).map(h => dia.set({ hour: h.hora, minute: h.minuto })).filter(x => x > limite).sort((a, b) => a - b);\n    if (c.length) t = c[0];\n  }\n}\nreturn [{ json: {\n  youtube_id: $('Subir a YouTube como privado').first().json.uploadId,\n  guion_id: prev.guion_id,\n  titulo: prev.titulo,\n  descripcion: prev.descripcion,\n  tags: prev.tags,\n  publicar_en_lima: t.toFormat(\"cccc d 'de' LLLL, HH:mm\", { locale: 'es' }),\n  publicar_en_utc: t.toUTC().toISO({ suppressMilliseconds: true })\n} }];"
+      },
+      "id": "261de9e3YOUR_ID",
+      "name": "Confirmar hora (si ya pasó, la siguiente)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "update",
+        "videoId": "={{ $json.youtube_id }}",
+        "title": "={{ $json.titulo }}",
+        "regionCode": "PE",
+        "categoryId": "27",
+        "updateFields": {
+          "description": "={{ $json.descripcion }}",
+          "notifySubscribers": true,
+          "privacyStatus": "private",
+          "publishAt": "={{ $json.publicar_en_utc }}",
+          "tags": "={{ $json.tags }}"
+        }
+      },
+      "id": "5fa46c1bYOUR_ID",
+      "name": "Programar publicación",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        0
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "name": "Tu credencial (youTubeOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $('Confirmar hora (si ya pasó, la siguiente)').first().json.guion_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "programado",
+            "publicar_en": "={{ $('Confirmar hora (si ya pasó, la siguiente)').first().json.publicar_en_utc }}"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publicar_en",
+              "displayName": "publicar_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "800cf5dfYOUR_ID",
+      "name": "Marcar como programado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=📅 Programado: {{ $('Confirmar hora (si ya pasó, la siguiente)').first().json.titulo }}",
+        "message": "=<p>Listo. El video se publicará el <b>{{ $('Confirmar hora (si ya pasó, la siguiente)').first().json.publicar_en_lima }}</b> (hora de Lima).</p><p><a href=\"https://studio.youtube.com/video/{{ $('Confirmar hora (si ya pasó, la siguiente)').first().json.youtube_id }}/edit\">Ver en YouTube Studio</a></p><p>El agente de Retención revisará los datos 3 días después de publicado.</p>",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Subida YouTube"
+        }
+      },
+      "id": "d785cfc2YOUR_ID",
+      "name": "Confirmar programación",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2416,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $('Calcular hora ideal y preparar video').first().json.guion_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "no_publicado"
+          },
+          "schema": [
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d5f56ceYOUR_ID",
+      "name": "Marcar como no publicado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Agente Subida\n1. Recibes el video final por formulario con el ID del guion.\n2. Calcula la **próxima hora en que tu audiencia está conectada** (edita los HORARIOS en el nodo de código; revísalos en YouTube Studio > Audiencia).\n3. Sube el video como **privado** con título, descripción y tags del guion.\n4. Te pide **aprobación por correo** (espera hasta 3 días).\n5. Si apruebas, lo programa con publishAt; si no, queda privado.\n\n⚠️ Requiere conectar la credencial **YouTube Academia** (cuenta del canal).",
+        "height": 352,
+        "width": 656,
+        "color": 3
+      },
+      "id": "27149d92YOUR_ID",
+      "name": "Sticky Note 1c1cc8a4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -416
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario: subir video": {
+      "main": [
+        [
+          {
+            "node": "Leer guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer guion": {
+      "main": [
+        [
+          {
+            "node": "Calcular hora ideal y preparar video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular hora ideal y preparar video": {
+      "main": [
+        [
+          {
+            "node": "Subir a YouTube como privado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir a YouTube como privado": {
+      "main": [
+        [
+          {
+            "node": "Guardar ID de YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar ID de YouTube": {
+      "main": [
+        [
+          {
+            "node": "Pedir aprobación a jdirector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir aprobación a jdirector": {
+      "main": [
+        [
+          {
+            "node": "¿Aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aprobado?": {
+      "main": [
+        [
+          {
+            "node": "Confirmar hora (si ya pasó, la siguiente)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar como no publicado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar hora (si ya pasó, la siguiente)": {
+      "main": [
+        [
+          {
+            "node": "Programar publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Programar publicación": {
+      "main": [
+        [
+          {
+            "node": "Marcar como programado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar como programado": {
+      "main": [
+        [
+          {
+            "node": "Confirmar programación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

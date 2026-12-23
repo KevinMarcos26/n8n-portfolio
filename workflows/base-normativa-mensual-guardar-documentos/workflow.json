@@ -1,0 +1,560 @@
+{
+  "name": "Base Normativa · Mensual · Guardar documentos",
+  "nodes": [
+    {
+      "id": "799ead25YOUR_ID",
+      "name": "Recibir documentos",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        368
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "docs",
+              "type": "array"
+            },
+            {
+              "name": "prueba",
+              "type": "boolean"
+            },
+            {
+              "name": "etiqueta",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eed5f49bYOUR_ID",
+      "name": "Preparar lista",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Entrada: docs = [{ nombre, url, carpeta, formato: 'pdf'|'html'|'ocr', url_alterna?, formato_alterno?, descripcion? }], prueba, etiqueta.\n// Sale un ítem por documento (o uno solo con estado \"sin documentos\"), listo para el bucle de a uno.\nconst e = $input.first().json || {};\nlet docs = e.docs;\nif (typeof docs === 'string') { try { docs = JSON.parse(docs); } catch (err) { docs = []; } }\nif (!Array.isArray(docs)) docs = [];\nconst prueba = e.prueba === true || e.prueba === 'true';\nconst etiqueta = String(e.etiqueta || 'carga');\nconst limpiar = s => String(s || '').replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst esc = s => s.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nconst vistos = new Set();\nconst salida = [];\nfor (const d of docs) {\n  if (!d || typeof d !== 'object') continue;\n  let nombre = limpiar(d.nombre);\n  if (nombre.length > 200) nombre = nombre.slice(0, 199).replace(/\\s+\\S*$/, '') + '…';\n  const formato = ['pdf', 'html', 'ocr'].includes(d.formato) ? d.formato : 'pdf';\n  const base = { nombre, url: String(d.url || ''), carpeta: String(d.carpeta || ''), formato, url_alterna: String(d.url_alterna || ''), formato_alterno: ['pdf', 'html', 'ocr'].includes(d.formato_alterno) ? d.formato_alterno : formato, descripcion: String(d.descripcion || '').slice(0, 1500), prueba, etiqueta };\n  if (!nombre || !/^https?:\\/\\//.test(base.url) || !/^[A-Za-z0-9_-]{10,}$/.test(base.carpeta)) { salida.push({ json: Object.assign(base, { omitir: true, motivo: 'datos incompletos' }) }); continue; }\n  const k = base.carpeta + '|' + nombre;\n  if (vistos.has(k)) continue;\n  vistos.add(k);\n  base.q = \"'\" + base.carpeta + \"' in parents and trashed = false and (name = '\" + esc(nombre) + \"' or name = '\" + esc(nombre) + \".pdf')\";\n  salida.push({ json: base });\n}\nif (!salida.length) salida.push({ json: { omitir: true, vacio: true, nombre: '(sin documentos)', motivo: 'no llegaron documentos', prueba, etiqueta, q: '' } });\nreturn salida;\n"
+      }
+    },
+    {
+      "id": "2bea1283YOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Resumen de la tanda (un solo ítem, para que el flujo que llama siempre reciba respuesta).\nconst todos = $input.all().map(x => x.json).filter(x => x.estado !== 'sin documentos');\nconst etiqueta = ($('Preparar lista').first().json || {}).etiqueta || 'carga';\nconst por = {};\nfor (const x of todos) por[x.estado] = (por[x.estado] || 0) + 1;\nreturn [{ json: {\n  etiqueta,\n  total: todos.length,\n  por_estado: por,\n  guardados: todos.filter(x => x.estado === 'guardado').map(x => ({ nombre: x.nombre, id: x.id, formato: x.formato, aviso: x.aviso || undefined })),\n  se_guardarian: todos.filter(x => x.estado === 'se guardaría (prueba)').map(x => x.nombre + ' [' + x.formato + ']'),\n  errores: todos.filter(x => x.estado === 'error' || x.estado === 'omitido').map(x => ({ nombre: x.nombre, motivo: x.motivo })),\n  avisos: todos.filter(x => x.aviso).map(x => x.nombre + ': ' + x.aviso)\n} }];\n"
+      }
+    },
+    {
+      "id": "2a45538cYOUR_ID",
+      "name": "¿Ya está en Drive?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q || \"name = '__nada__' and trashed = false\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "ce0cc2aaYOUR_ID",
+      "name": "Descargar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Baja UN documento (el del lote actual), con reintentos y, si el servidor corta la descarga, por partes (Range).\n// Deja listo el contenido para subirlo: PDF tal cual, PDF con OCR (Google Doc) o texto de una página HTML (Google Doc).\nconst meta = Object.assign({}, $('De a uno').first().json);\nconst busqueda = $input.first().json || {};\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst T0 = Date.now();\nconst LIMITE = 45000;\nconst quedan = () => LIMITE - (Date.now() - T0);\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst fin = extra => [{ json: Object.assign(meta, extra) }];\nif (meta.omitir) return fin({ estado: meta.vacio ? 'sin documentos' : 'omitido', motivo: meta.motivo || '' });\nif (busqueda.error) return fin({ estado: 'error', motivo: 'no se pudo revisar la carpeta: ' + JSON.stringify(busqueda.error).slice(0, 200) });\nconst existentes = Array.isArray(busqueda.files) ? busqueda.files : [];\nif (existentes.length) return fin({ estado: 'ya estaba', id: existentes[0].id });\n\nconst bajar = async (url) => {\n  // Siempre por partes (Range): SUNAT y el MEF cortan a mitad las descargas completas desde n8n.\n  // Si el servidor ignora Range y manda todo (200), se usa eso.\n  const parte = /sunat\\.gob\\.pe/i.test(url) ? 262144 : 1048576;\n  const partes = [];\n  let desde = 0, total = null, fallos = 0, ultimo = '', completo = false;\n  while (!completo && fallos < 6) {\n    if (quedan() < 5000) return { error: 'sin tiempo para bajar el archivo' + (total ? ' (' + Math.round(desde / total * 100) + ' %)' : '') };\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, timeout: Math.min(25000, quedan() - 3000), headers: { 'User-Agent': UA, Range: 'bytes=' + desde + '-' + (desde + parte - 1) } });\n      const st = r.statusCode || 0;\n      if (st === 404 || st === 410 || st === 403) return { error: 'HTTP ' + st };\n      const buf = Buffer.from(r.body || []);\n      if (st === 206) {\n        if (!buf.length) throw new Error('parte vacía');\n        const rango = String((r.headers || {})['content-range'] || '').match(/\\/(\\d+)\\s*$/);\n        if (rango) total = Number(rango[1]);\n        partes.push(buf);\n        desde += buf.length;\n        completo = total !== null ? desde >= total : buf.length < parte;\n      } else if (st >= 200 && st < 300) {\n        if (!buf.length) throw new Error('respuesta vacía');\n        return { buf };\n      } else throw new Error('HTTP ' + st);\n    } catch (e) { fallos++; ultimo = String((e && e.message) || e).slice(0, 150); await esperar(2000 * fallos); }\n  }\n  if (completo) return { buf: Buffer.concat(partes) };\n  return { error: ultimo || 'descarga incompleta' };\n};\n\nconst ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', deg: '°', ordm: 'º', ordf: 'ª', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', middot: '·', sect: '§', bull: '•' };\nconst textoDeHtml = (buf) => {\n  let html = buf.toString('utf8');\n  const charset = ((html.match(/charset=[\"']?([\\w-]+)/i) || [])[1] || '').toLowerCase();\n  if (charset.includes('8859') || charset.includes('1252') || (!charset.includes('utf') && html.includes('�'))) html = buf.toString('latin1');\n  const principal = html.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (principal) html = principal[0];\n  return html\n    .replace(/<(script|style|noscript|head|nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<!--[\\s\\S]*?-->/g, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|h[1-6]|li|tr|table|section|article|blockquote)>/gi, '\\n')\n    .replace(/<\\/(td|th)>/gi, ' | ')\n    .replace(/<li[^>]*>/gi, '- ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))\n    .replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m))\n    .replace(/[ \\t ]+/g, ' ')\n    .replace(/ *\\| *\\n/g, '\\n')\n    .replace(/\\n[ \\t]+/g, '\\n')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n};\n\nconst intentos = [[meta.url, meta.formato]];\nif (meta.url_alterna) intentos.push([meta.url_alterna, meta.formato_alterno]);\nconst problemas = [];\nfor (const [url, formato] of intentos) {\n  if (quedan() < 8000) { problemas.push('sin tiempo'); break; }\n  const r = await bajar(url);\n  if (r.error) { problemas.push(url.slice(0, 80) + ': ' + r.error); continue; }\n  const buf = r.buf;\n  const MB = buf.length / 1048576;\n  if (formato === 'html') {\n    const t = textoDeHtml(buf);\n    if (t.length < 300) { problemas.push(url.slice(0, 80) + ': texto muy corto (' + t.length + ')'); continue; }\n    const contenido = 'Fuente oficial: ' + url + '\\nDescargado: ' + new Date().toISOString().slice(0, 10) + (meta.descripcion ? '\\n' + meta.descripcion : '') + '\\n\\n' + t;\n    const bin = await this.helpers.prepareBinaryData(Buffer.from(contenido, 'utf8'), 'texto.txt', 'text/plain');\n    return [{ json: Object.assign(meta, { estado: 'listo', url_usada: url, formato_final: 'Google Doc (texto de la página)', convertir: true, tipo_contenido: 'text/plain', bytes: buf.length, caracteres: t.length }), binary: { data: bin } }];\n  }\n  if (buf.slice(0, 5).toString('latin1') !== '%PDF-') { problemas.push(url.slice(0, 80) + ': no es un PDF (' + buf.slice(0, 40).toString('latin1').replace(/\\s+/g, ' ') + ')'); continue; }\n  if (MB > 45) { problemas.push(url.slice(0, 80) + ': PDF de ' + MB.toFixed(1) + ' MB, demasiado grande'); continue; }\n  const crudo = buf.toString('latin1');\n  const escaneado = !/\\/Font\\b/.test(crudo) && !/\\/ObjStm\\b/.test(crudo);\n  let ocr = formato === 'ocr' || (formato === 'pdf' && escaneado);\n  let aviso = '';\n  if (ocr && MB > 6) { ocr = false; aviso = 'PDF escaneado de ' + MB.toFixed(1) + ' MB: se guardó como PDF (el OCR de Drive deja vacíos los escaneos grandes); pasarlo por el OCR por tramos'; }\n  const bin = await this.helpers.prepareBinaryData(buf, 'documento.pdf', 'application/pdf');\n  return [{ json: Object.assign(meta, { estado: 'listo', url_usada: url, formato_final: ocr ? 'Google Doc (OCR del PDF)' : 'PDF', convertir: ocr, tipo_contenido: 'application/pdf', bytes: buf.length, escaneado, aviso }), binary: { data: bin } }];\n}\nreturn fin({ estado: 'error', motivo: problemas.join(' | ').slice(0, 400) });\n"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "af4fd741YOUR_ID",
+      "name": "¿Subir?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.estado === \"listo\" && $json.prueba !== true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "0fcdf620YOUR_ID",
+      "name": "Iniciar subida",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "resumable"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "={{ $json.tipo_contenido }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.convertir ? $json.nombre : $json.nombre + '.pdf', mimeType: $json.convertir ? 'application/vnd.google-apps.document' : undefined, parents: [$json.carpeta], description: (($json.descripcion ? $json.descripcion + ' | ' : '') + 'Fuente oficial: ' + $json.url_usada + ($json.convertir && $json.tipo_contenido === 'application/pdf' ? ' (texto por OCR de Drive)' : '')).slice(0, 2000) }) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "758ddb96YOUR_ID",
+      "name": "Unir sesión",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Junta la sesión de subida de Drive con el archivo bajado.\nconst d = $('Descargar').first();\nconst r = $input.first().json || {};\nconst location = (r.headers && (r.headers.location || r.headers.Location)) || '';\nreturn [{ json: Object.assign({}, d.json, { location, error_inicio: r.error ? JSON.stringify(r.error).slice(0, 300) : (location ? '' : 'Drive no devolvió la URL de subida') }), binary: d.binary }];\n"
+      }
+    },
+    {
+      "id": "7ce951beYOUR_ID",
+      "name": "Subir archivo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        96
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.location }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "5141b17aYOUR_ID",
+      "name": "Resultado de la subida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $('Unir sesión').first().json;\nconst r = $input.first().json || {};\nconst ok = !!r.id;\nreturn [{ json: { nombre: d.nombre, carpeta: d.carpeta, estado: ok ? 'guardado' : 'error', id: r.id || null, formato: d.formato_final, url: d.url_usada, aviso: d.aviso || '', motivo: ok ? '' : (d.error_inicio || (r.error ? JSON.stringify(r.error).slice(0, 300) : 'la subida no devolvió ID')) } }];\n"
+      }
+    },
+    {
+      "id": "8775efd0YOUR_ID",
+      "name": "Esperar 5 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        272
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "cec96db4YOUR_ID",
+      "name": "De a uno",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        272
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "95748296YOUR_ID",
+      "name": "Resultado sin subir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $input.first().json || {};\nlet estado = d.estado || 'error';\nif (estado === 'listo' && d.prueba) estado = 'se guardaría (prueba)';\nreturn [{ json: { nombre: d.nombre, carpeta: d.carpeta, estado, id: d.id || null, formato: d.formato_final || d.formato || '', url: d.url_usada || d.url || '', aviso: d.aviso || '', motivo: d.motivo || '' } }];\n"
+      }
+    },
+    {
+      "id": "d7d9122bYOUR_ID",
+      "name": "Esperar 2 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        288
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 2,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "e1e63cf4YOUR_ID",
+      "name": "Probar a mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1c47ef9bYOUR_ID",
+      "name": "Datos de prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Para probar a mano: solo vista previa (prueba: true), no guarda nada.\nreturn [{ json: { prueba: true, etiqueta: 'prueba manual', docs: [{\"nombre\": \"PRUEBA - Laboral - Normas - R.M. 378-2026-TR - Crean la Red de Integridad (El Peruano 29.11.2026)\", \"url\": \"https://busquedas.elperuano.pe/api/visor_html/2579458-1\", \"formato\": \"html\", \"url_alterna\": \"https://busquedas.elperuano.pe/api/archivo/file/DPxAlpTxa709v7Dh_kJA6B/*/2579458-1.PDF\", \"formato_alterno\": \"pdf\", \"carpeta\": \"YOUR_ID\", \"descripcion\": \"Prueba\"}, {\"nombre\": \"PRUEBA - R.S. 000015-2026 SUNAT - prueba\", \"url\": \"https://www.sunat.gob.pe/legislacion/superin/2026/000015-2026.pdf\", \"formato\": \"pdf\", \"carpeta\": \"YOUR_ID\"}, {\"nombre\": \"PRUEBA - RTF 05373-3-2021\", \"url\": \"https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/2021/3/2021_3_05373.pdf\", \"formato\": \"ocr\", \"carpeta\": \"YOUR_ID\"}] } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Recibir documentos": {
+      "main": [
+        [
+          {
+            "node": "Preparar lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar lista": {
+      "main": [
+        [
+          {
+            "node": "De a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya está en Drive?": {
+      "main": [
+        [
+          {
+            "node": "Descargar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar": {
+      "main": [
+        [
+          {
+            "node": "¿Subir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Subir?": {
+      "main": [
+        [
+          {
+            "node": "Iniciar subida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado sin subir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar subida": {
+      "main": [
+        [
+          {
+            "node": "Unir sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir sesión": {
+      "main": [
+        [
+          {
+            "node": "Subir archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir archivo": {
+      "main": [
+        [
+          {
+            "node": "Resultado de la subida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado de la subida": {
+      "main": [
+        [
+          {
+            "node": "Esperar 5 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 5 s": {
+      "main": [
+        [
+          {
+            "node": "De a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a uno": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Ya está en Drive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado sin subir": {
+      "main": [
+        [
+          {
+            "node": "Esperar 2 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 2 s": {
+      "main": [
+        [
+          {
+            "node": "De a uno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano": {
+      "main": [
+        [
+          {
+            "node": "Datos de prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de prueba": {
+      "main": [
+        [
+          {
+            "node": "Preparar lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

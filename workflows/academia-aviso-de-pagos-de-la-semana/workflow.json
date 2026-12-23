@@ -1,0 +1,183 @@
+{
+  "name": "📧 Academia - Aviso de pagos de la semana",
+  "nodes": [
+    {
+      "id": "143701a7YOUR_ID",
+      "name": "Cada lunes 8:00 (Lima)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bf2fbb93YOUR_ID",
+      "name": "Leer costos y gastos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "xXMUx9J5g3mZ6vWN"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "spreadsheet_id": "",
+            "hoja": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "spreadsheet_id",
+              "displayName": "spreadsheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "hoja",
+              "displayName": "hoja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "506521b2YOUR_ID",
+      "name": "Armar correo semanal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Arma el correo de los lunes con los pagos de la semana (lunes a domingo, hora de Lima).\nconst datos = $input.first().json;\nif (!datos.ok) {\n  // Se lanza el error para que avise el flujo de errores: así no se manda un correo vacío por una falla de lectura.\n  throw new Error('No se pudo leer la hoja de costos: ' + (datos.error || 'error desconocido'));\n}\n\nconst PORTAL = 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path';\nconst DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];\nconst MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];\n\nconst hoy = $now.setZone('America/Lima').startOf('day');\nconst lunes = hoy.minus({ days: hoy.weekday - 1 });\nconst domingo = lunes.plus({ days: 6 });\n\nconst soles = (n) => 'S/ ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst fecha = (f) => DIAS[f.weekday - 1] + ' ' + f.day + ' ' + MESES[f.month - 1];\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\n\n// Fechas de pago entre dos días (incluidos). Un día 31 en un mes más corto cae el último día del mes.\nfunction pagosEntre(desde, hasta) {\n  const lista = [];\n  let mes = desde.startOf('month');\n  while (mes <= hasta) {\n    const ultimo = mes.daysInMonth;\n    for (const c of datos.categorias) {\n      for (const it of c.items) {\n        for (const p of it.pagos) {\n          const f = mes.set({ day: Math.min(p.dia, ultimo) });\n          if (f >= desde && f <= hasta) lista.push({ f: f, concepto: it.nombre, categoria: c.nombre, monto: p.monto, dia: p.dia });\n        }\n      }\n    }\n    mes = mes.plus({ months: 1 });\n  }\n  lista.sort((a, b) => (a.f.toMillis() - b.f.toMillis()) || (b.monto - a.monto));\n  return lista;\n}\n\nconst semana = pagosEntre(lunes, domingo);\nconst total = semana.reduce((s, p) => s + p.monto, 0);\nconst rango = fecha(lunes) + ' al ' + fecha(domingo);\nconst rangoCorto = lunes.day + ' ' + MESES[lunes.month - 1] + ' – ' + domingo.day + ' ' + MESES[domingo.month - 1];\n\nconst celda = 'padding:10px 12px;border-bottom:1px solid #eef2f7;font-size:14px;color:#1e293b;';\nlet cuerpo;\nif (semana.length) {\n  const filas = semana.map((p) => {\n    const nota = p.dia !== p.f.day ? '<div style=\"font-size:11px;color:#94a3b8\">día ' + p.dia + ' en la hoja</div>' : '';\n    return '<tr>' +\n      '<td style=\"' + celda + 'white-space:nowrap\"><b>' + fecha(p.f) + '</b>' + nota + '</td>' +\n      '<td style=\"' + celda + '\">' + esc(p.concepto) + '<div style=\"font-size:12px;color:#64748b\">' + esc(p.categoria) + '</div></td>' +\n      '<td style=\"' + celda + 'text-align:right;white-space:nowrap;font-weight:600\">' + soles(p.monto) + '</td>' +\n      '</tr>';\n  }).join('');\n  cuerpo = '<p style=\"margin:0 0 16px;font-size:15px;color:#334155\">Esta semana hay <b>' + semana.length + (semana.length === 1 ? ' pago' : ' pagos') +\n    '</b> por un total de <b style=\"color:#d31b23\">' + soles(total) + '</b>.</p>' +\n    '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"border-collapse:collapse;border:1px solid #e2e8f0;border-radius:10px\">' +\n    '<tr style=\"background:#f8fafc\">' +\n    '<th align=\"left\" style=\"padding:10px 12px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.6px\">Fecha</th>' +\n    '<th align=\"left\" style=\"padding:10px 12px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.6px\">Concepto</th>' +\n    '<th align=\"right\" style=\"padding:10px 12px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.6px\">Monto</th></tr>' +\n    filas +\n    '<tr><td colspan=\"2\" style=\"padding:12px;font-size:14px;font-weight:700;color:#0f172a\">Total de la semana</td>' +\n    '<td style=\"padding:12px;text-align:right;font-size:15px;font-weight:800;color:#d31b23;white-space:nowrap\">' + soles(total) + '</td></tr>' +\n    '</table>';\n} else {\n  const proximo = pagosEntre(domingo.plus({ days: 1 }), domingo.plus({ days: 70 }))[0];\n  cuerpo = '<p style=\"margin:0 0 12px;font-size:15px;color:#334155\">Esta semana <b>no hay pagos</b> programados en la hoja.</p>' +\n    (proximo\n      ? '<p style=\"margin:0;font-size:14px;color:#334155\">Próximo vencimiento: <b>' + fecha(proximo.f) + '</b> · ' + esc(proximo.concepto) + ' (' + esc(proximo.categoria) + ') · <b>' + soles(proximo.monto) + '</b></p>'\n      : '');\n}\n\nconst html = '<div style=\"font-family:Arial,Helvetica,sans-serif;background:#f8fafc;padding:24px 12px\">' +\n  '<div style=\"max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:24px\">' +\n  '<div style=\"font-size:12px;font-weight:700;color:#d31b23;text-transform:uppercase;letter-spacing:.8px\">Academia · Finanzas</div>' +\n  '<h1 style=\"margin:6px 0 4px;font-size:21px;color:#0f172a\">Pagos de esta semana</h1>' +\n  '<div style=\"margin:0 0 18px;font-size:13px;color:#64748b\">Del ' + rango + ' · ' + lunes.year + '</div>' +\n  cuerpo +\n  '<div style=\"margin:22px 0 6px\"><a href=\"' + PORTAL + '\" style=\"display:inline-block;background:#d31b23;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:8px\">Ver el panel de costos en el portal</a></div>' +\n  '<p style=\"margin:14px 0 0;font-size:12px;color:#94a3b8;line-height:1.5\">Montos según la hoja «Costos y Gastos Fijos» (Presupuesto 2027). La hoja no registra si un pago ya se hizo. ' +\n  'Entra al portal de Academia y abre «Costos, gastos y vencimientos» para ver el detalle o corregir un monto.</p>' +\n  '</div></div>';\n\nconst asunto = semana.length\n  ? 'Pagos de esta semana (' + rangoCorto + '): ' + soles(total) + ' · ' + semana.length + (semana.length === 1 ? ' pago' : ' pagos')\n  : 'Sin pagos esta semana (' + rangoCorto + ')';\n\nreturn [{ json: { asunto: asunto, html: html, cantidad: semana.length, total: Math.round(total * 100) / 100, semana: rango } }];"
+      }
+    },
+    {
+      "id": "6f3dfa5bYOUR_ID",
+      "name": "Enviar aviso a Director, Analista y Gerente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "user@example.com, user@example.com, user@example.com",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Academia - Finanzas"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7a377fdaYOUR_ID",
+      "name": "Sticky Note 1a08a8a8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "content": "## Aviso semanal de pagos\nCada **lunes a las 8:00 (hora de Lima)** lee la hoja «Costos y Gastos Fijos» y manda por Gmail los pagos de lunes a domingo a Director, Analista y Gerente.\n\nSi la semana no tiene pagos, avisa eso y el próximo vencimiento. Si la hoja no se puede leer, falla a propósito para que avise el flujo de errores.\n\nPara cambiar destinatarios, edita «Enviar aviso…».",
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Cada lunes 8:00 (Lima)": {
+      "main": [
+        [
+          {
+            "node": "Leer costos y gastos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer costos y gastos": {
+      "main": [
+        [
+          {
+            "node": "Armar correo semanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar correo semanal": {
+      "main": [
+        [
+          {
+            "node": "Enviar aviso a Director, Analista y Gerente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Lima",
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

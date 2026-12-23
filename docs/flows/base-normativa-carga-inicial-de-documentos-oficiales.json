@@ -1,0 +1,460 @@
+{
+  "name": "Base Normativa · Carga inicial de documentos oficiales",
+  "nodes": [
+    {
+      "id": "a681a469YOUR_ID",
+      "name": "Lista de documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const TRIB = 'YOUR_ID';\nconst CONT = 'YOUR_ID';\nconst S = 'https://www.sunat.gob.pe/legislacion/';\nconst IGV = 'IGV - TUO Ley IGV D.S. 055-99-EF (SUNAT, act. 26.3.2022) - ';\nconst LIR = 'Renta - TUO LIR D.S. 179-2004-EF (SUNAT, act. 10.5.2020) - ';\nconst RLIR = 'Renta - Reglamento LIR D.S. 122-94-EF (SUNAT) - ';\nconst CT = 'Código Tributario - TUO D.S. 133-2013-EF (SUNAT) - ';\nconst CP = 'Comprobantes de pago - Reglamento R.S. 007-99-SUNAT (SUNAT) - ';\nconst docs = [\n  ['SPOT - R.S. 183-2004-SUNAT - Norma del sistema de detracciones (texto SUNAT)', S + 'superin/2004/183.htm', TRIB, 'html'],\n  ['SPOT - Anexos 1, 2 y 3 - Bienes y servicios sujetos, códigos y porcentajes (Orientación SUNAT)', 'https://orientacion.sunat.gob.pe/apendices-del-sistema-de-detracciones', TRIB, 'html'],\n  ['SPOT - R.S. 073-2006-SUNAT - Transporte de bienes por vía terrestre (código 027)', S + 'superin/2006/073.htm', TRIB, 'html'],\n  ['SPOT - Transporte de bienes por vía terrestre (Orientación SUNAT)', 'https://orientacion.sunat.gob.pe/node/1079', TRIB, 'html'],\n  [IGV + 'Cap. I - Ámbito de aplicación y nacimiento de la obligación', S + 'igv/ley/capitul1.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. II - Exoneraciones', S + 'igv/ley/capitul2.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. III - Sujetos del impuesto', S + 'igv/ley/capitul3.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. V - Impuesto bruto', S + 'igv/ley/capitul5.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. VI - Crédito fiscal', S + 'igv/ley/capitul6.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. VIII - Declaración y pago', S + 'igv/ley/capitul8.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. IX - Exportaciones', S + 'igv/ley/capitul9.pdf', TRIB, 'pdf'],\n  [IGV + 'Cap. XII - Servicios digitales e intangibles de no domiciliados', S + 'igv/ley/capitul12.pdf', TRIB, 'pdf'],\n  [IGV + 'Título III - Disposiciones finales', S + 'igv/ley/titulo3.pdf', TRIB, 'pdf'],\n  [IGV + 'Apéndice I - Operaciones exoneradas', S + 'igv/ley/apendiceI.pdf', TRIB, 'pdf'],\n  [IGV + 'Apéndice II - Servicios exonerados', S + 'igv/ley/apendiceII.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. I - Ámbito de aplicación', S + 'renta/ley/capi.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. II - Base jurisdiccional (renta de fuente peruana, domicilio)', S + 'renta/ley/capii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. III - Contribuyentes', S + 'renta/ley/capiii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. IV - Inafectaciones y exoneraciones', S + 'renta/ley/capiv.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. V - Renta bruta', S + 'renta/ley/capv.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. VI - Renta neta (gastos deducibles y no deducibles)', S + 'renta/ley/capvi.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. VII - Tasas del impuesto', S + 'renta/ley/capvii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. VIII - Ejercicio gravable', S + 'renta/ley/capviii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. IX - Régimen para determinar la renta', S + 'renta/ley/capix.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. X - Responsables y retenciones del impuesto', S + 'renta/ley/capx.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. XI - Declaraciones juradas, liquidación y pago', S + 'renta/ley/capxi.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. XII - Administración y determinación sobre base presunta', S + 'renta/ley/capxii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. XIII - Reorganización de sociedades', S + 'renta/ley/capxiii.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. XIV - Transparencia fiscal internacional', S + 'renta/ley/capxiv.pdf', TRIB, 'pdf'],\n  [LIR + 'Cap. XV - Régimen Especial (RER)', S + 'renta/ley/capxv.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. I - Ámbito de aplicación', S + 'renta/regla/cap1.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. II - Base jurisdiccional (establecimiento permanente)', S + 'renta/regla/cap2.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. III - Contribuyentes', S + 'renta/regla/cap3.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. IV - Inafectaciones y exoneraciones', S + 'renta/regla/cap4.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. V - Renta bruta', S + 'renta/regla/cap5.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. VI - Renta neta', S + 'renta/regla/cap6.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. VII - Tasas del impuesto (no domiciliados)', S + 'renta/regla/cap7.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. VIII - Ejercicio gravable (imputación y devengo)', S + 'renta/regla/cap8.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. IX - Régimen para determinar la renta', S + 'renta/regla/cap9.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. X - Responsables y retenciones', S + 'renta/regla/cap10.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. XI - Declaraciones, liquidación y pago', S + 'renta/regla/cap11.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. XII - Administración y base presunta', S + 'renta/regla/cap12.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. XV - Régimen Especial (RER)', S + 'renta/regla/cap15.pdf', TRIB, 'pdf'],\n  [RLIR + 'Cap. XVI - Países no cooperantes y regímenes fiscales preferenciales', S + 'renta/regla/cap16.pdf', TRIB, 'pdf'],\n  [CT + 'Título Preliminar', S + 'codigo/titulopr.pdf', TRIB, 'pdf'],\n  [CT + 'Libro I - La obligación tributaria', S + 'codigo/libro1/libro.pdf', TRIB, 'pdf'],\n  [CT + 'Libro II - La Administración Tributaria y los administrados', S + 'codigo/libro2/libro.pdf', TRIB, 'pdf'],\n  [CT + 'Libro III - Procedimientos tributarios', S + 'codigo/libro3/libro.pdf', TRIB, 'pdf'],\n  [CT + 'Libro IV - Infracciones, sanciones y delitos', S + 'codigo/libro4/libro.pdf', TRIB, 'pdf'],\n  [CT + 'Tabla I de infracciones y sanciones (tercera categoría y MYPE Tributario)', S + 'codigo/tablaI.pdf', TRIB, 'pdf'],\n  [CT + 'Tabla II de infracciones y sanciones (Régimen Especial)', S + 'codigo/tablaII.pdf', TRIB, 'pdf'],\n  [CT + 'Tabla III de infracciones y sanciones (Nuevo RUS)', S + 'codigo/tablaIII.pdf', TRIB, 'pdf'],\n  ['Código Tributario - Guía SUNAT de infracciones y sanciones tributarias 2023', 'https://cultura.sunat.gob.pe/sites/default/files/YOUR_ID.pdf', TRIB, 'pdf'],\n  [CP + 'Cap. I - Disposiciones generales (tipos de comprobantes)', S + 'comprob/regla/capituloI.pdf', TRIB, 'pdf'],\n  [CP + 'Cap. II - Obligación de emitir comprobantes de pago', S + 'comprob/regla/capituloII.pdf', TRIB, 'pdf'],\n  [CP + 'Cap. III - Requisitos y características de los comprobantes', S + 'comprob/regla/capituloIII.pdf', TRIB, 'pdf'],\n  [CP + 'Cap. IV - Obligaciones generales (emisión y archivo, notas de crédito y débito)', S + 'comprob/regla/capituloIV.pdf', TRIB, 'pdf'],\n  [CP + 'Cap. V - Traslado de bienes con guías de remisión', S + 'comprob/regla/capituloV.pdf', TRIB, 'pdf'],\n  [CP + 'Disposiciones finales', S + 'comprob/regla/dispoFinales.pdf', TRIB, 'pdf'],\n  [CP + 'Disposiciones transitorias', S + 'comprob/regla/dispoTransi.pdf', TRIB, 'pdf'],\n  ['PCGE 2019 - Plan Contable General Empresarial Modificado 2019 (vigente hasta 31.12.2027)', 'https://www.mef.gob.pe/contenidos/conta_publ/pcge/PCGE_2019.pdf', CONT, 'pdf'],\n  ['PCGE 2019 - R. CNC 002-2019-EF-30 (aprobación)', 'https://mef.gob.pe/contenidos/conta_publ/documentac/YOUR_ID.pdf', CONT, 'pdf'],\n  ['PCGE 2026 - Plan Contable General Empresarial 2026 (obligatorio desde 1.1.2028)', 'https://cdn.www.gob.pe/uploads/document/file/10596059/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['PCGE 2026 - R. CNC 002-2026-EF-30 (aprobación, El Peruano 4.9.2026)', 'https://busquedas.elperuano.pe/api/archivo/file/B0vpRbr1KfnAJyTrjzj567/*/2550786-1.PDF', CONT, 'pdf'],\n  ['NIIF 2026 - R. CNC 003-2026-EF-30 (oficialización del set completo, El Peruano 10.9.2026)', 'https://busquedas.elperuano.pe/api/archivo/file/3BWG2PZ34EG9BwR0Owi7R2/*/2552903-1.PDF', CONT, 'pdf'],\n  ['NIIF 9 (2026) - Instrumentos financieros', 'https://cdn.www.gob.pe/uploads/document/file/10603523/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIIF 15 (2026) - Ingresos de actividades ordinarias procedentes de contratos con clientes', 'https://cdn.www.gob.pe/uploads/document/file/10603474/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIIF 16 (2026) - Arrendamientos', 'https://cdn.www.gob.pe/uploads/document/file/10603471/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIIF 18 (2026) - Presentación e información a revelar en los estados financieros', 'https://cdn.www.gob.pe/uploads/document/file/10603423/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIC 12 (2026) - Impuesto a las ganancias', 'https://cdn.www.gob.pe/uploads/document/file/10605220/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIC 16 (2026) - Propiedades, planta y equipo', 'https://cdn.www.gob.pe/uploads/document/file/10605205/YOUR_ID.pdf?v=1234567890', CONT, 'pdf'],\n  ['NIIF para las PYMES (2025) - Norma completa', 'https://cdn.www.gob.pe/uploads/document/file/9018797/YOUR_ID.pdf?v=1234567890', CONT, 'pdf']\n];\nreturn docs.map(d => ({ json: { nombre: d[0], url: d[1], carpeta: d[2], tipo: d[3] } }));"
+      }
+    },
+    {
+      "id": "9fdecc2cYOUR_ID",
+      "name": "Según tipo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "pdf",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "pdf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "html",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "html"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5b4a7253YOUR_ID",
+      "name": "Descargar PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "5f285497YOUR_ID",
+      "name": "Subir PDF a la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        920,
+        200
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Lista de documentos').item.json.nombre }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Lista de documentos').item.json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "aea5e3afYOUR_ID",
+      "name": "Descargar página oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "231aa401YOUR_ID",
+      "name": "Convertir página a texto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', deg: '°', ordm: 'º', ordf: 'ª', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', middot: '·', sect: '§', bull: '•' };\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const origen = $('Lista de documentos').itemMatching(i).json;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  let html = buf.toString('utf8');\n  const charset = ((html.match(/charset=[\"']?([\\w-]+)/i) || [])[1] || '').toLowerCase();\n  if (charset.includes('8859') || charset.includes('1252') || (!charset.includes('utf') && html.includes('\\uFFFD'))) {\n    html = buf.toString('latin1');\n  }\n  const principal = html.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (principal) html = principal[0];\n  let t = html\n    .replace(/<(script|style|noscript|head|nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|h[1-6]|li|tr|table|section|article|blockquote)>/gi, '\\n')\n    .replace(/<\\/(td|th)>/gi, ' | ')\n    .replace(/<li[^>]*>/gi, '- ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))\n    .replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m))\n    .replace(/[ \\t\\u00a0]+/g, ' ')\n    .replace(/ *\\| *\\n/g, '\\n')\n    .replace(/\\n[ \\t]+/g, '\\n')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n  salida.push({ json: { nombre: origen.nombre, carpeta: origen.carpeta, url: origen.url, caracteres: t.length, texto: 'Fuente oficial: ' + origen.url + '\\nDescargado: ' + new Date().toISOString().slice(0, 10) + '\\n\\n' + t } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "082aaf17YOUR_ID",
+      "name": "Crear documento de texto",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1160,
+        420
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2c742b06YOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        640
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-doc",
+              "name": "documento",
+              "value": "={{ $('Lista de documentos').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "err-url",
+              "name": "url",
+              "value": "={{ $('Lista de documentos').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "err-msg",
+              "name": "error",
+              "value": "={{ $json.error?.message ?? JSON.stringify($json.error ?? $json).slice(0, 300) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4746e1c1YOUR_ID",
+      "name": "Iniciar carga (webhook de prueba)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "78b62f3aYOUR_ID",
+      "name": "Filtrar selección (opcional)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        330,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !($('Iniciar carga (webhook de prueba)').first().json.body?.solo) || $json.nombre.includes($('Iniciar carga (webhook de prueba)').first().json.body.solo) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Según tipo": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar página oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF a la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF a la carpeta": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar página oficial": {
+      "main": [
+        [
+          {
+            "node": "Convertir página a texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir página a texto": {
+      "main": [
+        [
+          {
+            "node": "Crear documento de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear documento de texto": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar carga (webhook de prueba)": {
+      "main": [
+        [
+          {
+            "node": "Lista de documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de documentos": {
+      "main": [
+        [
+          {
+            "node": "Filtrar selección (opcional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar selección (opcional)": {
+      "main": [
+        [
+          {
+            "node": "Según tipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,2671 @@
+{
+  "name": "Ofertas_laborales Academia",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_ID",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_ID",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "JOB_ID": "={{ $json.JOB_ID }}",
+            "FECHA_PUBLICACION": "={{ $json.data.attributes.published_at_formatted }}",
+            "Pais Oferta": "Perú",
+            "Link": "={{ $json.data.links.public_url }}",
+            "Cargo": "={{ $json.data.attributes.title }}",
+            "Resumen": "={{ $json.data.attributes.description }}",
+            "Curso Relacionado": "={{ $json.Carrera }}"
+          },
+          "matchingColumns": [
+            "Link",
+            "JOB_ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Descartar",
+              "displayName": "Descartar",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "SI",
+                  "value": "SI"
+                },
+                {
+                  "name": "NO",
+                  "value": "NO"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Oferta Destacada",
+              "displayName": "Oferta Destacada",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Resumen",
+              "displayName": "Resumen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Pais Oferta",
+              "displayName": "Pais Oferta",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Perú",
+                  "value": "Perú"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Curso Relacionado",
+              "displayName": "Curso Relacionado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "options": [
+                {
+                  "name": "ACCA FR",
+                  "value": "ACCA FR"
+                },
+                {
+                  "name": "NIIF",
+                  "value": "NIIF"
+                },
+                {
+                  "name": "NIIF 18",
+                  "value": "NIIF 18"
+                },
+                {
+                  "name": "CONTROL INTERNO",
+                  "value": "CONTROL INTERNO"
+                },
+                {
+                  "name": "AUDITORIA",
+                  "value": "AUDITORIA"
+                },
+                {
+                  "name": "IA CONTABLE",
+                  "value": "IA CONTABLE"
+                },
+                {
+                  "name": "Contabilidad NIIF",
+                  "value": "Contabilidad NIIF"
+                },
+                {
+                  "name": "Administración Financiera",
+                  "value": "Administración Financiera"
+                },
+                {
+                  "name": "Tributación / Fiscal",
+                  "value": "Tributación / Fiscal"
+                },
+                {
+                  "name": "Auditoría / Control Interno",
+                  "value": "Auditoría / Control Interno"
+                },
+                {
+                  "name": "Finanzas Corporativas",
+                  "value": "Finanzas Corporativas"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "JOB_ID",
+              "displayName": "JOB_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha Publicación",
+              "displayName": "Fecha Publicación",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "FECHA_PUBLICACION",
+              "displayName": "FECHA_PUBLICACION",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -2080,
+        -784
+      ],
+      "id": "128ebd76YOUR_ID",
+      "name": "Upsert en Airtable",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1856,
+        -784
+      ],
+      "id": "247ebc28YOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3648,
+        -176
+      ],
+      "id": "ee5df1d6YOUR_ID",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=contabilidad&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -1648
+      ],
+      "id": "b6d58c5eYOUR_ID",
+      "name": "HTTP Contabilidad"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -1648
+      ],
+      "id": "b9294eb7YOUR_ID",
+      "name": "Split Out Contabilidad"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Contabilidad NIIF';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -1648
+      ],
+      "id": "2cfbfadbYOUR_ID",
+      "name": "Code Contabilidad"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=finanzas&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -1456
+      ],
+      "id": "37709219YOUR_ID",
+      "name": "HTTP Finanzas"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -1456
+      ],
+      "id": "3d66f917YOUR_ID",
+      "name": "Split Out Finanzas"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Finanzas Corporativas';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -1456
+      ],
+      "id": "21b4d679YOUR_ID",
+      "name": "Code Finanzas"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=analista&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -1264
+      ],
+      "id": "a27cca87YOUR_ID",
+      "name": "HTTP Analista"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -1264
+      ],
+      "id": "f9a8cc9eYOUR_ID",
+      "name": "Split Out Analista"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Administración Financiera';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -1264
+      ],
+      "id": "fbd9a7b3YOUR_ID",
+      "name": "Code Analista"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=controller&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -1072
+      ],
+      "id": "21fb9001YOUR_ID",
+      "name": "HTTP Controller"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -1072
+      ],
+      "id": "3cf18874YOUR_ID",
+      "name": "Split Out Controller"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Finanzas Corporativas';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -1072
+      ],
+      "id": "4fc327fcYOUR_ID",
+      "name": "Code Controller"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=compliance&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -880
+      ],
+      "id": "c89978a0YOUR_ID",
+      "name": "HTTP Compliance"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -880
+      ],
+      "id": "43d04870YOUR_ID",
+      "name": "Split Out Compliance"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Auditoría / Control Interno';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -880
+      ],
+      "id": "3963dc11YOUR_ID",
+      "name": "Code Compliance"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=costos&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -688
+      ],
+      "id": "771d2c15YOUR_ID",
+      "name": "HTTP Costos"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -688
+      ],
+      "id": "daee9693YOUR_ID",
+      "name": "Split Out Costos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Administración Financiera';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -688
+      ],
+      "id": "ce514c64YOUR_ID",
+      "name": "Code Costos"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=erp&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -496
+      ],
+      "id": "335ab043YOUR_ID",
+      "name": "HTTP ERP SAP"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -496
+      ],
+      "id": "105fa7d6YOUR_ID",
+      "name": "Split Out Erp"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Administración Financiera';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -496
+      ],
+      "id": "94d10161YOUR_ID",
+      "name": "Code Erp"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=contador&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -304
+      ],
+      "id": "13bfb57fYOUR_ID",
+      "name": "HTTP Contador"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -304
+      ],
+      "id": "089ee8edYOUR_ID",
+      "name": "Split Out Contador"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Contabilidad NIIF';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -304
+      ],
+      "id": "f5f68ba0YOUR_ID",
+      "name": "Code Contador"
+    },
+    {
+      "parameters": {
+        "url": "https://www.getonbrd.com/api/v0/search/jobs?query=tributario&country_code=PE&per_page=40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3424,
+        -112
+      ],
+      "id": "cb1fb2bcYOUR_ID",
+      "name": "HTTP Tributario"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -3200,
+        -112
+      ],
+      "id": "41e8cc86YOUR_ID",
+      "name": "Split Out Tributario"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfunction stripHTML(html) {\n  if (!html || typeof html !== 'string') return html;\n  return html.replace(/<[^>]*>/g, '').replace(/\\s+/g, ' ').trim();\n}\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\nfor (const item of items) {\n  const job = item.json.data?.attributes;\n  if (job) {\n    if (job.description_headline) job.description_headline = stripHTML(job.description_headline);\n    if (job.description) job.description = stripHTML(job.description);\n    if (job.functions) job.functions = stripHTML(job.functions);\n    if (job.projects) job.projects = stripHTML(job.projects);\n    if (job.published_at) {\n      const date = new Date(job.published_at * 1000);\n      job.published_at_formatted = date.toLocaleString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n    }\n    const texto = ((job.title || '') + ' ' + (job.description || '') + ' ' + (job.functions || '')).toLowerCase();\n    let carrera = 'Tributación / Fiscal';\n    for (const [cat, kws] of Object.entries(keywords)) {\n      if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n    }\n    item.json.Carrera = carrera;\n    item.json.JOB_ID = item.json.data?.id || '';\n  }\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -112
+      ],
+      "id": "c4d38166YOUR_ID",
+      "name": "Code Tributario"
+    },
+    {
+      "parameters": {
+        "url": "https://careers.ey.com/search/?q=contabilidad&locationsearch=lima",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -3200,
+        80
+      ],
+      "id": "9aa76a46YOUR_ID",
+      "name": "HTTP Scrape EY Peru"
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data || '';\nconst matches = [...html.matchAll(/<a\\s+class=\"jobTitle-link\"\\s+href=\"([^\"]+)\"[^>]*>(.*?)<\\/a>/gs)];\nconst results = [];\n\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'trainee'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'sox', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const m of matches) {\n  let link = m[1];\n  if (link.startsWith('/')) link = 'https://careers.ey.com' + link;\n  const title = m[2].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\n  \n  const texto = title.toLowerCase();\n  let carrera = 'Contabilidad NIIF';\n  for (const [cat, kws] of Object.entries(keywords)) {\n    if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n  }\n\n  results.push({\n    json: {\n      data: {\n        attributes: {\n          title: title + ' (EY Perú)',\n          description: 'Oferta laboral en EY Perú (Ernst & Young) - ' + title,\n          published_at_formatted: dateStr\n        },\n        links: {\n          public_url: link\n        }\n      },\n      Carrera: carrera,\n      JOB_ID: link\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        80
+      ],
+      "id": "9cb26819YOUR_ID",
+      "name": "Code Parse EY Peru"
+    },
+    {
+      "parameters": {
+        "numberInputs": 10
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -2528,
+        -912
+      ],
+      "id": "7bcef8d3YOUR_ID",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deduplicar por LINK antes de enviar a Airtable\nconst items = $input.all();\nconst seen = new Set();\nconst unique = [];\n\nfor (const item of items) {\n  const link = item.json.data?.links?.public_url || item.json.JOB_ID || '';\n  if (link && !seen.has(link)) {\n    seen.add(link);\n    unique.push(item);\n  }\n}\n\nreturn unique;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2304,
+        -784
+      ],
+      "id": "f2e6b300YOUR_ID",
+      "name": "Deduplicar en Lote"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv', 'business tax'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'cuentas']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // 1. Extraer la propiedad markdown devuelta por Firecrawl de forma segura\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // 2. Extraer todos los enlaces de ofertas en formato Markdown: [Titulo](URL)\n  const regex = /\\[([^\\]]+)\\]\\((https:\\/\\/carrera\\.deloitteslatam\\.com\\/job\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const title = match[1].replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    // 3. Deduplicar por URL dentro del mismo bloque\n    if (!seenLinks.has(link) && title.length > 3) {\n      seenLinks.add(link);\n\n      // Clasificar la carrera automáticamente\n      const texto = title.toLowerCase();\n      let carrera = 'Contabilidad NIIF';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title + ' (Deloitte Perú)',\n              description: 'Oferta laboral en Deloitte Perú - ' + title,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        272
+      ],
+      "id": "c75a6cf4YOUR_ID",
+      "name": "Code Parse Deloitte Peru"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://carrera.deloitteslatam.com/search/?createNewAlert=false&q=CONTABILIDAD&locationsearch=LIMA",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        272
+      ],
+      "id": "b5ba95c5YOUR_ID",
+      "name": "HTTP Scrape Deloitte Peru",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        272
+      ],
+      "id": "fbdd7daeYOUR_ID",
+      "name": "Get crawl status",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        464
+      ],
+      "id": "2aee0d4dYOUR_ID",
+      "name": "Get crawl status1",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar automáticamente la carrera\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'pmo', 'procesos', 'forensic'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv', 'expatriados', 'litigios'],\n  'Finanzas Corporativas': ['financier', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'legal', 'riesgos', 'ti']\n};\n\nconst ignoreWords = [\n  'Publicado', 'Actualizado', 'KPMG en Perú', 'Lima, Lima', 'San Isidro, Lima',\n  'Presencial', 'Híbrido', 'Alta revisión de perfiles', 'Apto discapacidad', 'Múltiples vacantes'\n];\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Regex para detectar los bloques de vacantes en Bumeran: [Texto](URL)\n  const regex = /\\[([\\s\\S]*?)\\]\\((https:\\/\\/www\\.bumeran\\.com\\.pe\\/empleos\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawText = match[1];\n    const link = match[2];\n\n    if (seenLinks.has(link)) continue;\n\n    // Extraer los textos en negrita **Cargo** dentro del bloque\n    const boldMatches = [...rawText.matchAll(/\\*\\*([^\\*]+)\\*\\*/g)];\n    const candidates = [];\n\n    for (const bm of boldMatches) {\n      const cleanB = bm[1].trim();\n      if (!ignoreWords.some(w => cleanB.startsWith(w) || cleanB === w) && cleanB.length > 3) {\n        candidates.push(cleanB);\n      }\n    }\n\n    if (candidates.length > 0) {\n      const title = candidates[0];\n      seenLinks.add(link);\n\n      // Clasificar la carrera automáticamente\n      const texto = title.toLowerCase();\n      let carrera = 'Auditoría / Control Interno';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title + ' (KPMG Perú)',\n              description: 'Oferta laboral en KPMG Perú (Bumeran) - ' + title,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        464
+      ],
+      "id": "ba92ff53YOUR_ID",
+      "name": "Code Parse KPMG Peru"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://www.bumeran.com.pe/perfiles/YOUR_ID.html?YOUR_ID=",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        464
+      ],
+      "id": "12ddbbf9YOUR_ID",
+      "name": "HTTP Scrape KPMG",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        272
+      ],
+      "id": "6d9ed91bYOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        464
+      ],
+      "id": "a729b186YOUR_ID",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        656
+      ],
+      "id": "78d0302eYOUR_ID",
+      "name": "Get crawl status2",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        656
+      ],
+      "id": "ac91b32dYOUR_ID",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        848
+      ],
+      "id": "71e9eae7YOUR_ID",
+      "name": "Get crawl status3",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        848
+      ],
+      "id": "72479b8dYOUR_ID",
+      "name": "Wait3"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        1040
+      ],
+      "id": "72f9cb4eYOUR_ID",
+      "name": "Get crawl status4",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        1040
+      ],
+      "id": "3f043c7cYOUR_ID",
+      "name": "Wait4"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        1232
+      ],
+      "id": "73ba6d33YOUR_ID",
+      "name": "Get crawl status5",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'accounting', 'conciliac', 'cuentas por pagar', 'cuenta corriente'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'sox', 'procesos'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'finance', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow', 'm&a', 'inversi'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'nómina', 'almacen']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Regex para vacantes de Alicorp: [Título](https://oportunidadesalicorp.com/job/...)\n  const regex = /\\[([^\\]]+)\\]\\((https:\\/\\/oportunidadesalicorp\\.com\\/job\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawTitle = match[1].replace(/\\*/g, '').replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    if (!seenLinks.has(link) && rawTitle.length > 3) {\n      seenLinks.add(link);\n\n      const title = rawTitle + ' (Alicorp Perú)';\n      const texto = title.toLowerCase();\n      let carrera = 'Contabilidad NIIF';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title,\n              description: 'Oferta laboral en Alicorp Perú - ' + rawTitle,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        1232
+      ],
+      "id": "d398bad4YOUR_ID",
+      "name": "Code Parse KPMG Peru4"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        1232
+      ],
+      "id": "e6dab6f5YOUR_ID",
+      "name": "Wait5"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "getCrawlStatus",
+        "crawlId": "={{ $json.id }}",
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -2976,
+        1424
+      ],
+      "id": "9c14e7faYOUR_ID",
+      "name": "Get crawl status6",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'accounting', 'conciliac', 'cuentas por pagar', 'cuenta corriente'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'sox', 'procesos'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'finance', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow', 'm&a', 'inversi'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'nómina', 'almacen']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Regex para vacantes de Alicorp: [Título](https://oportunidadesalicorp.com/job/...)\n  const regex = /\\[([^\\]]+)\\]\\((https:\\/\\/oportunidadesalicorp\\.com\\/job\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawTitle = match[1].replace(/\\*/g, '').replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    if (!seenLinks.has(link) && rawTitle.length > 3) {\n      seenLinks.add(link);\n\n      const title = rawTitle + ' (Alicorp Perú)';\n      const texto = title.toLowerCase();\n      let carrera = 'Contabilidad NIIF';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title,\n              description: 'Oferta laboral en Alicorp Perú - ' + rawTitle,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        1424
+      ],
+      "id": "58dea75bYOUR_ID",
+      "name": "Code Parse KPMG Peru5"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3200,
+        1424
+      ],
+      "id": "2b1d0734YOUR_ID",
+      "name": "Wait6"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://www.nestle.com.pe/trabajos/buscar-trabajos?keyword=finanzas&country=PE&location=&career_area=All",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        656
+      ],
+      "id": "83418a9cYOUR_ID",
+      "name": "HTTP Scrape Nestle",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'accounting', 'conciliac'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'sox', 'procesos'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'finance', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'nómina']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl de forma segura\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Capturar enlaces de empleos de Nestlé: [Título](https://jobdetails.nestle.com/job/...)\n  const regex = /\\[([^\\]]+)\\]\\((https:\\/\\/jobdetails\\.nestle\\.com\\/job\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawTitle = match[1].replace(/\\*/g, '').replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    if (!seenLinks.has(link) && rawTitle.length > 3) {\n      seenLinks.add(link);\n\n      const title = rawTitle + ' (Nestlé Perú)';\n      const texto = title.toLowerCase();\n      let carrera = 'Finanzas Corporativas';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title,\n              description: 'Oferta laboral en Nestlé Perú - ' + rawTitle,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        656
+      ],
+      "id": "d74e1623YOUR_ID",
+      "name": "Code Parse Nestle"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://www.bdo.com.pe/es-pe/sumate-a-bdo",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        848
+      ],
+      "id": "8b51090eYOUR_ID",
+      "name": "HTTP Scrape BDO",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'accounting'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'sox', 'procesos'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'finance', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'nómina', 'nominas']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Regex para capturar el título (línea superior) y el link en BDO [Postula Aquí](URL)\n  const regex = /([^\\n\\r]+)[\\r\\n]+\\[Postula [^\\]]+\\]\\((https?:\\/\\/[^\\s\\)\\\"]+)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawTitle = match[1].replace(/\\*/g, '').replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    if (!seenLinks.has(link) && rawTitle.length > 2) {\n      seenLinks.add(link);\n\n      const title = rawTitle + ' (BDO Perú)';\n      const texto = title.toLowerCase();\n      let carrera = 'Auditoría / Control Interno';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title,\n              description: 'Oferta laboral en BDO Perú - ' + rawTitle,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        848
+      ],
+      "id": "255f7fe5YOUR_ID",
+      "name": "Code Parse BDO"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://oportunidadesalicorp.com/search/?createNewAlert=false&q=contabilidad&locationsearch=peru",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        1040
+      ],
+      "id": "4f2155c6YOUR_ID",
+      "name": "HTTP Scrape Alicorp",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\nconst seenLinks = new Set();\n\n// Palabras clave de Academia para clasificar la carrera automáticamente\nconst keywords = {\n  'Contabilidad NIIF': ['contab', 'niif', 'ifrs', 'nic ', 'estados financieros', 'normas contables', 'accounting', 'conciliac', 'cuentas por pagar', 'cuenta corriente'],\n  'Auditoría / Control Interno': ['auditor', 'control interno', 'coso', 'compliance', 'riesgo', 'sox', 'procesos'],\n  'Tributación / Fiscal': ['tribut', 'impuesto', 'sunat', 'fiscal', 'tax', 'renta', 'igv'],\n  'Finanzas Corporativas': ['financier', 'finance', 'controller', 'fp&a', 'tesor', 'presupuesto', 'cash flow', 'm&a', 'inversi'],\n  'Administración Financiera': ['administraci', 'erp', 'sap', 'oracle', 'operaciones', 'costos', 'nómina', 'almacen']\n};\n\nconst dateStr = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });\n\nfor (const item of items) {\n  // Extraer el Markdown de Firecrawl\n  let markdown = '';\n  if (typeof item.json.markdown === 'string') {\n    markdown = item.json.markdown;\n  } else if (item.json.data && Array.isArray(item.json.data) && item.json.data[0]?.markdown) {\n    markdown = item.json.data[0].markdown;\n  } else if (item.json.data?.data && Array.isArray(item.json.data.data) && item.json.data.data[0]?.markdown) {\n    markdown = item.json.data.data[0].markdown;\n  } else {\n    markdown = JSON.stringify(item.json);\n  }\n\n  // Regex para vacantes de Alicorp: [Título](https://oportunidadesalicorp.com/job/...)\n  const regex = /\\[([^\\]]+)\\]\\((https:\\/\\/oportunidadesalicorp\\.com\\/job\\/[^\\)]+)\\)/g;\n  let match;\n\n  while ((match = regex.exec(markdown)) !== null) {\n    const rawTitle = match[1].replace(/\\*/g, '').replace(/\\s+/g, ' ').trim();\n    const link = match[2];\n\n    if (!seenLinks.has(link) && rawTitle.length > 3) {\n      seenLinks.add(link);\n\n      const title = rawTitle + ' (Alicorp Perú)';\n      const texto = title.toLowerCase();\n      let carrera = 'Contabilidad NIIF';\n      for (const [cat, kws] of Object.entries(keywords)) {\n        if (kws.some(kw => texto.includes(kw))) { carrera = cat; break; }\n      }\n\n      results.push({\n        json: {\n          data: {\n            attributes: {\n              title: title,\n              description: 'Oferta laboral en Alicorp Perú - ' + rawTitle,\n              published_at_formatted: dateStr\n            },\n            links: {\n              public_url: link\n            }\n          },\n          Carrera: carrera,\n          JOB_ID: link\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2752,
+        1040
+      ],
+      "id": "669dc6a5YOUR_ID",
+      "name": "Code Parse Alicorp"
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://oportunidadesalicorp.com/search/?createNewAlert=false&q=finanzas&locationsearch=peru",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        1232
+      ],
+      "id": "e33de6c4YOUR_ID",
+      "name": "HTTP Scrape Alicorp 2",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Crawling",
+        "operation": "crawl",
+        "url": "https://oportunidadesalicorp.com/search/?createNewAlert=false&q=tributario&locationsearch=peru",
+        "prompt": "=Extrae todas las ofertas de trabajo en una lista. Para cada oferta incluye: 'title' (el nombre del puesto) y 'url' (el enlace directo a la vacante) y descripción de la vacante.",
+        "crawlOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        -3424,
+        1424
+      ],
+      "id": "c9fc24e2YOUR_ID",
+      "name": "HTTP Scrape Alicorp 3",
+      "credentials": {
+        "firecrawlApi": {
+          "name": "Tu credencial (firecrawlApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_ID",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_ID",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "JOB_ID": "={{ $json.JOB_ID }}",
+            "FECHA_PUBLICACION": "={{ $json.data.attributes.published_at_formatted }}",
+            "Pais Oferta": "Perú",
+            "Link": "={{ $json.data.links.public_url }}",
+            "Cargo": "={{ $json.data.attributes.title }}",
+            "Resumen": "={{ $json.data.attributes.description }}",
+            "Curso Relacionado": "={{ $json.Carrera }}"
+          },
+          "matchingColumns": [
+            "Link",
+            "JOB_ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Descartar",
+              "displayName": "Descartar",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "SI",
+                  "value": "SI"
+                },
+                {
+                  "name": "NO",
+                  "value": "NO"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Oferta Destacada",
+              "displayName": "Oferta Destacada",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Resumen",
+              "displayName": "Resumen",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Pais Oferta",
+              "displayName": "Pais Oferta",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Perú",
+                  "value": "Perú"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Curso Relacionado",
+              "displayName": "Curso Relacionado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "options": [
+                {
+                  "name": "ACCA FR",
+                  "value": "ACCA FR"
+                },
+                {
+                  "name": "NIIF",
+                  "value": "NIIF"
+                },
+                {
+                  "name": "NIIF 18",
+                  "value": "NIIF 18"
+                },
+                {
+                  "name": "CONTROL INTERNO",
+                  "value": "CONTROL INTERNO"
+                },
+                {
+                  "name": "AUDITORIA",
+                  "value": "AUDITORIA"
+                },
+                {
+                  "name": "IA CONTABLE",
+                  "value": "IA CONTABLE"
+                },
+                {
+                  "name": "Contabilidad NIIF",
+                  "value": "Contabilidad NIIF"
+                },
+                {
+                  "name": "Administración Financiera",
+                  "value": "Administración Financiera"
+                },
+                {
+                  "name": "Tributación / Fiscal",
+                  "value": "Tributación / Fiscal"
+                },
+                {
+                  "name": "Auditoría / Control Interno",
+                  "value": "Auditoría / Control Interno"
+                },
+                {
+                  "name": "Finanzas Corporativas",
+                  "value": "Finanzas Corporativas"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "JOB_ID",
+              "displayName": "JOB_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha Publicación",
+              "displayName": "Fecha Publicación",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "FECHA_PUBLICACION",
+              "displayName": "FECHA_PUBLICACION",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -1856,
+        848
+      ],
+      "id": "3d14fe6cYOUR_ID",
+      "name": "Upsert en Airtable1",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        848
+      ],
+      "id": "efe3a21bYOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "numberInputs": 7
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -2304,
+        768
+      ],
+      "id": "29171ebbYOUR_ID",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deduplicar por LINK antes de enviar a Airtable\nconst items = $input.all();\nconst seen = new Set();\nconst unique = [];\n\nfor (const item of items) {\n  const link = item.json.data?.links?.public_url || item.json.JOB_ID || '';\n  if (link && !seen.has(link)) {\n    seen.add(link);\n    unique.push(item);\n  }\n}\n\nreturn unique;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2080,
+        848
+      ],
+      "id": "a6b098c1YOUR_ID",
+      "name": "Deduplicar en Lote1"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -1648
+      ],
+      "id": "5b760ce3YOUR_ID",
+      "name": "Wait7"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -1456
+      ],
+      "id": "7c24c2b4YOUR_ID",
+      "name": "Wait8"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -1264
+      ],
+      "id": "27daf34aYOUR_ID",
+      "name": "Wait9"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -1072
+      ],
+      "id": "c0068fa0YOUR_ID",
+      "name": "Wait10"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -880
+      ],
+      "id": "698c4dc4YOUR_ID",
+      "name": "Wait11"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -688
+      ],
+      "id": "6bfc5402YOUR_ID",
+      "name": "Wait12"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -496
+      ],
+      "id": "e259dd0aYOUR_ID",
+      "name": "Wait13"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -304
+      ],
+      "id": "e21e2e9dYOUR_ID",
+      "name": "Wait14"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        80
+      ],
+      "id": "024885f5YOUR_ID",
+      "name": "Wait15"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2752,
+        -112
+      ],
+      "id": "9d18e0aaYOUR_ID",
+      "name": "Wait16"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        272
+      ],
+      "id": "78417f88YOUR_ID",
+      "name": "Wait17"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        464
+      ],
+      "id": "8da191a7YOUR_ID",
+      "name": "Wait18"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        656
+      ],
+      "id": "2f29cb07YOUR_ID",
+      "name": "Wait19"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        848
+      ],
+      "id": "af7cb698YOUR_ID",
+      "name": "Wait20"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        1040
+      ],
+      "id": "1e95b777YOUR_ID",
+      "name": "Wait21"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        1424
+      ],
+      "id": "d3ac6183YOUR_ID",
+      "name": "Wait22"
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        1232
+      ],
+      "id": "c7ec25e1YOUR_ID",
+      "name": "Wait23"
+    }
+  ],
+  "connections": {
+    "Upsert en Airtable": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Contabilidad",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Finanzas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Analista",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Controller",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Compliance",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Costos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP ERP SAP",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Contador",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Tributario",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape Deloitte Peru",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape KPMG",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape Nestle",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape BDO",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape Alicorp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape Alicorp 2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Scrape Alicorp 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Contabilidad": {
+      "main": [
+        [
+          {
+            "node": "Split Out Contabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Contabilidad": {
+      "main": [
+        [
+          {
+            "node": "Code Contabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Contabilidad": {
+      "main": [
+        [
+          {
+            "node": "Wait7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Finanzas": {
+      "main": [
+        [
+          {
+            "node": "Split Out Finanzas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Finanzas": {
+      "main": [
+        [
+          {
+            "node": "Code Finanzas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Finanzas": {
+      "main": [
+        [
+          {
+            "node": "Wait8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Analista": {
+      "main": [
+        [
+          {
+            "node": "Split Out Analista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Analista": {
+      "main": [
+        [
+          {
+            "node": "Code Analista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Analista": {
+      "main": [
+        [
+          {
+            "node": "Wait9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Controller": {
+      "main": [
+        [
+          {
+            "node": "Split Out Controller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Controller": {
+      "main": [
+        [
+          {
+            "node": "Code Controller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Controller": {
+      "main": [
+        [
+          {
+            "node": "Wait10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Compliance": {
+      "main": [
+        [
+          {
+            "node": "Split Out Compliance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Compliance": {
+      "main": [
+        [
+          {
+            "node": "Code Compliance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Compliance": {
+      "main": [
+        [
+          {
+            "node": "Wait11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Costos": {
+      "main": [
+        [
+          {
+            "node": "Split Out Costos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Costos": {
+      "main": [
+        [
+          {
+            "node": "Code Costos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Costos": {
+      "main": [
+        [
+          {
+            "node": "Wait12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP ERP SAP": {
+      "main": [
+        [
+          {
+            "node": "Split Out Erp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Erp": {
+      "main": [
+        [
+          {
+            "node": "Code Erp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Erp": {
+      "main": [
+        [
+          {
+            "node": "Wait13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Contador": {
+      "main": [
+        [
+          {
+            "node": "Split Out Contador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Contador": {
+      "main": [
+        [
+          {
+            "node": "Code Contador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Contador": {
+      "main": [
+        [
+          {
+            "node": "Wait14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Tributario": {
+      "main": [
+        [
+          {
+            "node": "Split Out Tributario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Tributario": {
+      "main": [
+        [
+          {
+            "node": "Code Tributario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tributario": {
+      "main": [
+        [
+          {
+            "node": "Wait16",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape EY Peru": {
+      "main": [
+        [
+          {
+            "node": "Code Parse EY Peru",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse EY Peru": {
+      "main": [
+        [
+          {
+            "node": "Wait15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Deduplicar en Lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicar en Lote": {
+      "main": [
+        [
+          {
+            "node": "Upsert en Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse Deloitte Peru": {
+      "main": [
+        [
+          {
+            "node": "Wait17",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape Deloitte Peru": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status": {
+      "main": [
+        [
+          {
+            "node": "Code Parse Deloitte Peru",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status1": {
+      "main": [
+        [
+          {
+            "node": "Code Parse KPMG Peru",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape KPMG": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse KPMG Peru": {
+      "main": [
+        [
+          {
+            "node": "Wait18",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status2": {
+      "main": [
+        [
+          {
+            "node": "Code Parse Nestle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status3": {
+      "main": [
+        [
+          {
+            "node": "Code Parse BDO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status4": {
+      "main": [
+        [
+          {
+            "node": "Code Parse Alicorp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status5": {
+      "main": [
+        [
+          {
+            "node": "Code Parse KPMG Peru4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get crawl status6": {
+      "main": [
+        [
+          {
+            "node": "Code Parse KPMG Peru5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "Get crawl status6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape Nestle": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape BDO": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape Alicorp": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape Alicorp 2": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Scrape Alicorp 3": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert en Airtable1": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Deduplicar en Lote1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicar en Lote1": {
+      "main": [
+        [
+          {
+            "node": "Upsert en Airtable1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse Nestle": {
+      "main": [
+        [
+          {
+            "node": "Wait19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse BDO": {
+      "main": [
+        [
+          {
+            "node": "Wait20",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse Alicorp": {
+      "main": [
+        [
+          {
+            "node": "Wait21",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse KPMG Peru4": {
+      "main": [
+        [
+          {
+            "node": "Wait23",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Parse KPMG Peru5": {
+      "main": [
+        [
+          {
+            "node": "Wait22",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait7": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait8": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait9": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Wait10": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Wait11": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Wait12": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Wait13": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Wait14": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Wait15": {
+      "main": [
+        []
+      ]
+    },
+    "Wait16": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 8
+          }
+        ]
+      ]
+    },
+    "Wait17": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait18": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait19": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Wait20": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Wait21": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Wait22": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Wait23": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "No Operation, do nothing1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

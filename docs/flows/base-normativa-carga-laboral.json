@@ -1,0 +1,570 @@
+{
+  "name": "Base Normativa · Carga Laboral",
+  "nodes": [
+    {
+      "id": "bcec8bcbYOUR_ID",
+      "name": "Iniciar carga laboral (webhook de prueba)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        384
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "3f2cfcd2YOUR_ID",
+      "name": "Lista de documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        384
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const LAB = 'YOUR_ID';\nconst EP = 'https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=';\nconst BU = 'https://busquedas.elperuano.pe/dispositivo/';\nconst G = 'https://cdn.www.gob.pe/uploads/document/file/';\nconst NA = ' (El Peruano, normas legales actualizadas)';\nconst docs = [\n  ['Laboral - TUO D. Leg. 728 (D.S. 003-97-TR y D.S. 002-97-TR) y Reglamento D.S. 001-96-TR - contrato de trabajo, modalidades, despido' + NA, EP + '35', 'pdf'],\n  ['Laboral - CTS - TUO D.S. 001-97-TR y Reglamento D.S. 004-97-TR' + NA, EP + '37', 'pdf'],\n  ['Laboral - Gratificaciones - Ley 27735 y D.S. 005-2002-TR' + NA, EP + '60003', 'pdf'],\n  ['Laboral - Descansos remunerados y feriados - D. Leg. 713 y D.S. 012-92-TR' + NA, EP + '110007', 'pdf'],\n  ['Laboral - Vacaciones - D. Leg. 1405 y D.S. 013-2019-PCM' + NA, EP + '42', 'pdf'],\n  ['Laboral - Asignación familiar - Ley 25129' + NA, EP + '120018', 'pdf'],\n  ['Laboral - Utilidades - D. Leg. 892' + NA, EP + '39', 'pdf'],\n  ['Laboral - Seguro Vida Ley - D. Leg. 688 y D.S. 009-2020-TR' + NA, EP + '90008', 'pdf'],\n  ['Laboral - Modalidades formativas - Ley 28518 y D.S. 007-2005-TR' + NA, EP + '36', 'pdf'],\n  ['Laboral - Teletrabajo - Ley 31572 y D.S. 002-2023-TR' + NA, EP + '90007', 'pdf'],\n  ['Laboral - Prestaciones alimentarias - Ley 28051 y D.S. 013-2003-TR' + NA, EP + '75', 'pdf'],\n  ['Laboral - Licencia por familiares graves - Ley 30012 y D.S. 008-2017-TR' + NA, EP + '40', 'pdf'],\n  ['Laboral - Maternidad y lactancia - Ley 26644, D.S. 005-2011-TR y normas de lactancia' + NA, EP + '92', 'pdf'],\n  ['Laboral - Licencia por paternidad - Ley 29409 y D.S. 014-2010-TR' + NA, EP + '41', 'pdf'],\n  ['Laboral - Trabajadores del hogar - Ley 31047 y D.S. 009-2021-TR' + NA, EP + '43', 'pdf'],\n  ['Laboral - Intermediación laboral - Ley 27626 y D.S. 003-2002-TR' + NA, EP + '120035', 'pdf'],\n  ['Laboral - Tercerización - Ley 29245, D. Leg. 1038 y D.S. 006-2008-TR' + NA, EP + '27', 'pdf'],\n  ['Laboral - Relaciones colectivas - TUO D.S. 010-2003-TR y Reglamento D.S. 011-92-TR' + NA, EP + '46', 'pdf'],\n  ['Laboral - Seguridad y salud en el trabajo - Ley 29783 y D.S. 005-2012-TR' + NA, EP + '38', 'pdf'],\n  ['Laboral - Inspección del trabajo y multas SUNAFIL - Ley 28806 y D.S. 019-2006-TR' + NA, EP + '47', 'pdf'],\n  ['Laboral - Régimen MYPE - TUO D.S. 013-2013-PRODUCE y Ley 32353' + NA, EP + '76', 'pdf'],\n  ['Laboral - Igualdad remunerativa - Ley 30709 y D.S. 002-2018-TR' + NA, EP + '120025', 'pdf'],\n  ['Laboral - Hostigamiento sexual - Ley 27942 y D.S. 014-2019-MIMP' + NA, EP + '79', 'pdf'],\n  ['Laboral - Nueva Ley Procesal del Trabajo - Ley 29497' + NA, EP + '48', 'pdf'],\n  ['Laboral - Régimen agrario - Ley 31110 (texto consolidado del Congreso)', 'https://leyes.congreso.gob.pe/Documentos/2016_2021/ADLP/Texto_Consolidado/31110-TXM.pdf', 'pdf'],\n  ['Pensiones - SNP - D.L. 19990 y Reglamento D.S. 354-2020-EF' + NA, EP + '45', 'pdf'],\n  ['Pensiones - SPP - TUO D.S. 054-97-EF y Reglamento D.S. 004-98-EF' + NA, EP + '44', 'pdf'],\n  ['Seguridad social - EsSalud - Ley 26790 de Modernización de la Seguridad Social en Salud (texto publicado por EsSalud)', G + '7393548/YOUR_ID.pdf?v=1234567890', 'pdf'],\n  ['Seguridad social - EsSalud - Reglamento de la Ley 26790, D.S. 009-97-SA (texto publicado por EsSalud)', G + '7393549/YOUR_ID.pdf?v=1234567890', 'pdf'],\n  ['Laboral - Compilación MTPE - Normas de jornada, horas extras, vacaciones y descansos (índice con sumillas, al 31.12.2025)', G + '9244347/YOUR_ID.pdf?v=1234567890', 'pdf'],\n  ['Laboral - Compilación MTPE - Normas de remuneraciones, beneficios sociales y otros ingresos (índice con sumillas, 2026)', G + '9253166/YOUR_ID.pdf?v=1234567890', 'pdf'],\n  ['Laboral - Compilación MTPE - Normas de relaciones colectivas y defensa de derechos laborales (índice con sumillas)', G + '9410242/YOUR_ID.pdf', 'pdf'],\n  ['Laboral - RMV - D.S. 015-2026-TR (S/ 1,230 desde el 1.10.2026; segundo tramo a S/ 1,300 en el primer semestre de 2027)', BU + 'EX/2559163-1', 'html'],\n  ['Laboral - CTS - Ley 32322 (libre disposición del 100% hasta el 31.12.2026; retiro por enfermedad terminal o cáncer)', BU + 'NL/2397811-1', 'html'],\n  ['Pensiones - Ley 32123, Ley de Modernización del Sistema Previsional Peruano', BU + 'NL/2328060-1', 'html'],\n  ['Pensiones - Reglamento de la Ley 32123 (D.S. 189-2025-EF)', BU + 'NL/2435408-1', 'html']\n];\nconst C = 'Laboral - Compendio MTPE 2022 - ';\nconst secciones = [\n  { nombre: C + 'Jornada de trabajo - TUO D.S. 007-2002-TR, Reglamento D.S. 008-2002-TR y registro de asistencia D.S. 004-2006-TR', paginas: [[317, 336]] },\n  { nombre: C + 'Gratificaciones - Ley 29351, D.S. 007-2009-TR, Ley 30334 y D.S. 012-2016-TR (inafectación y bonificación extraordinaria)', paginas: [[437, 451]] },\n  { nombre: C + 'Utilidades - Reglamento D.S. 009-98-TR y D.S. 017-2011-TR', paginas: [[500, 515]] },\n  { nombre: C + 'Planillas - D.S. 001-98-TR (planillas y boletas de pago), D.S. 018-2007-TR y D.S. 015-2010-TR (Planilla Electrónica)', paginas: [[824, 863]] },\n  { nombre: C + 'Trabajadores extranjeros - D. Leg. 689 y Reglamento D.S. 014-92-TR', paginas: [[134, 150]] },\n  { nombre: C + 'Créditos laborales, intereses y prescripción - D. Leg. 856, D.L. 25920 y Ley 27321', paginas: [[566, 569], [625, 628], [634, 635]] },\n  { nombre: C + 'Reglamento interno de trabajo - D.S. 039-91-TR', paginas: [[819, 822]] },\n  { nombre: C + 'Licencias especiales - Ley 30119 y D.S. 013-2017-TR, Ley 31479 y Ley 31561', paginas: [[764, 776], [804, 809]] }\n];\nconst body = $('Iniciar carga laboral (webhook de prueba)').first().json.body || {};\nconst solo = Array.isArray(body.solo) ? body.solo : [];\nconst coincide = n => solo.length === 0 || solo.some(s => n.includes(s));\nconst salida = docs.filter(d => coincide(d[0])).map(d => ({ json: { nombre: d[0], url: d[1], tipo: d[2], carpeta: LAB } }));\nconst secc = secciones.filter(s => coincide(s.nombre));\nif (secc.length) {\n  salida.push({ json: { nombre: 'Compendio de Normas Laborales del Régimen Privado (MTPE, actualizado al 16.09.2022)', url: G + '4001522/Compendio%20de%20Normas%20Laborales%20del%20R%C3%A9gimen%20Privado.pdf?v=1234567890', tipo: 'compendio', carpeta: LAB, secciones: secc } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "97388152YOUR_ID",
+      "name": "Según tipo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        368
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "pdf",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "pdf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "html",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "html"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "compendio",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "compendio"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "43efbdb1YOUR_ID",
+      "name": "Descargar PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7f43030eYOUR_ID",
+      "name": "Descargar página oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        384
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b9deef66YOUR_ID",
+      "name": "Descargar compendio MTPE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        752
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "e2566a5fYOUR_ID",
+      "name": "Subir PDF a la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Lista de documentos').item.json.nombre }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Lista de documentos').item.json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0303c0f1YOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        384
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "documento",
+              "value": "={{ $json.nombre ?? $('Lista de documentos').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "url",
+              "value": "={{ $('Lista de documentos').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "error",
+              "value": "={{ $json.error?.message ?? JSON.stringify($json.error ?? $json).slice(0, 300) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "26b005dcYOUR_ID",
+      "name": "Convertir página a texto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', deg: '°', ordm: 'º', ordf: 'ª', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', middot: '·', sect: '§', bull: '•' };\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const origen = $('Lista de documentos').itemMatching(i).json;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  let html = buf.toString('utf8');\n  const charset = ((html.match(/charset=[\"']?([\\w-]+)/i) || [])[1] || '').toLowerCase();\n  if (charset.includes('8859') || charset.includes('1252') || (!charset.includes('utf') && html.includes('�'))) {\n    html = buf.toString('latin1');\n  }\n  const principal = html.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (principal) html = principal[0];\n  let t = html\n    .replace(/<(script|style|noscript|head|nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|h[1-6]|li|tr|table|section|article|blockquote)>/gi, '\\n')\n    .replace(/<\\/(td|th)>/gi, ' | ')\n    .replace(/<li[^>]*>/gi, '- ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))\n    .replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m))\n    .replace(/[ \\t ]+/g, ' ')\n    .replace(/ *\\| *\\n/g, '\\n')\n    .replace(/\\n[ \\t]+/g, '\\n')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n  salida.push({ json: { nombre: origen.nombre, carpeta: origen.carpeta, url: origen.url, caracteres: t.length, texto: 'Fuente oficial: ' + origen.url + '\\nDescargado: ' + new Date().toISOString().slice(0, 10) + '\\n\\n' + t }, pairedItem: { item: i } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "017db03eYOUR_ID",
+      "name": "Crear documento de texto",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        320
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "699e2c1dYOUR_ID",
+      "name": "Extraer texto por página",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        672
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": false,
+          "maxPages": 870
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f10ddb97YOUR_ID",
+      "name": "Dividir compendio por norma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        608
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fuente = $('Lista de documentos').all().map(x => x.json).find(d => d.tipo === 'compendio');\nconst hoy = new Date().toISOString().slice(0, 10);\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  let paginas = items[i].json.text;\n  if (typeof paginas === 'string') paginas = paginas.split('\\f');\n  if (!Array.isArray(paginas) || paginas.length < 800) {\n    throw new Error('No se obtuvo el texto por página del compendio (páginas recibidas: ' + (Array.isArray(paginas) ? paginas.length : typeof paginas) + ').');\n  }\n  for (const s of fuente.secciones) {\n    const partes = [];\n    for (const rango of s.paginas) {\n      for (let p = rango[0]; p <= rango[1]; p++) {\n        const t = String(paginas[p - 1] || '').replace(/^\\s*Compendio de normas laborales del r[ée]gimen privado\\s*\\d+\\s*/i, '').trim();\n        if (t) partes.push('[Pág. ' + p + ' del compendio]\\n' + t);\n      }\n    }\n    const rangos = s.paginas.map(r => r[0] + '-' + r[1]).join(', ');\n    const texto = 'Fuente oficial: MTPE, Compendio de Normas Laborales del Régimen Privado (actualizado al 16.09.2022), págs. ' + rangos + '\\n' + fuente.url + '\\nDescargado: ' + hoy + '\\nAdvertencia: es un compendio al 16.09.2022; verificar modificaciones posteriores en El Peruano.\\n\\n' + partes.join('\\n\\n');\n    salida.push({ json: { nombre: s.nombre, carpeta: fuente.carpeta, url: fuente.url, caracteres: texto.length, texto }, pairedItem: { item: i } });\n  }\n}\nreturn salida;"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar carga laboral (webhook de prueba)": {
+      "main": [
+        [
+          {
+            "node": "Lista de documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de documentos": {
+      "main": [
+        [
+          {
+            "node": "Según tipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según tipo": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar página oficial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar compendio MTPE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF a la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar página oficial": {
+      "main": [
+        [
+          {
+            "node": "Convertir página a texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar compendio MTPE": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto por página",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF a la carpeta": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir página a texto": {
+      "main": [
+        [
+          {
+            "node": "Crear documento de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear documento de texto": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto por página": {
+      "main": [
+        [
+          {
+            "node": "Dividir compendio por norma",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dividir compendio por norma": {
+      "main": [
+        [
+          {
+            "node": "Crear documento de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

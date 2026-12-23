@@ -1,0 +1,656 @@
+{
+  "name": "Base Normativa · Carga adicional de documentos (2)",
+  "nodes": [
+    {
+      "id": "5132435aYOUR_ID",
+      "name": "Iniciar carga adicional (webhook de prueba)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "05b62a88YOUR_ID",
+      "name": "Lista de documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const TRIB = 'YOUR_ID';\nconst CONT = 'YOUR_ID';\nconst G = 'https://cdn.www.gob.pe/uploads/document/file/';\nconst M = 'https://www.mef.gob.pe/contenidos/tributos/cv_dbl_imp/';\nconst S = 'https://www.sunat.gob.pe/legislacion/';\nconst J = 'https://www.mef.gob.pe/contenidos/tribu_fisc/jurisprude/boletines/compedio/';\nconst cont = [\n  ['NIIF 1 (2026) - Adopción por primera vez de las NIIF', '10603617/YOUR_ID.pdf'],\n  ['NIIF 2 (2026) - Pagos basados en acciones', '10603599/YOUR_ID.pdf'],\n  ['NIIF 3 (2026) - Combinaciones de negocios', '10603575/YOUR_ID.pdf'],\n  ['NIIF 5 (2026) - Activos no corrientes mantenidos para la venta y operaciones discontinuadas', '10603558/YOUR_ID.pdf'],\n  ['NIIF 6 (2026) - Exploración y evaluación de recursos minerales', '10603547/YOUR_ID.pdf'],\n  ['NIIF 7 (2026) - Instrumentos financieros: información a revelar', '10603535/YOUR_ID.pdf'],\n  ['NIIF 8 (2026) - Segmentos de operación', '10603528/YOUR_ID.pdf'],\n  ['NIIF 10 (2026) - Estados financieros consolidados', '10603520/YOUR_ID.pdf'],\n  ['NIIF 11 (2026) - Acuerdos conjuntos', '10603496/YOUR_ID.pdf'],\n  ['NIIF 12 (2026) - Información a revelar sobre participaciones en otras entidades', '10603491/YOUR_ID.pdf'],\n  ['NIIF 13 (2026) - Medición del valor razonable', '10603485/YOUR_ID.pdf'],\n  ['NIIF 14 (2026) - Cuentas de diferimientos de actividades reguladas', '10603478/YOUR_ID.pdf'],\n  ['NIIF 17 (2026) - Contratos de seguro', '10603427/YOUR_ID.pdf'],\n  ['NIIF 19 (2026) - Subsidiarias sin obligación pública de rendir cuentas: información a revelar', '10603419/YOUR_ID.pdf'],\n  ['NIC 2 (2026) - Inventarios', '10605278/8586106-nic2-inventarios.pdf'],\n  ['NIC 7 (2026) - Estados de flujos de efectivo', '10605265/YOUR_ID.pdf'],\n  ['NIC 8 (2026) - Políticas contables, cambios en las estimaciones contables y errores', '10605251/YOUR_ID.pdf'],\n  ['NIC 10 (2026) - Hechos ocurridos después del periodo sobre el que se informa', '10605231/YOUR_ID.pdf'],\n  ['NIC 19 (2026) - Beneficios a los empleados', '10605203/YOUR_ID.pdf'],\n  ['NIC 20 (2026) - Subvenciones del gobierno y ayudas gubernamentales', '10605195/YOUR_ID.pdf'],\n  ['NIC 21 (2026) - Efectos de las variaciones en las tasas de cambio de la moneda extranjera', '10605178/YOUR_ID.pdf'],\n  ['NIC 23 (2026) - Costos por préstamos', '10605172/YOUR_ID.pdf'],\n  ['NIC 24 (2026) - Información a revelar sobre partes relacionadas', '10605160/YOUR_ID.pdf'],\n  ['NIC 26 (2026) - Planes de beneficio por retiro', '10605146/YOUR_ID.pdf'],\n  ['NIC 27 (2026) - Estados financieros separados', '10605141/YOUR_ID.pdf'],\n  ['NIC 28 (2026) - Inversiones en asociadas y negocios conjuntos', '10605127/YOUR_ID.pdf'],\n  ['NIC 29 (2026) - Información financiera en economías hiperinflacionarias', '10605116/YOUR_ID.pdf'],\n  ['NIC 32 (2026) - Instrumentos financieros: presentación', '10604784/YOUR_ID.pdf'],\n  ['NIC 33 (2026) - Ganancias por acción', '10604367/YOUR_ID.pdf'],\n  ['NIC 34 (2026) - Información financiera intermedia', '10604087/YOUR_ID.pdf'],\n  ['NIC 36 (2026) - Deterioro del valor de los activos', '10603898/YOUR_ID.pdf'],\n  ['NIC 37 (2026) - Provisiones, pasivos contingentes y activos contingentes', '10603885/YOUR_ID.pdf'],\n  ['NIC 38 (2026) - Activos intangibles', '10603868/YOUR_ID.pdf'],\n  ['NIC 39 (2026) - Instrumentos financieros: reconocimiento y medición', '10603828/YOUR_ID.pdf'],\n  ['NIC 40 (2026) - Propiedades de inversión', '10603678/YOUR_ID.pdf'],\n  ['NIC 41 (2026) - Agricultura', '10603659/YOUR_ID.pdf'],\n  ['CINIIF 1 (2026) - Cambios en pasivos existentes por retiro de servicio, restauración y similares', '10605534/YOUR_ID.pdf'],\n  ['CINIIF 2 (2026) - Aportaciones de socios de entidades cooperativas', '10605521/YOUR_ID.pdf'],\n  ['CINIIF 5 (2026) - Fondos para retiro del servicio, restauración y rehabilitación medioambiental', '10605516/YOUR_ID.pdf'],\n  ['CINIIF 6 (2026) - Residuos de aparatos eléctricos y electrónicos', '10605487/YOUR_ID.pdf'],\n  ['CINIIF 7 (2026) - Reexpresión según la NIC 29 (hiperinflación)', '10605477/YOUR_ID.pdf'],\n  ['CINIIF 10 (2026) - Información financiera intermedia y deterioro del valor', '10605461/YOUR_ID.pdf'],\n  ['CINIIF 12 (2026) - Acuerdos de concesión de servicios', '10605450/YOUR_ID.pdf'],\n  ['CINIIF 14 (2026) - NIC 19: límite de un activo por beneficios definidos', '10605435/YOUR_ID.pdf'],\n  ['CINIIF 16 (2026) - Coberturas de una inversión neta en un negocio en el extranjero', '10605406/YOUR_ID.pdf'],\n  ['CINIIF 17 (2026) - Distribuciones a los propietarios de activos distintos al efectivo', '10605388/YOUR_ID.pdf'],\n  ['CINIIF 19 (2026) - Cancelación de pasivos financieros con instrumentos de patrimonio', '10605372/YOUR_ID.pdf'],\n  ['CINIIF 20 (2026) - Costos de desmonte en la fase de producción de una mina a cielo abierto', '10605354/8586146-ciniif20_gvt.pdf'],\n  ['CINIIF 21 (2026) - Gravámenes', '10605344/YOUR_ID.pdf'],\n  ['CINIIF 22 (2026) - Transacciones en moneda extranjera y contraprestaciones anticipadas', '10605329/YOUR_ID.pdf'],\n  ['CINIIF 23 (2026) - Incertidumbre frente a los tratamientos del impuesto a las ganancias', '10605302/YOUR_ID.pdf'],\n  ['SIC 32 (2026) - Activos intangibles: costos de sitios web', '10605576/YOUR_ID.pdf']\n].map(d => [d[0], G + d[1], CONT, 'pdf']);\nconst trib = [\n  ['CDI - Perú-Chile (aplicable desde 1.1.2004)', M + 'Convenio_Peru_Chile_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Canadá (aplicable desde 1.1.2004)', M + 'Convenio_Peru_Canada_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Corea', M + 'Convenio_Peru_Corea_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-México (aplicable desde 1.1.2015)', M + 'Convenio_Peru_Mexico_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Portugal', M + 'Convenio_Peru_Portugal_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Suiza (aplicable desde 1.1.2015)', M + 'Convenio_Peru_Suiza_DT.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Japón', M + 'CDI_Japon.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Reino Unido (en vigor desde 21.1.2026, aplicable desde 1.1.2027)', M + 'CDI-Peru-Reino-Unido.pdf', TRIB, 'pdf'],\n  ['CDI - Perú-Brasil (texto OCR)', M + 'Convenio_Peru_Brasil.pdf', TRIB, 'pdf_ocr'],\n  ['CDI - Convención tributaria de la Alianza del Pacífico', M + 'Convencion_tributaria_estados_alianza_del_pacifico.pdf', TRIB, 'pdf'],\n  ['CDI - Decisión 578 CAN - Régimen para evitar la doble tributación (Comunidad Andina)', 'https://www.comunidadandina.org/StaticFiles/DocOf/DEC578.pdf', TRIB, 'pdf'],\n  ['Gradualidad - R.S. 063-2007-SUNAT - Reglamento del régimen de gradualidad (Código Tributario)', S + 'superin/2007/063.htm', TRIB, 'html'],\n  ['Gradualidad - R.S. 254-2004-SUNAT - Régimen de gradualidad del SPOT (detracciones)', S + 'superin/2004/254.htm', TRIB, 'html'],\n  ['Bancarización - TUO Ley 28194 D.S. 150-2007-EF (texto SUNAT; verificar modificaciones posteriores)', S + 'itf/ds150_07.pdf', TRIB, 'pdf'],\n  ['Informes SUNAT - Índice 2026 (número, conclusiones y fecha)', S + 'oficios/2026/indcor.htm', TRIB, 'html'],\n  ['Informes SUNAT - Índice 2025 (número, conclusiones y fecha)', S + 'oficios/2025/indcor.htm', TRIB, 'html'],\n  ['Informes SUNAT - Índice 2024 (número, conclusiones y fecha)', S + 'oficios/2024/indcor.htm', TRIB, 'html'],\n  ['Informes SUNAT - Índice 2023 (número, conclusiones y fecha)', S + 'oficios/2023/indcor.htm', TRIB, 'html'],\n  ['Informes SUNAT - Índice 2022 (número, conclusiones y fecha)', S + 'oficios/2022/indcor.htm', TRIB, 'html'],\n  ['Informe SUNAT 000107-2025-SUNAT-7T0000 - IGV de servicios digitales', S + 'oficios/2025/informe-oficios/i000107-2025-7T0000.pdf', TRIB, 'pdf'],\n  ['RTF - Boletín de Jurisprudencia Fiscal 2022 (Tribunal Fiscal, MEF)', J + '2022/Compendio-2022.pdf', TRIB, 'pdf'],\n  ['RTF - Boletín de Jurisprudencia Fiscal 2023 (Tribunal Fiscal, MEF)', J + '2023/Compendio-2023.pdf', TRIB, 'pdf'],\n  ['RTF - Boletín de Jurisprudencia Fiscal 2024 (Tribunal Fiscal, MEF)', J + '2024/Compendio-2024.pdf', TRIB, 'pdf'],\n  ['RTF - Boletín de Jurisprudencia Fiscal 2025, I trimestre (Tribunal Fiscal, MEF)', J + '2025/ITrimestre-2025.pdf', TRIB, 'pdf'],\n  ['SPOT - Cartilla SUNAT del sistema de detracciones', 'https://orientacion.sunat.gob.pe/sites/default/files/inline-files/Cartilla_detracciones.pdf', TRIB, 'pdf']\n];\nreturn trib.concat(cont).map(d => ({ json: { nombre: d[0], url: d[1], carpeta: d[2], tipo: d[3] } }));"
+      }
+    },
+    {
+      "id": "e15483bcYOUR_ID",
+      "name": "Según tipo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "pdf",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "pdf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "html",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "html"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "pdf_ocr",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tipo }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "pdf_ocr"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "49db0b27YOUR_ID",
+      "name": "Descargar PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "e35cfc5bYOUR_ID",
+      "name": "Subir PDF a la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        920,
+        140
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Lista de documentos').item.json.nombre }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Lista de documentos').item.json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b6853b04YOUR_ID",
+      "name": "Descargar página oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        340
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "57af2017YOUR_ID",
+      "name": "Convertir página a texto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', Uuml: 'Ü', deg: '°', ordm: 'º', ordf: 'ª', iquest: '¿', iexcl: '¡', laquo: '«', raquo: '»', ndash: '–', mdash: '—', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', middot: '·', sect: '§', bull: '•' };\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const origen = $('Lista de documentos').itemMatching(i).json;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  let html = buf.toString('utf8');\n  const charset = ((html.match(/charset=[\"']?([\\w-]+)/i) || [])[1] || '').toLowerCase();\n  if (charset.includes('8859') || charset.includes('1252') || (!charset.includes('utf') && html.includes('\\uFFFD'))) {\n    html = buf.toString('latin1');\n  }\n  const principal = html.match(/<main[\\s\\S]*?<\\/main>/i);\n  if (principal) html = principal[0];\n  let t = html\n    .replace(/<(script|style|noscript|head|nav|footer|header)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|h[1-6]|li|tr|table|section|article|blockquote)>/gi, '\\n')\n    .replace(/<\\/(td|th)>/gi, ' | ')\n    .replace(/<li[^>]*>/gi, '- ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n)))\n    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))\n    .replace(/&([a-zA-Z]+);/g, (m, n) => (ENT[n] !== undefined ? ENT[n] : m))\n    .replace(/[ \\t\\u00a0]+/g, ' ')\n    .replace(/ *\\| *\\n/g, '\\n')\n    .replace(/\\n[ \\t]+/g, '\\n')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n  salida.push({ json: { nombre: origen.nombre, carpeta: origen.carpeta, url: origen.url, caracteres: t.length, texto: 'Fuente oficial: ' + origen.url + '\\nDescargado: ' + new Date().toISOString().slice(0, 10) + '\\n\\n' + t } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "79144c78YOUR_ID",
+      "name": "Crear documento de texto",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1160,
+        340
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "ef2a3e49YOUR_ID",
+      "name": "Descargar PDF escaneado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        540
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "44fc5fafYOUR_ID",
+      "name": "Subir PDF escaneado",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        920,
+        540
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Lista de documentos').item.json.nombre }} (PDF escaneado original).pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Lista de documentos').item.json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "1558377bYOUR_ID",
+      "name": "Convertir a Google Doc con OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1160,
+        540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ocrLanguage",
+              "value": "es"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Lista de documentos').item.json.nombre, mimeType: 'application/vnd.google-apps.document', parents: [$('Lista de documentos').item.json.carpeta] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d9450d72YOUR_ID",
+      "name": "Enviar PDF escaneado a la papelera",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1400,
+        540
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $('Subir PDF escaneado').item.json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{ \"trashed\": true }",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "bc91ee6aYOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1400,
+        760
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "documento",
+              "value": "={{ $('Lista de documentos').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "url",
+              "value": "={{ $('Lista de documentos').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "error",
+              "value": "={{ $json.error?.message ?? JSON.stringify($json.error ?? $json).slice(0, 300) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar carga adicional (webhook de prueba)": {
+      "main": [
+        [
+          {
+            "node": "Lista de documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de documentos": {
+      "main": [
+        [
+          {
+            "node": "Según tipo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según tipo": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar página oficial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar PDF escaneado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF a la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF a la carpeta": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar página oficial": {
+      "main": [
+        [
+          {
+            "node": "Convertir página a texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir página a texto": {
+      "main": [
+        [
+          {
+            "node": "Crear documento de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear documento de texto": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF escaneado": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF escaneado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF escaneado": {
+      "main": [
+        [
+          {
+            "node": "Convertir a Google Doc con OCR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir a Google Doc con OCR": {
+      "main": [
+        [
+          {
+            "node": "Enviar PDF escaneado a la papelera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar PDF escaneado a la papelera": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

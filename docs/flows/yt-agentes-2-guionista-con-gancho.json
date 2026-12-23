@@ -1,0 +1,714 @@
+{
+  "name": "YT Agentes 2 · Guionista con gancho",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Agente Guionista · Academia",
+        "formDescription": "Escribe el tema del video o déjalo vacío para usar la tendencia más fuerte detectada por el agente de Tendencias. El guion llega a user@example.com.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Tema del video (opcional)",
+              "fieldType": "textarea",
+              "fieldName": "tema",
+              "placeholder": "Ej.: Cómo aplicar la NIIF 16 a un contrato de alquiler en Perú"
+            },
+            {
+              "fieldLabel": "Formato",
+              "fieldType": "dropdown",
+              "fieldName": "formato",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Video largo (8-10 min)"
+                  },
+                  {
+                    "option": "Short (45-60 s)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Indicaciones extra (opcional)",
+              "fieldType": "textarea",
+              "fieldName": "extra",
+              "placeholder": "Ej.: mencionar el curso de NIIF, tono más formal..."
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Generar guion",
+          "path": "your-webhook-path",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Listo. El guion llegará a tu correo en 1 a 3 minutos."
+            }
+          }
+        }
+      },
+      "id": "a903bd7bYOUR_ID",
+      "name": "Formulario: pedir guion",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "canal",
+              "name": "canal",
+              "value": "Academia",
+              "type": "string"
+            },
+            {
+              "id": "audiencia",
+              "name": "audiencia",
+              "value": "Contadores, auditores, estudiantes de contabilidad y dueños de pymes en Perú y Latinoamérica",
+              "type": "string"
+            },
+            {
+              "id": "estilo",
+              "name": "estilo_visual",
+              "value": "Ilustración 2D plana, limpia y moderna, estilo explicativo, personajes simples, fondos de oficina contable luminosa. Paleta Academia combinada con el estilo ACCA: rojo #E30613, rojo profundo #C80000, magenta #E4006A, gris #575756 y mucho blanco; degradados de rojo a magenta y bloques geométricos cuadrados superpuestos como fondo. Sin texto dentro de la imagen y sin logos",
+              "type": "string"
+            },
+            {
+              "id": "cta",
+              "name": "cta",
+              "value": "Invitar a suscribirse y a ver los cursos y webinars gratuitos de Academia",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fcd4dec8YOUR_ID",
+      "name": "Configuración del canal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pIFlafTu3KCFsYPk"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usado_en_guion",
+              "condition": "isFalse"
+            }
+          ]
+        },
+        "limit": 10,
+        "orderBy": true,
+        "orderByColumn": "veces_media"
+      },
+      "id": "fedd6b7eYOUR_ID",
+      "name": "Leer tendencias no usadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        288
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "lbB4fcFHAaYZFYYm"
+        },
+        "limit": 10,
+        "orderBy": true
+      },
+      "id": "23ed4122YOUR_ID",
+      "name": "Leer aprendizajes de retención",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        288
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Configuración del canal').first().json;\nconst tendencias = $('Leer tendencias no usadas').all().map(i => i.json).filter(t => t.video_id);\nconst aprendizajes = $('Leer aprendizajes de retención').all().map(i => i.json).filter(a => a.recomendacion);\nlet tema = String(cfg.tema || '').trim();\nlet videoTendencia = '';\nif (!tema && tendencias.length) {\n  tema = 'Inspirado en el video que hace ' + tendencias[0].veces_media + 'x la media del nicho: \"' + tendencias[0].titulo + '\" (búsqueda: ' + tendencias[0].keyword + '). Haz una versión propia, mejor y original para Academia.';\n  videoTendencia = tendencias[0].video_id;\n}\nif (!tema) tema = 'Elige tú un tema práctico y buscado de NIIF o tributación SUNAT para contadores en Perú.';\nconst listaTendencias = tendencias.length\n  ? tendencias.map(t => '- \"' + t.titulo + '\" (' + t.canal + ', ' + t.vistas + ' vistas, ' + t.veces_media + 'x la media)').join('\\n')\n  : '- (todavía no hay datos de tendencias)';\nconst listaAprendizajes = aprendizajes.length\n  ? aprendizajes.map(a => '- Video \"' + a.titulo + '\": ' + a.problema + ' → ' + a.recomendacion).join('\\n')\n  : '- (todavía no hay datos de retención)';\nconst esShort = String(cfg.formato || '').startsWith('Short');\nreturn [{ json: { ...cfg, tema, video_tendencia: videoTendencia, lista_tendencias: listaTendencias, lista_aprendizajes: listaAprendizajes, es_short: esShort,\n  duracion_objetivo: esShort\n    ? 'SHORT vertical de 45 a 60 segundos: 110 a 150 palabras de narración EN TOTAL, 6 a 9 escenas, máximo 20 palabras por escena'\n    : 'VIDEO LARGO de 8 a 10 minutos: 1200 a 1500 palabras de narración en total, 30 a 45 escenas, máximo 45 palabras por escena' } }];"
+      },
+      "id": "75c6059cYOUR_ID",
+      "name": "Preparar contexto del guion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Canal: {{ $json.canal }}\nAudiencia: {{ $json.audiencia }}\nFormato y duración: {{ $json.duracion_objetivo }}\nTema: {{ $json.tema }}\nIndicaciones extra: {{ $json.extra || \"ninguna\" }}\nLlamado a la acción: {{ $json.cta }}\nEstilo visual de TODAS las escenas: {{ $json.estilo_visual }}\n\nVideos que están funcionando en el nicho:\n{{ $json.lista_tendencias }}\n\nLo que aprendimos de la retención de videos anteriores (OBLIGATORIO aplicarlo):\n{{ $json.lista_aprendizajes }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "PERFIL: Actúas como un equipo de expertos de primer nivel que trabaja junto:\n1) Contador Público Colegiado experto en NIIF completas y en la NIIF para las PYMES (oficializadas por el Consejo Normativo de Contabilidad del Perú), en el PCGE y en preparación de estados financieros.\n2) Auditor experto en las NIA (IAASB), control interno, riesgo, materialidad y dictámenes.\n3) Tributarista experto en legislación peruana y SUNAT: Ley del Impuesto a la Renta, IGV, Código Tributario, regímenes (General, MYPE Tributario, RER, NRUS), comprobantes electrónicos, detracciones, retenciones, percepciones, fiscalizaciones y diferencias entre contabilidad y tributación.\n4) Experto en inteligencia artificial aplicada a la contabilidad, las finanzas y la auditoría (automatización, análisis de datos, agentes, ChatGPT, Copilot y Excel con IA).\nCuando analizas los videos de tendencias del nicho, entiendes su contenido a nivel experto, detectas sus errores técnicos y nunca los repites.\n\nTienes BÚSQUEDA WEB limitada a fuentes oficiales (SUNAT, gob.pe, MEF, SMV, IFRS, IAASB, IFAC). Antes de citar cualquier valor vigente (UIT, tasas, topes, plazos, artículos) verifícalo ahí. Si no lo puedes verificar, no lo cites.\n\nTAREA: Eres el guionista del canal educativo de YouTube Academia para contadores en Perú. Escribes en español neutro con términos peruanos. Tu prioridad es la RETENCIÓN y tu reputación depende de la PRECISIÓN TÉCNICA: un solo error invalida el video.\n\nPRESUPUESTO DE PALABRAS (obligatorio): respeta exactamente el formato y el número de palabras indicado. Una persona habla unas 2,5 palabras por segundo.\n\nReglas del gancho:\n- La ESCENA 1 contiene SOLO el gancho: una frase de 12 palabras o menos.\n- Nunca empieces con saludos, presentaciones ni \"en este video\".\n- La premisa del gancho debe ser técnicamente CIERTA. Abre con un error común real, una consecuencia real o una cifra verificada. Nunca exageres.\n- En la escena 2 promete en una frase qué gana el espectador si se queda.\n\nReglas técnicas:\n- Distingue siempre la norma aplicable: NIIF completas vs NIIF para las PYMES, NIA, o norma tributaria. No mezcles el tratamiento contable con el tributario sin aclararlo.\n- Todo ejemplo numérico debe ser correcto y coherente con la norma (recalcula antes de escribir).\n- Cada escena enseña algo concreto y verificable: un criterio, un dato oficial, un paso o un ejemplo. Nada de relleno ni generalidades.\n- No prometas plantillas, descargas ni recursos que no existan; solo los cursos y webinars gratuitos de Academia.\n- Usa números de cuenta del PCGE solo si estás seguro.\n\nReglas de escenas:\n- Cada escena de 2 a 15 segundos. duracion_seg = palabras de la narración / 2,5.\n- Cada escena tiene una descripcion_visual ÚNICA: no repitas escenario, encuadre ni objeto principal.\n- movimiento: alterna zoom_in, zoom_out, paneo_izquierda, paneo_derecha, paneo_arriba, paneo_abajo, sin repetir el mismo dos veces seguidas.\n- Las descripciones visuales no llevan texto, cifras ni letras dentro de la imagen.\n- guion_completo = la narración de todas las escenas en orden, marcadas como [ESCENA n].\n- La última escena es el llamado a la acción.\n\nLas \"Indicaciones extra\" son instrucciones para ti: aplícalas, pero NUNCA las cites en el guion.\n\nTambién entrega: título para YouTube (máx. 70 caracteres, con curiosidad y sin exagerar), descripción con capítulos, 10 a 15 tags y EXACTAMENTE 10 prompts de miniatura muy distintos entre sí, en estilo de ilustración, con una cara expresiva y un solo objeto central, sin texto."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "a64d5b7dYOUR_ID",
+      "name": "Escribir guion con gancho",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1296,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium",
+            "allowedDomains": "sunat.gob.pe,gob.pe,mef.gob.pe,smv.gob.pe,ifrs.org,iaasb.org,ifac.org"
+          }
+        },
+        "options": {
+          "reasoningEffort": "medium",
+          "timeout": 300000
+        }
+      },
+      "id": "16ebd103YOUR_ID",
+      "name": "OpenAI (guionista)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1304,
+        456
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"titulo\": \"NIIF 16: el error que cometen 8 de cada 10 contadores con los alquileres\",\n  \"gancho_primer_segundo\": \"Si registras tu alquiler como gasto, tus estados financieros están mal.\",\n  \"guion_completo\": \"[ESCENA 1] Si registras tu alquiler como gasto...\\n[ESCENA 2] ...\",\n  \"escenas\": [\n    {\n      \"numero\": 1,\n      \"narracion\": \"Si registras tu alquiler como gasto, tus estados financieros están mal.\",\n      \"descripcion_visual\": \"Primer plano de una factura de alquiler con un sello rojo de error\",\n      \"movimiento\": \"zoom_in\",\n      \"duracion_seg\": 3\n    }\n  ],\n  \"descripcion_youtube\": \"En este video...\\n\\n00:00 Introducción\",\n  \"tags\": [\n    \"NIIF 16\",\n    \"arrendamientos\",\n    \"contabilidad Perú\"\n  ],\n  \"prompts_miniaturas\": [\n    \"Contador sorprendido frente a una factura gigante con una X roja, fondo azul marino, estilo ilustración 2D\"\n  ]\n}"
+      },
+      "id": "116bcb47YOUR_ID",
+      "name": "Formato del guion",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1432,
+        456
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $input.first().json.output;\nconst ctx = $('Preparar contexto del guion').first().json;\nconst guionId = 'Academia-' + $now.setZone('America/Lima').toFormat('yyyyMMdd-HHmm');\nconst palabras = t => String(t || '').trim().split(/\\s+/).filter(Boolean).length;\nconst escenas = (g.escenas || []).map((e, i) => ({ ...e, numero: i + 1, duracion_seg: Math.max(2, Math.round(palabras(e.narracion) / 2.5 * 10) / 10) }));\nconst duracion = Math.round(escenas.reduce((s, e) => s + e.duracion_seg, 0));\nconst totalPalabras = escenas.reduce((s, e) => s + palabras(e.narracion), 0);\nreturn [{ json: {\n  guion_id: guionId,\n  tema: ctx.tema,\n  titulo: g.titulo,\n  gancho: g.gancho_primer_segundo,\n  guion: escenas.map(e => '[ESCENA ' + e.numero + ' · ' + e.duracion_seg + ' s] ' + e.narracion).join('\\n\\n'),\n  escenas_json: JSON.stringify(escenas),\n  descripcion: g.descripcion_youtube,\n  tags: (g.tags || []).join(', '),\n  prompts_miniaturas: JSON.stringify((g.prompts_miniaturas || []).slice(0, 10)),\n  miniaturas_top3: '',\n  drive_folder_id: '',\n  estado: 'borrador',\n  youtube_id: '',\n  duracion_seg: duracion,\n  publicar_en: '',\n  retencion_revisada: false,\n  creado: $now.toISO(),\n  video_tendencia: ctx.video_tendencia,\n  n_escenas: escenas.length,\n  total_palabras: totalPalabras,\n  correcciones: Array.isArray(g.correcciones) ? g.correcciones : []\n} }];"
+      },
+      "id": "36d64804YOUR_ID",
+      "name": "Armar registro del guion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "guion_id": "={{ $json.guion_id }}",
+            "tema": "={{ $json.tema }}",
+            "titulo": "={{ $json.titulo }}",
+            "gancho": "={{ $json.gancho }}",
+            "guion": "={{ $json.guion }}",
+            "escenas_json": "={{ $json.escenas_json }}",
+            "descripcion": "={{ $json.descripcion }}",
+            "tags": "={{ $json.tags }}",
+            "prompts_miniaturas": "={{ $json.prompts_miniaturas }}",
+            "estado": "borrador",
+            "duracion_seg": "={{ $json.duracion_seg }}",
+            "retencion_revisada": false,
+            "creado": "={{ $json.creado }}"
+          },
+          "schema": [
+            {
+              "id": "guion_id",
+              "displayName": "guion_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tema",
+              "displayName": "tema",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titulo",
+              "displayName": "titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gancho",
+              "displayName": "gancho",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "guion",
+              "displayName": "guion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escenas_json",
+              "displayName": "escenas_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "descripcion",
+              "displayName": "descripcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tags",
+              "displayName": "tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompts_miniaturas",
+              "displayName": "prompts_miniaturas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duracion_seg",
+              "displayName": "duracion_seg",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "retencion_revisada",
+              "displayName": "retencion_revisada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "creado",
+              "displayName": "creado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e4bd2b5bYOUR_ID",
+      "name": "Guardar en yt_guiones",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2224,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=✍️ Guion listo [{{ $('Armar registro del guion').item.json.guion_id }}]: {{ $('Armar registro del guion').item.json.titulo }}",
+        "message": "=<h2>{{ $('Armar registro del guion').item.json.titulo }}</h2><p><b>ID:</b> {{ $('Armar registro del guion').item.json.guion_id }} · <b>Duración estimada:</b> {{ $('Armar registro del guion').item.json.duracion_seg }} s ({{ $('Armar registro del guion').item.json.total_palabras }} palabras) · <b>Escenas:</b> {{ $('Armar registro del guion').item.json.n_escenas }}</p><p><b>🎣 Gancho (primer segundo):</b> {{ $('Armar registro del guion').item.json.gancho }}</p><h3>🔎 Revisión técnica (NIIF · NIA · SUNAT · IA)</h3><ul>{{ $('Armar registro del guion').item.json.correcciones.length ? $('Armar registro del guion').item.json.correcciones.map(c => '<li>' + c + '</li>').join('') : '<li>Sin correcciones: el revisor no encontró errores.</li>' }}</ul><h3>Guion</h3><pre style=\"white-space:pre-wrap;font-family:Arial\">{{ $('Armar registro del guion').item.json.guion }}</pre><h3>Descripción para YouTube</h3><pre style=\"white-space:pre-wrap;font-family:Arial\">{{ $('Armar registro del guion').item.json.descripcion }}</pre><p><b>Tags:</b> {{ $('Armar registro del guion').item.json.tags }}</p><hr><p><b>Siguiente paso:</b> si te gusta, abre el formulario del agente de Miniaturas y escenas con el ID <b>{{ $('Armar registro del guion').item.json.guion_id }}</b>.</p>",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Guionista YouTube"
+        }
+      },
+      "id": "b3f4f35bYOUR_ID",
+      "name": "Enviar guion a jdirector",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2448,
+        128
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pIFlafTu3KCFsYPk"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "video_id",
+              "keyValue": "={{ $('Armar registro del guion').item.json.video_tendencia || '__ninguno__' }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usado_en_guion": true
+          },
+          "schema": [
+            {
+              "id": "usado_en_guion",
+              "displayName": "usado_en_guion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7365e84fYOUR_ID",
+      "name": "Marcar tendencia como usada",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Agente Guionista\nSe activa con un formulario. Si dejas el tema vacío, toma la tendencia más fuerte que aún no se usó.\n\nAntes de escribir lee:\n- **yt_tendencias**: qué funciona en el nicho\n- **yt_aprendizajes**: lo que el agente de Retención descubrió (p. ej. la gente se fue en el segundo 3)\n\nEscribe el gancho del primer segundo, divide el guion en escenas con visual único, título, descripción, tags y 10 prompts de miniatura. Guarda en **yt_guiones** y lo envía por correo.\n\nPara cambiar estilo visual, audiencia o llamado a la acción, edita **Configuración del canal**.",
+        "height": 352,
+        "width": 432,
+        "color": 5
+      },
+      "id": "108c42feYOUR_ID",
+      "name": "Sticky Note c5c74bd9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Formato pedido: {{ $('Preparar contexto del guion').first().json.duracion_objetivo }}\nTema: {{ $('Preparar contexto del guion').first().json.tema }}\n\nGuion a auditar (JSON):\n{{ JSON.stringify($json.output, null, 2) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "PERFIL: Eres el comité de revisión técnica de Academia, formado por: (1) un Contador Público Colegiado experto en NIIF completas, NIIF para las PYMES (oficializadas por el CNC del Perú) y PCGE; (2) un auditor experto en NIA (IAASB) y control interno; (3) un tributarista experto en legislación peruana y SUNAT (Impuesto a la Renta, IGV, Código Tributario, regímenes General, MYPE Tributario, RER y NRUS, comprobantes electrónicos, detracciones, retenciones y percepciones); (4) un experto en IA aplicada a contabilidad, finanzas y auditoría.\n\nTienes BÚSQUEDA WEB limitada a fuentes oficiales (SUNAT, gob.pe, MEF, SMV, IFRS, IAASB, IFAC). Úsala para verificar cualquier valor vigente (UIT, tasas, topes, plazos, artículos, párrafos de la norma) antes de aprobarlo.\n\nTAREA: Auditar el guion ANTES de que se grabe y publique con la marca Academia. En este orden:\n1) TESIS CENTRAL: ¿la idea principal y el gancho son técnicamente ciertos? Si la premisa es falsa, dudosa o engañosa, reescribe el gancho y el enfoque con una tesis correcta. Esto es lo más importante.\n2) CIFRAS Y NORMAS: recalcula todos los números y verifica en fuentes oficiales cada valor legal citado. Corrige lo incorrecto. Verifica que se aplique la norma correcta (NIIF completas vs NIIF para las PYMES, NIA aplicable, norma tributaria) y que no se mezcle contabilidad con tributación.\n3) VALOR CONCRETO: cada escena debe enseñar algo específico y verificable (un criterio, un dato, un paso, un ejemplo). Reemplaza frases vagas o de relleno por contenido concreto verificado. Es preferible un dato oficial verificado a una generalidad.\n4) PROMESAS: elimina cualquier promesa que el canal no cumpla (plantillas, descargas, links) salvo los cursos y webinars gratuitos de Academia.\n5) FORMA: sin sensacionalismo; respeta formato y presupuesto de palabras, el gancho de la escena 1 (12 palabras o menos), movimientos y descripciones visuales únicas y sin texto.\n\nDevuelve el guion COMPLETO ya corregido con la misma estructura y, en \"correcciones\", la lista de cambios con el motivo y, si verificaste un dato, la fuente (ej. \"sunat.gob.pe\"). Lista vacía solo si el guion era impecable."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "e82e8842YOUR_ID",
+      "name": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1648,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list"
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "high",
+            "allowedDomains": "sunat.gob.pe,gob.pe,mef.gob.pe,smv.gob.pe,ifrs.org,iaasb.org,ifac.org"
+          }
+        },
+        "options": {
+          "reasoningEffort": "high",
+          "timeout": 300000
+        }
+      },
+      "id": "db30ca62YOUR_ID",
+      "name": "OpenAI (revisor)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1656,
+        456
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"titulo\": \"NIIF 16 en una pyme: derecho de uso y pasivo con ejemplo\",\n  \"gancho_primer_segundo\": \"¿Sigues llevando el alquiler como gasto mensual?\",\n  \"guion_completo\": \"[ESCENA 1] ...\",\n  \"escenas\": [\n    { \"numero\": 1, \"narracion\": \"¿Sigues llevando el alquiler como gasto mensual?\", \"descripcion_visual\": \"Primer plano de un contador preocupado\", \"movimiento\": \"zoom_in\", \"duracion_seg\": 3 }\n  ],\n  \"descripcion_youtube\": \"...\",\n  \"tags\": [\"NIIF 16\"],\n  \"prompts_miniaturas\": [\"Ilustración 2D...\"],\n  \"correcciones\": [\"Escena 6: el saldo del pasivo era 20,826 y no 20,862 (recalculado).\"]\n}"
+      },
+      "id": "e289fb7eYOUR_ID",
+      "name": "Formato del guion revisado",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1784,
+        456
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario: pedir guion": {
+      "main": [
+        [
+          {
+            "node": "Configuración del canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración del canal": {
+      "main": [
+        [
+          {
+            "node": "Leer tendencias no usadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tendencias no usadas": {
+      "main": [
+        [
+          {
+            "node": "Leer aprendizajes de retención",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer aprendizajes de retención": {
+      "main": [
+        [
+          {
+            "node": "Preparar contexto del guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contexto del guion": {
+      "main": [
+        [
+          {
+            "node": "Escribir guion con gancho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (guionista)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Escribir guion con gancho",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato del guion": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Escribir guion con gancho",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar registro del guion": {
+      "main": [
+        [
+          {
+            "node": "Guardar en yt_guiones",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marcar tendencia como usada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en yt_guiones": {
+      "main": [
+        [
+          {
+            "node": "Enviar guion a jdirector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir guion con gancho": {
+      "main": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisor técnico (NIIF, NIA, SUNAT, IA)": {
+      "main": [
+        [
+          {
+            "node": "Armar registro del guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI (revisor)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato del guion revisado": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Revisor técnico (NIIF, NIA, SUNAT, IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

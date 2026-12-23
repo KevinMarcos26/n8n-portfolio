@@ -1,0 +1,607 @@
+{
+  "name": "YT Agentes 3 · Miniaturas y escenas",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Agente Miniaturas y Escenas · Academia",
+        "formDescription": "Pega el ID del guion aprobado (llega en el correo del Guionista, ej. Academia-20261108-1030). Se generan 10 miniaturas y una imagen por escena en Google Drive.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "ID del guion",
+              "fieldName": "guion_id",
+              "placeholder": "Academia-20261108-1030",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Generar imágenes",
+          "path": "your-webhook-path",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Generando imágenes. Te llegará un correo cuando estén en Drive (puede tardar 10 a 20 minutos)."
+            }
+          }
+        }
+      },
+      "id": "87caae79YOUR_ID",
+      "name": "Formulario: generar imágenes",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $json.guion_id.trim() }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "df0a0451YOUR_ID",
+      "name": "Leer guion",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "=Academia YT · {{ $json.guion_id }} · {{ $json.titulo }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {}
+      },
+      "id": "e0910983YOUR_ID",
+      "name": "Crear carpeta en Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $('Leer guion').first().json;\nconst variantes = ['fondo degradado de rojo profundo #C80000 a magenta #E4006A', 'fondo rojo #E30613 con bloques cuadrados magenta superpuestos', 'fondo gris grafito con un gran bloque rojo #E30613', 'fondo blanco con bloques cuadrados rojo y magenta'];\nlet prompts = [];\ntry { prompts = JSON.parse(g.prompts_miniaturas || '[]'); } catch (e) { prompts = []; }\nreturn prompts.slice(0, 10).map((p, i) => ({ json: {\n  n: i + 1,\n  nombre: 'miniatura_' + String(i + 1).padStart(2, '0') + '.png',\n  prompt: 'Miniatura de YouTube 16:9 para Academia, canal educativo de contabilidad. ' + p + '. Estilo de color Academia combinado con ACCA: ' + variantes[i % variantes.length] + ', acentos gris #575756 y blanco (ignora cualquier otro color de fondo indicado antes). Alto contraste, un rostro con emoción clara, un solo objeto central grande, deja espacio libre a la derecha para un título corto. Sin texto, sin letras, sin logos.'\n} }));"
+      },
+      "id": "6acf6399YOUR_ID",
+      "name": "Preparar 10 miniaturas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "={{ $json.prompt }}",
+        "options": {
+          "quality": "high",
+          "size": "1536x1024"
+        }
+      },
+      "id": "7f273318YOUR_ID",
+      "name": "Generar miniatura",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o-mini"
+        },
+        "text": "Eres experto en miniaturas de YouTube. Evalúa esta miniatura para un canal educativo de contabilidad (público: contadores en Perú). Considera: legibilidad en tamaño pequeño, emoción del rostro, contraste, curiosidad, un solo foco visual. Responde EXACTAMENTE en el formato: PUNTAJE: <número de 1 a 100> | RAZON: <máximo 15 palabras>",
+        "inputType": "base64",
+        "options": {
+          "detail": "low",
+          "maxTokens": 80
+        }
+      },
+      "id": "e3f899bfYOUR_ID",
+      "name": "Puntuar clic esperado",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        128
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "00e5c537YOUR_ID",
+      "name": "Unir imagen y puntaje",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1408,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Preparar 10 miniaturas').item.json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta en Drive').first().json.id }}"
+        },
+        "options": {
+          "simplifyOutput": false
+        }
+      },
+      "id": "c2bf7654YOUR_ID",
+      "name": "Subir miniaturas a Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1632,
+        208
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const preps = $('Preparar 10 miniaturas').all();\nconst puntajes = $('Puntuar clic esperado').all();\nconst subidas = $input.all();\nconst lista = subidas.map((s, i) => {\n  const texto = JSON.stringify(puntajes[i] ? puntajes[i].json : {});\n  const m = texto.match(/PUNTAJE:\\s*(\\d+)/i);\n  const r = texto.match(/RAZON:\\s*([^\"\\\\]+)/i);\n  return {\n    nombre: preps[i] ? preps[i].json.nombre : s.json.name,\n    link: s.json.webViewLink || ('https://drive.google.com/file/d/' + s.json.id + '/view'),\n    puntaje: m ? Number(m[1]) : 0,\n    razon: r ? r[1].trim() : ''\n  };\n}).sort((a, b) => b.puntaje - a.puntaje);\nreturn [{ json: { miniaturas: lista, top3: lista.slice(0, 3) } }];"
+      },
+      "id": "7db42633YOUR_ID",
+      "name": "Elegir top 3 miniaturas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $('Leer guion').first().json;\nconst estilo = 'Ilustración 2D plana, limpia y moderna, estilo explicativo, personajes simples, fondos de oficina contable luminosa. Paleta Academia combinada con el estilo ACCA: rojo #E30613, rojo profundo #C80000, magenta #E4006A, gris #575756 y mucho blanco; degradados de rojo a magenta y bloques geométricos cuadrados superpuestos';\nconst variantes = ['dominante rojo con toques de magenta', 'dominante blanco con acentos rojo y magenta', 'dominante gris grafito con acentos rojos'];\nlet escenas = [];\ntry { escenas = JSON.parse(g.escenas_json || '[]'); } catch (e) { escenas = []; }\nconst vertical = Number(g.duracion_seg || 0) > 0 && Number(g.duracion_seg) <= 75;\nreturn escenas.map((e, i) => ({ json: {\n  n: i + 1,\n  nombre: 'escena_' + String(i + 1).padStart(2, '0') + '.png',\n  size: vertical ? '1024x1536' : '1536x1024',\n  prompt: estilo + ', variación de color: ' + variantes[i % variantes.length] + '. Escena ' + (i + 1) + ': ' + (e.descripcion_visual || e.narracion) + '. Composición ' + (vertical ? 'vertical 9:16' : 'horizontal 16:9') + ', deja margen en los bordes porque la imagen tendrá movimiento de cámara. Sin texto, sin letras, sin logos.'\n} }));"
+      },
+      "id": "6389a9fcYOUR_ID",
+      "name": "Preparar imagen por escena",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "={{ $json.prompt }}",
+        "options": {
+          "quality": "medium",
+          "size": "={{ $json.size }}"
+        }
+      },
+      "id": "abecaf7bYOUR_ID",
+      "name": "Generar imagen de escena",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        2416,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Preparar imagen por escena').item.json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta en Drive').first().json.id }}"
+        },
+        "options": {}
+      },
+      "id": "24c83a82YOUR_ID",
+      "name": "Subir escenas a Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2640,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "={{ JSON.stringify({ guion_id: $('Leer guion').first().json.guion_id, titulo: $('Leer guion').first().json.titulo, escenas: JSON.parse($('Leer guion').first().json.escenas_json || '[]') }, null, 2) }}",
+        "name": "guion.json",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta en Drive').first().json.id }}"
+        },
+        "options": {}
+      },
+      "id": "4356cc70YOUR_ID",
+      "name": "Guardar guion.json en Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2864,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $('Leer guion').first().json.guion_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "drive_folder_id": "={{ $('Crear carpeta en Drive').first().json.id }}",
+            "miniaturas_top3": "={{ JSON.stringify($('Elegir top 3 miniaturas').first().json.top3) }}",
+            "estado": "imagenes_listas"
+          },
+          "schema": [
+            {
+              "id": "drive_folder_id",
+              "displayName": "drive_folder_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "miniaturas_top3",
+              "displayName": "miniaturas_top3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "490aae2eYOUR_ID",
+      "name": "Actualizar estado del guion",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        160
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=🖼️ Imágenes listas [{{ $('Leer guion').first().json.guion_id }}]: {{ $('Leer guion').first().json.titulo }}",
+        "message": "=<h2>Miniaturas y escenas listas</h2><p><b>Carpeta en Drive:</b> <a href=\"https://drive.google.com/drive/folders/{{ $('Crear carpeta en Drive').first().json.id }}\">abrir carpeta</a> ({{ $('Preparar imagen por escena').all().length }} escenas + 10 miniaturas + guion.json)</p><h3>🏆 Top 3 miniaturas (según la IA)</h3><ol>{{ $('Elegir top 3 miniaturas').first().json.top3.map(m => '<li><a href=\"' + m.link + '\">' + m.nombre + '</a> — ' + m.puntaje + '/100 · ' + m.razon + '</li>').join('') }}</ol><p>Sube estas 3 en YouTube Studio → <b>Probar y comparar</b>: YouTube mostrará cada una a parte del público y se quedará con la que más clics consiga.</p><h3>Siguiente paso</h3><ol><li>Descarga la carpeta de Drive a tu PC.</li><li>Pon tu voz como <b>voz.mp3</b> en esa carpeta (opcional).</li><li>Ejecuta el armador de video (armar_video.py) sobre la carpeta.</li><li>Sube el video final con el formulario del agente de Subida usando el ID <b>{{ $('Leer guion').first().json.guion_id }}</b>.</li></ol>",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Miniaturas YouTube"
+        }
+      },
+      "id": "a3f3366bYOUR_ID",
+      "name": "Avisar que las imágenes están listas",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3424,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Miniaturas y Escenas\nSe activa con el ID de un guion aprobado.\n\n1. Crea una carpeta en Google Drive (cuenta Academia).\n2. Genera **10 miniaturas** distintas y la IA puntúa el clic esperado de cada una → elige el **top 3** para la prueba A/B de YouTube Studio (YouTube solo permite probar 3 a la vez).\n3. Genera **una imagen distinta por escena** del guion, más guion.json para el armador de video.\n4. Actualiza **yt_guiones** y avisa por correo.",
+        "height": 224,
+        "width": 608,
+        "color": 6
+      },
+      "id": "97c7decfYOUR_ID",
+      "name": "Sticky Note 62a31fdf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -304
+      ]
+    }
+  ],
+  "connections": {
+    "Formulario: generar imágenes": {
+      "main": [
+        [
+          {
+            "node": "Leer guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer guion": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta en Drive": {
+      "main": [
+        [
+          {
+            "node": "Preparar 10 miniaturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar 10 miniaturas": {
+      "main": [
+        [
+          {
+            "node": "Generar miniatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar miniatura": {
+      "main": [
+        [
+          {
+            "node": "Puntuar clic esperado",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Unir imagen y puntaje",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Puntuar clic esperado": {
+      "main": [
+        [
+          {
+            "node": "Unir imagen y puntaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir imagen y puntaje": {
+      "main": [
+        [
+          {
+            "node": "Subir miniaturas a Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir miniaturas a Drive": {
+      "main": [
+        [
+          {
+            "node": "Elegir top 3 miniaturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir top 3 miniaturas": {
+      "main": [
+        [
+          {
+            "node": "Preparar imagen por escena",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar imagen por escena": {
+      "main": [
+        [
+          {
+            "node": "Generar imagen de escena",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar imagen de escena": {
+      "main": [
+        [
+          {
+            "node": "Subir escenas a Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir escenas a Drive": {
+      "main": [
+        [
+          {
+            "node": "Guardar guion.json en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar guion.json en Drive": {
+      "main": [
+        [
+          {
+            "node": "Actualizar estado del guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar estado del guion": {
+      "main": [
+        [
+          {
+            "node": "Avisar que las imágenes están listas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

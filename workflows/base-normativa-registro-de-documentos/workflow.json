@@ -1,0 +1,1104 @@
+{
+  "name": "Base Normativa · Registro de documentos",
+  "nodes": [
+    {
+      "id": "3326dfc3YOUR_ID",
+      "name": "Generar registro",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1e08a031YOUR_ID",
+      "name": "Clasificar documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Clasifica cada documento con las listas de la hoja de fuentes oficiales (Materia, Tema, Tipo, Fuente).\nconst ESCRIBIR = true; // false = solo revisar (no escribe en la pestaña Registro)\nconst FUENTES = [['Listar Tributario', 'Tributario', 'Tributario'], ['Listar Informes SUNAT', 'Informes SUNAT', 'Tributario'], ['Listar RTF', 'RTF Tribunal Fiscal', 'Tributario'], ['Listar Laboral', 'Laboral', 'Laboral'], ['Listar R.S. SUNAT', 'R.S. SUNAT', 'Tributario']];\nconst docs = [];\nconst porCarpeta = {};\nfor (const [nodo, carpeta, materia] of FUENTES) {\n  const lista = $(nodo).all().map(it => it.json).filter(j => j && j.name);\n  porCarpeta[carpeta] = lista.length;\n  for (const j of lista) docs.push(Object.assign({}, j, { carpeta, materia }));\n}\n// Descripción de cada RTF (fecha, sección del boletín, sumilla y resumen), guardada al cargarla.\nconst DESC = {};\ntry { for (const it of $('Descripciones RTF').all()) for (const f of (it.json.files || [])) DESC[f.name] = f.description || ''; } catch (e) {}\n\n// URL oficial y conclusión completa de cada informe SUNAT. Los índices anuales se bajan antes, en\n// \"Bajar índices SUNAT\" (de a dos, con pausas), y se leen en \"Leer índices SUNAT\".\nlet info = {}, indicesSinLeer = [];\ntry { const li = $('Leer índices SUNAT').first().json; info = li.info || {}; indicesSinLeer = li.indices_sin_leer || []; } catch (e) { indicesSinLeer = ['no se leyeron los índices']; }\n\n// Reglas de tema (revisadas el 04/12/2026). El orden decide los empates.\nconst REGLAS_TRIB = [\n  ['Aduanas', 'aduan|arancel|importaci[oó]n para el consumo|drawback|restituci[oó]n simplificada|mercanc[ií]a|zofratacna|ceticos|valoraci[oó]n aduanera|admisi[oó]n temporal|despacho aduanero|antidumping|derechos compensatorios|declaraci[oó]n aduanera|tributos? (aduaneros|a la importaci[oó]n)|r[eé]gimen aduanero|zona franca|zofra|\\\\bzed\\\\b|courier'],\n  ['Detracciones, retenciones y percepciones', 'detracci|\\\\bspot\\\\b|sistema de pago de obligaciones|percepci[oó]n|percepciones|agentes? de retenci[oó]n del igv|r[eé]gimen de retenciones|retenci[oó]n del igv|cuenta de detracciones|ingreso como recaudaci[oó]n'],\n  ['Comprobantes, SIRE y libros', 'comprobantes? de pago|factura|boletas? de venta|notas? de cr[eé]dito|notas? de d[eé]bito|gu[ií]as? de remisi[oó]n|libros? (y registros|contables?|electr[oó]nicos?|diario|mayor|de inventarios|de ingresos)|registros? (de (compras|ventas|inventario|costos)|auxiliares|contables)|inventario permanente|\\\\bsire\\\\b|emisi[oó]n electr[oó]nica|liquidaci[oó]n de compra|capacidad operativa|\\\\bssco\\\\b|recibos? por honorarios|emisor(es)? electr[oó]nicos?|\\\\brcp\\\\b|reglamento de comprobantes'],\n  ['ITAN / ITF', '\\\\bitan\\\\b|activos netos|\\\\bitf\\\\b|transacciones financieras|bancarizaci|medios de pago|lucha contra la evasi[oó]n'],\n  ['Tributos municipales', 'predial|predios?\\\\b|alcabala|arbitrios?|municipal|vehicular|espect[aá]culos p[uú]blicos|[uú]nica propiedad|pensionista|rodaje|embarcaciones de recreo|impuesto a los juegos|licencia de funcionamiento|autoval[uú]o|limpieza p[uú]blica|parques y jardines|serenazgo'],\n  ['IGV / ISC', '\\\\bigv\\\\b|impuesto general a las ventas|\\\\bisc\\\\b|impuesto selectivo|cr[eé]dito fiscal|exportaci[oó]n|utilizaci[oó]n de servicios|operaci[oó]n(es)? (gravadas?|no reales|exoneradas|inafectas)|gravad[oa]s? con el (igv|impuesto general)|primera venta de inmuebles|ap[eé]ndice (i|ii)\\\\b|reintegro tributario|recuperaci[oó]n anticipada|saldo a favor (del|materia del beneficio)|retiro de bienes|venta de bienes muebles|contratos? de construcci[oó]n|impuesto de promoci[oó]n municipal|\\\\bipm\\\\b'],\n  ['Impuesto a la Renta', 'impuesto a la renta|\\\\brenta\\\\b|rentas? (de (primera|segunda|tercera|cuarta|quinta)|de fuente|neta|bruta|presunta|exoneradas|inafectas|extranjera|de capital)|gastos?\\\\b|deducci[oó]n|deducibles?|depreciaci|dividendos?|no domiciliad|establecimiento permanente|pagos? a cuenta|precios de transferencia|ganancias? de capital|doble imposici[oó]n|\\\\bcdi\\\\b|utilidades|amortizaci|costo computable|enajenaci[oó]n|reinversi[oó]n|p[eé]rdidas? (tributarias|arrastrables|compensables)|incremento patrimonial|diferencia de cambio|valor de mercado|causalidad|r[eé]gimen especial|\\\\brer\\\\b|r[eé]gimen mype|\\\\brmt\\\\b|nuevo rus|r[eé]gimen [uú]nico simplificado|categor[ií]a|participaci[oó]n (de los trabajadores|en las utilidades)|contabilidad en moneda|instrumentos? financieros? derivados?|fondos? de inversi[oó]n|fideicomiso|r[eé]gimen agrario|actividad agraria|ley n?.? ?27360|amazon[ií]a|cr[eé]dito tributario|coeficiente|ejercicio gravable|activo (fijo|intangible)|arrendamiento financiero|leasing|regal[ií]as por|asistencia t[eé]cnica|know how|reorganizaci[oó]n|fusi[oó]n|escisi[oó]n|subcapitalizaci|gastos financieros|vinculad[oa]s?|baja o nula imposici[oó]n|sin fines de lucro|beneficios? tributarios?|deudas incobrables|castigo de deudas|repatriaci[oó]n|condici[oó]n de domiciliad|decisi[oó]n 578|comunidad andina|edificios y construcciones|ley n?.? ?31556'],\n  ['Código Tributario', 'c[oó]digo tributario|prescripci[oó]n|fiscalizaci[oó]n|verificaci[oó]n|requerimiento|infracci[oó]n|multas?\\\\b|sanci[oó]n|gradualidad|notificaci[oó]n|devoluci[oó]n|fraccionamiento|aplazamiento|coactiv|embargo|medidas? cautelar|queja|reclamaci[oó]n|reclamable|apelaci[oó]n|intereses? moratorios?|actualizaci[oó]n de la deuda|orden(es)? de pago|resoluci[oó]n(es)? de (determinaci[oó]n|multa)|compensaci[oó]n|responsab(le|ilidad)(es)? solidari|domicilio fiscal|\\\\bruc\\\\b|nulidad|procedimiento (contencioso|no contencioso|de cobranza|de fiscalizaci[oó]n|tributario)|deuda tributaria|imputaci[oó]n|pago (con error|indebido)|medios probatorios|base presunta|presunci[oó]n|silencio administrativo|rectificatoria|recursos? impugnatorios?|inadmisib|intervenci[oó]n excluyente|tercer[ií]a|fedatario|acta probatoria|cierre de establecimiento|comiso|internamiento|obligaciones formales|beneficiarios? finales?|representante legal|extinci[oó]n de la deuda|cobranza|valores impugnados|recuperaci[oó]n onerosa|insolvencia|temas procesales|informaci[oó]n financiera|\\\\bcoa\\\\b|\\\\bdaot\\\\b|actualizaci[oó]n (excepcional )?de (las )?deudas'],\n  ['Otros tributarios', 'essalud|aportaciones|\\\\bonp\\\\b|sistema nacional de pensiones|seguridad social|regal[ií]as? mineras?|gravamen especial a la miner[ií]a|impuesto especial a la miner[ií]a|contribuci[oó]n (solidaria|al sencico|al senati)|sencico|senati|fonavi|aporte por regulaci[oó]n|derecho de vigencia|canon']\n].map(([n, s]) => [n, new RegExp(s)]);\n// Secciones de los boletines del Tribunal Fiscal (en mayúsculas al inicio de la sumilla): pesan 3.\nconst ENCABEZADOS_TRIB = [\n  ['Impuesto a la Renta', /IMPUESTO A LA RENTA/],\n  ['IGV / ISC', /IMPUESTO GENERAL A LAS VENTAS|IMPUESTO SELECTIVO|\\bIGV\\b|\\bISC\\b/],\n  ['Tributos municipales', /TEMAS MUNICIPALES|IMPUESTO PREDIAL|ARBITRIOS|ALCABALA|PATRIMONIO VEHICULAR|TRIBUTOS MUNICIPALES|IMPUESTO A LOS JUEGOS/],\n  ['Código Tributario', /QUEJAS?\\b|COBRANZA COACTIVA|TEMAS PROCESALES|INFRACCIONES|TEMAS DE FISCALIZACI[OÓ]N|TRANSMISI[OÓ]N Y EXTINCI[OÓ]N|RESPONSABILIDAD SOLIDARIA|PROCEDIMIENTO NO CONTENCIOSO|DEVOLUCI[OÓ]N|PRESCRIPCI[OÓ]N|FRACCIONAMIENTO|C[OÓ]DIGO TRIBUTARIO|NOTIFICACI[OÓ]N|DOMICILIO FISCAL/],\n  ['Aduanas', /ADUAN|[Aa]duaner/],\n  ['Detracciones, retenciones y percepciones', /DETRACCI|PERCEPCI|RETENCIONES DEL IGV|\\bSPOT\\b/],\n  ['Comprobantes, SIRE y libros', /COMPROBANTES DE PAGO|LIBROS Y REGISTROS|CAPACIDAD OPERATIVA/],\n  ['ITAN / ITF', /ACTIVOS NETOS|\\bITAN\\b|\\bITF\\b|TRANSACCIONES FINANCIERAS/],\n  ['Otros tributarios', /APORTACIONES|ESSALUD|\\bONP\\b|REGAL[IÍ]AS|SEGURIDAD SOCIAL|CONTRIBUCIONES SOCIALES|APORTES? POR REGULACI/]\n];\nconst REGLAS_LAB = [\n  ['Seguridad social (EsSalud, ONP, AFP)', /essalud|\\bonp\\b|\\bafp\\b|\\bspp\\b|\\bsnp\\b|pensi[oó]n|pensiones|previsional|seguridad social|19990|26790|sctr|seguro complementario/],\n  ['Seguridad y salud en el trabajo', /seguridad y salud|\\bsst\\b|29783|accidente|riesgos? laboral/],\n  ['Inspección y sanciones', /sunafil|inspecci[oó]n|multas?\\b|infracci[oó]n|28806|fiscalizaci[oó]n laboral|\\btfl\\b|sanci[oó]n/],\n  ['Despido', /despido|\\bcese\\b|extinci[oó]n|reposici[oó]n|hostilidad|indemnizaci[oó]n/],\n  ['Jornada y descansos', /jornada|horario|sobretiempo|horas extras|descanso|vacaci[oó]n|vacaciones|feriado|refrigerio|asistencia|licencia/],\n  ['Remuneraciones y beneficios sociales', /remuneraci|\\bcts\\b|tiempo de servicios|gratificaci|asignaci[oó]n familiar|utilidades|vida ley|m[ií]nima vital|\\brmv\\b|bonificaci|planillas?|boletas? de pago|prestaciones alimentarias|cr[eé]ditos laborales/],\n  ['Contrato de trabajo', /contratos?|modalidad|\\b728\\b|productividad y competitividad|intermediaci|tercerizaci|teletrabajo|formativas|extranjeros|\\bmype\\b|agrario|construcci[oó]n civil|trabajadores del hogar|r[eé]gimen laboral|reglamento interno|relaciones colectivas|sindica|igualdad|hostigamiento|procesal del trabajo|desnaturalizaci/]\n];\n// Tema principal (el de más coincidencias; en empate, el primero de la lista) y, si el texto trata\n// otro tema con fuerza (2 o más coincidencias y al menos la mitad que el principal, o empate), un segundo tema.\n// La pestaña Registro usa solo el principal; los accesos directos por tema usan ambos.\nfunction temasDe(texto, reglas, porDefecto, extra) {\n  const t = String(texto || '').toLowerCase();\n  const puntos = reglas\n    .map(([nombre, re]) => [nombre, (t.match(new RegExp(re.source, 'g')) || []).length + ((extra && extra[nombre]) || 0)])\n    .filter(p => p[1] > 0)\n    .sort((a, b) => b[1] - a[1]);\n  if (!puntos.length) return [porDefecto];\n  const temas = [puntos[0][0]];\n  if (puntos[1] && ((puntos[1][1] >= 2 && puntos[1][1] * 2 >= puntos[0][1]) || puntos[1][1] === puntos[0][1])) temas.push(puntos[1][0]);\n  return temas;\n}\nfunction numeroNorma(nombre) {\n  const m = nombre.match(/(D\\.\\s?S\\.|D\\.\\s?Leg\\.|D\\.\\s?L\\.|R\\.\\s?S\\.|R\\.\\s?M\\.|R\\.\\s?CNC|Ley|TUO del D\\. Leg\\.|Decreto Supremo|Decreto Legislativo|Resolución de Superintendencia)\\s*N?[°º.]*\\s*\\d{2,6}(-\\d{2,4})?(-[A-Z]{2,8})?/);\n  return m ? m[0].replace(/\\s+/g, ' ').trim() : '';\n}\n// Sentencias del TC y casaciones: \"Sentencia TC 04293-2012-PA-TC - sumilla\" o \"Casación 4392-2013-Lima - sumilla\" (con \"Laboral - \" delante en Laboral).\nfunction jurisprudencia(nombre) {\n  const base = nombre.replace(/^(Laboral|Tributario) - /, '');\n  const partes = base.split(' - ');\n  if (/^Sentencia TC\\b/i.test(base)) {\n    const num = partes[0].replace(/^Sentencia TC\\s*/i, '').replace(/-TC$/i, '/TC');\n    return { tipo: 'Sentencia TC', fuente: 'Tribunal Constitucional', numero: 'Exp. N.° ' + num, titulo: partes.slice(1).join(' - '), anio: (num.match(/-(\\d{4})-/) || [])[1] || '' };\n  }\n  if (/^Casaci[oó]n\\b/i.test(base)) {\n    const num = partes[0].replace(/^Casaci[oó]n\\s*(Laboral\\s*)?(N\\.?\\s*°?\\s*)?/i, '');\n    return { tipo: 'Casación', fuente: 'Poder Judicial', numero: 'Casación N.° ' + num, titulo: partes.slice(1).join(' - '), anio: (num.match(/-(\\d{4})/) || [])[1] || '' };\n  }\n  return null;\n}\nconst ORDEN_TIPO = { 'Norma': 0, 'Informe': 1, 'Informe MTPE': 1, 'RTF': 2, 'Resolución TFL': 3, 'Pleno': 4, 'Casación': 5, 'Sentencia TC': 6 };\nconst registros = [];\nconst omitidos = [];\nfor (const d of docs) {\n  const nombre = String(d.name || '').replace(/\\.pdf$/i, '');\n  if (/^00 - ÍNDICE|^Informes SUNAT( Aduanas)? - Índice/i.test(nombre)) { omitidos.push(nombre); continue; }\n  let r = null;\n  // R.S. de SUNAT: \"R.S. 002-2015 SUNAT - sumilla\" (PDF original o Doc con texto por OCR).\n  const mrs = d.carpeta === 'R.S. SUNAT' ? nombre.match(/^R\\.S\\. (\\d{2,6})-(20\\d\\d) SUNAT(?: - (.*))?$/) : null;\n  const mi = nombre.match(/^(Informe|Oficio|Carta) SUNAT (Aduanas )?(\\S+?)(?: - (.*))?$/);\n  const mr = nombre.match(/^RTF (\\d{5})-([0-9A-Z]{1,2})-(\\d{4})(?: \\(observancia obligatoria[^)]*\\))?(?: - (.*))?$/);\n  const jur = jurisprudencia(nombre);\n  if (mrs) {\n    const num = mrs[1], anio = mrs[2];\n    const sumilla = (mrs[3] || '').trim();\n    const temas = temasDe(sumilla, REGLAS_TRIB, 'Otros tributarios');\n    r = { materia: 'Tributario', tema: temas[0], temas, tipo: 'Norma', numero: 'R.S. N.° ' + num + '-' + anio + '/SUNAT', titulo: sumilla || 'Resolución de Superintendencia de SUNAT', fuente: 'SUNAT', link: 'https://www.sunat.gob.pe/legislacion/superin/' + anio + '/' + num + '.pdf', anio };\n  } else if (mi) {\n    const aduanas = !!mi[2];\n    const k = (aduanas ? 'AD:' : '') + mi[1].charAt(0) + mi[3];\n    const inf = info[k] || {};\n    const sumilla = (inf.conclusion || mi[4] || '').slice(0, 700);\n    const temas = aduanas ? ['Aduanas'] : temasDe(sumilla + ' ' + nombre, REGLAS_TRIB, 'Otros tributarios');\n    r = { materia: 'Tributario', tema: temas[0], temas, tipo: 'Informe', numero: mi[1] + ' N.° ' + mi[3].replace(/-SUNAT-/, '-SUNAT/'), titulo: sumilla, fuente: 'SUNAT', link: inf.url || d.webViewLink, anio: (mi[3].match(/-(\\d{4})-/) || [])[1] || '' };\n  } else if (mr) {\n    const sala = mr[2], anio = mr[3];\n    const obligatoria = /observancia obligatoria/i.test(nombre);\n    let titulo = (mr[4] || '').replace(/^Tribunal Fiscal$/i, '');\n    const desc = DESC[d.name] || '';\n    const sum = ((desc.match(/Sumilla:\\s*([\\s\\S]*?)(?:\\s*\\|\\s*Resumen del bolet|$)/) || [])[1] || '').trim();\n    let temaB = ((desc.match(/Tema:\\s*([^|]*)/) || [])[1] || '').trim();\n    if (temaB === '-') temaB = '';\n    const res = ((desc.match(/Resumen del bolet[ií]n[^:]*:\\s*([\\s\\S]*)$/) || [])[1] || '').trim();\n    let temas;\n    if (sala === 'A') temas = ['Aduanas'];\n    else {\n      const extra = sala === 'Q' ? { 'Código Tributario': 1 } : {};\n      const cabeza = temaB + ' ' + sum.slice(0, 110) + ' ' + titulo.slice(0, 110);\n      for (const [tema, re] of ENCABEZADOS_TRIB) if (re.test(cabeza)) extra[tema] = (extra[tema] || 0) + 3;\n      temas = temasDe(titulo + ' ' + sum + ' ' + temaB, REGLAS_TRIB, null, extra);\n      if (!temas[0] && res) temas = temasDe(res, REGLAS_TRIB, null);\n      if (!temas[0]) temas = [sala === 'Q' ? 'Código Tributario' : 'Otros tributarios'];\n    }\n    if (!titulo && /^[0-9IVX]*\\.?\\s*[A-ZÁÉÍÓÚÑ]/.test(sum)) titulo = sum.replace(/^\\d+\\s+/, '').replace(/^[IVX]+\\.\\s+/, '').slice(0, 300);\n    r = { materia: 'Tributario', tema: temas[0], temas, tipo: 'RTF', numero: 'RTF N.° ' + mr[1] + '-' + sala + '-' + anio + (obligatoria ? ' (observancia obligatoria)' : ''), titulo: titulo || 'Resolución del Tribunal Fiscal', fuente: 'Tribunal Fiscal', link: 'https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/' + anio + '/' + sala + '/' + anio + '_' + sala + '_' + mr[1] + '.pdf', anio };\n  } else if (d.materia === 'Tributario') {\n    const sala = nombre.match(/Acuerdos de Sala Plena (\\d{4})/);\n    if (jur) {\n      const temas = temasDe(nombre, REGLAS_TRIB, jur.tipo === 'Casación' ? 'Código Tributario' : 'Otros tributarios');\n      r = Object.assign({ materia: 'Tributario', tema: temas[0], temas, link: d.webViewLink }, jur);\n    } else if (/^RTF - Boletín/i.test(nombre)) {\n      r = { materia: 'Tributario', tema: 'Otros tributarios', temas: ['Otros tributarios'], tipo: 'RTF', numero: nombre.replace(/^RTF - /, '').replace(/ \\(Tribunal Fiscal, MEF\\)$/, ''), titulo: 'Boletín con resúmenes de RTF por tema', fuente: 'Tribunal Fiscal', link: d.webViewLink, anio: (nombre.match(/20\\d\\d/) || [''])[0] };\n    } else if (sala) {\n      r = { materia: 'Tributario', tema: 'Código Tributario', temas: ['Código Tributario'], tipo: 'RTF', numero: 'Acuerdos de Sala Plena ' + sala[1], titulo: 'Acuerdos de Sala Plena del Tribunal Fiscal y criterios de observancia obligatoria ' + sala[1], fuente: 'Tribunal Fiscal', link: d.webViewLink, anio: sala[1] };\n    } else {\n      const temas = temasDe(nombre, REGLAS_TRIB, 'Otros tributarios');\n      r = { materia: 'Tributario', tema: temas[0], temas, tipo: 'Norma', numero: numeroNorma(nombre), titulo: nombre, fuente: 'SUNAT', link: d.webViewLink, anio: '' };\n    }\n  } else if (d.materia === 'Laboral') {\n    if (jur) {\n      const temas = temasDe(nombre, REGLAS_LAB, 'Otros laborales');\n      r = Object.assign({ materia: 'Laboral', tema: temas[0], temas, link: d.webViewLink }, jur);\n    } else {\n      let tipo = 'Norma', fuente = 'El Peruano';\n      // Informes del MTPE: \"Laboral - <Tema> - Informe MTPE 123-2019-MTPE-2-14 - <conclusión> (gob.pe)\".\n      const mim = nombre.match(/\\bInforme MTPE (\\d\\S*)/i);\n      if (mim) { tipo = 'Informe MTPE'; fuente = 'MTPE'; }\n      else if (/Precedente TFL|SUNAFIL-TFL/i.test(nombre)) { tipo = 'Resolución TFL'; fuente = 'SUNAFIL'; }\n      else if (/Pleno/i.test(nombre)) { tipo = 'Pleno'; fuente = /compilaci[oó]n MTPE|MTPE/i.test(nombre) ? 'MTPE' : (/El Peruano/i.test(nombre) ? 'El Peruano' : 'Poder Judicial'); }\n      else if (/Compendio MTPE|Compilaci[oó]n MTPE|MTPE/i.test(nombre)) { fuente = 'MTPE'; }\n      const temas = tipo === 'Resolución TFL' ? temasDe(nombre, REGLAS_LAB, 'Inspección y sanciones', { 'Inspección y sanciones': 1 }) : tipo === 'Pleno' ? ['Otros laborales'] : temasDe(nombre, REGLAS_LAB, 'Otros laborales');\n      const mt = nombre.match(/\\d{3}-\\d{4}-SUNAFIL-TFL/);\n      const num = tipo === 'Informe MTPE' ? 'Informe N.° ' + mim[1] : tipo === 'Resolución TFL' ? (mt ? 'Resolución de Sala Plena N.° ' + mt[0].replace('-SUNAFIL-TFL', '-SUNAFIL/TFL') : '') : numeroNorma(nombre);\n      r = { materia: 'Laboral', tema: temas[0], temas, tipo, numero: num, titulo: nombre.replace(/^(Laboral|Pensiones|Seguridad social) - /, ''), fuente, link: d.webViewLink, anio: (num.match(/20\\d\\d/) || [''])[0] };\n    }\n  }\n  if (r) { r.archivo = d.name; r.id = d.id; registros.push(r); }\n}\nregistros.sort((a, b) => (a.materia === b.materia ? 0 : a.materia === 'Tributario' ? -1 : 1) || (ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo]) || String(b.anio).localeCompare(String(a.anio)) || a.numero.localeCompare(b.numero));\nconst filas = registros.map((r, i) => [i + 1, r.materia, r.tema, r.tipo, r.numero, r.titulo, r.fuente, r.link, r.archivo]);\nconst cuenta = campo => registros.reduce((m, r) => { const k = r.materia + ' | ' + r[campo]; m[k] = (m[k] || 0) + 1; return m; }, {});\nconst resumen = {\n  por_carpeta: porCarpeta,\n  total: registros.length,\n  filas_escritas: ESCRIBIR ? filas.length : 0,\n  omitidos: omitidos.length,\n  rtf_con_descripcion: Object.keys(DESC).length,\n  por_tipo: cuenta('tipo'),\n  por_tema: cuenta('tema'),\n  por_fuente: cuenta('fuente'),\n  rtf_obligatorias: registros.filter(r => /observancia obligatoria/.test(r.numero)).length,\n  informes_sin_url_oficial: registros.filter(r => r.tipo === 'Informe' && !/sunat\\.gob\\.pe/.test(r.link)).length,\n  informes_mtpe: registros.filter(r => r.tipo === 'Informe MTPE').length,\n  rs_sunat: registros.filter(r => /^R\\.S\\. N\\.° \\d+-\\d{4}\\/SUNAT$/.test(r.numero)).length,\n  con_dos_temas: registros.filter(r => r.temas.length > 1).length,\n  informes_en_indices_sunat: Object.keys(info).length,\n  indices_sunat_sin_leer: indicesSinLeer\n};\n// Para los accesos directos de \"Base Normativa - Por tema\".\nconst accesos = registros.map(r => ({ id: r.id, nombre: r.archivo, materia: r.materia, temas: r.temas, tipo: r.tipo }));\nreturn [{ json: { escribir: ESCRIBIR, filas_a_agregar: Math.max(0, 4 + filas.length - 1000 + 5), filas, resumen, accesos } }];\n"
+      }
+    },
+    {
+      "id": "b6b55841YOUR_ID",
+      "name": "¿Escribir en la hoja?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.escribir }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "36271a8aYOUR_ID",
+      "name": "Agregar filas si faltan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: [{ appendDimension: { sheetId: 1234567890, dimension: \"ROWS\", length: Math.max(1, 4 + $('Clasificar documentos').first().json.filas.length + 5 - Number(String($json.clearedRange || '').split(':').pop().replace(/\\D/g, '') || 0)) } }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "61065968YOUR_ID",
+      "name": "Limpiar filas del registro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/Registro!A5:I20000:clear",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "881df712YOUR_ID",
+      "name": "Escribir registro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/Registro!A5:I{{ 4 + $('Clasificar documentos').first().json.filas.length }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "valueInputOption",
+              "value": "RAW"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: $('Clasificar documentos').first().json.filas.map(f => { const MAPA = {\"002-2000\":\"2000/002.htm\",\"109-2000\":\"2000/109.htm\",\"024-2002\":\"2002/024.htm\",\"037-2002\":\"2002/037.htm\",\"093-2002\":\"2002/093.htm\",\"128-2002\":\"2002/128.htm\",\"203-2003\":\"2003/203.htm\",\"157-2004\":\"2004/157.htm\",\"158-2004\":\"2004/158.htm\",\"216-2004\":\"2004/216.htm\",\"071-2005\":\"2005/071.htm\",\"234-2005\":\"2005/234.htm\",\"010-2006\":\"2006/010.htm\",\"058-2006\":\"2006/058.htm\",\"234-2006\":\"2006/234.htm\",\"013-2007\":\"2007/013.htm\",\"057-2007\":\"2007/057.htm\",\"175-2007\":\"2007/175.htm\",\"014-2008\":\"2008/014.htm\",\"014-2009\":\"2009/014.pdf\",\"286-2009\":\"2009/286-09.pdf\",\"188-2010\":\"2010/188-10.pdf\",\"260-2009\":\"2009/260-09.pdf\"}; const g = f.map((v, i) => (i === 7 && typeof v === 'string') ? v.replace(/(\\/legislacion\\/superin\\/(\\d{4})\\/)(\\d{2,6})\\.pdf$/, '$1$3-$2.pdf') : v); const a = String(g[8] || '').match(/^R\\.S\\. (\\d{2,6})-(20\\d\\d) SUNAT - (Anexos?)(?: (\\S+))? - /); if (a) { const et = a[3] + (a[4] ? ' ' + a[4] : ''); const arch = (a[1] === '162' && a[2] === '2015' && a[4] === '1-2') ? 'anexo1-2_162-2015' : a[3].toLowerCase() + (a[4] || '') + ((a[1] === '169' && a[2] === '2015') ? '-rs' : '-') + a[1] + '-' + a[2]; g[7] = 'https://www.sunat.gob.pe/legislacion/superin/' + a[2] + '/' + arch + '.pdf'; g[4] = g[4] + ' - ' + et; } else { const b = String(g[8] || '').match(/^R\\.S\\. (\\d{2,6}-20\\d\\d) SUNAT - /); if (b && MAPA[b[1]]) g[7] = 'https://www.sunat.gob.pe/legislacion/superin/' + MAPA[b[1]]; } return g; }) }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "6a7ec222YOUR_ID",
+      "name": "Resumen para revisar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json.resumen }];"
+      }
+    },
+    {
+      "id": "1412f732YOUR_ID",
+      "name": "Listar Tributario",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "833d277eYOUR_ID",
+      "name": "Listar Informes SUNAT",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "0f7bdc6dYOUR_ID",
+      "name": "Listar RTF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "f244963dYOUR_ID",
+      "name": "Listar Laboral",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "ddec34baYOUR_ID",
+      "name": "Buscar carpetas y accesos por tema",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        480
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "properties has { key='basePorTema' and value='si' } and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken, files(id,name,mimeType,parents,properties)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 30
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "00be9b9bYOUR_ID",
+      "name": "Comparar accesos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        480
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sincroniza los accesos directos de \"Base Normativa - Por tema\" con la clasificación de los documentos.\n// Crea los que faltan y manda a la papelera los que sobran. Solo toca accesos directos creados por este flujo.\nconst SOLO_MATERIA = ''; // '' = todas. 'Laboral' o 'Tributario' para probar: en ese modo no se quita nada.\nconst PERMITIR_BORRADO_MASIVO = false; // true solo para un cambio de reglas revisado; volver a false después\nconst MATERIA = { Tributario: '01_Tributario', Laboral: '02_Laboral' };\nconst TEMAS = {\n  Tributario: ['Código Tributario', 'Impuesto a la Renta', 'IGV / ISC', 'ITAN / ITF', 'Aduanas', 'Tributos municipales', 'Detracciones, retenciones y percepciones', 'Comprobantes, SIRE y libros', 'Otros tributarios'],\n  Laboral: ['Contrato de trabajo', 'Remuneraciones y beneficios sociales', 'Jornada y descansos', 'Despido', 'Seguridad y salud en el trabajo', 'Inspección y sanciones', 'Seguridad social (EsSalud, ONP, AFP)', 'Otros laborales']\n};\nconst TIPO = { Informe: 'Informe SUNAT' };\nconst carpetas = {};\nconst actuales = [];\nfor (const it of $input.all()) {\n  for (const f of (it.json.files || [])) {\n    const p = f.properties || {};\n    if (f.mimeType === 'application/vnd.google-apps.folder' && p.ruta) carpetas[p.ruta] = f.id;\n    else if (f.mimeType === 'application/vnd.google-apps.shortcut' && p.origen) actuales.push(f);\n  }\n}\nif (!carpetas.raiz) throw new Error('No existe la carpeta Base Normativa - Por tema: hay que crearla antes de sincronizar los accesos directos.');\nconst accesos = ($('Clasificar documentos').first().json.accesos || []).filter(a => !SOLO_MATERIA || a.materia === SOLO_MATERIA);\nif (!accesos.length) throw new Error('La clasificación no trajo documentos: no se toca ningún acceso directo.');\nconst deseados = new Map();\nconst sinCarpeta = {};\nfor (const a of accesos) {\n  if (!a.id || !MATERIA[a.materia]) continue;\n  for (const tema of (a.temas || [])) {\n    const i = TEMAS[a.materia].indexOf(tema);\n    const ruta = MATERIA[a.materia] + ' > ' + (i < 0 ? tema : String(i + 1).padStart(2, '0') + '_' + tema) + ' > ' + (TIPO[a.tipo] || a.tipo);\n    const carpeta = carpetas[ruta];\n    if (!carpeta) { sinCarpeta[ruta] = (sinCarpeta[ruta] || 0) + 1; continue; }\n    deseados.set(a.id + '|' + carpeta + '|' + a.nombre, { nombre: a.nombre, carpeta, destino: a.id });\n  }\n}\nconst vistos = new Set();\nconst quitar = [];\nfor (const f of actuales) {\n  const k = f.properties.origen + '|' + ((f.parents || [])[0] || '') + '|' + f.name;\n  if (deseados.has(k) && !vistos.has(k)) vistos.add(k);\n  else if (!SOLO_MATERIA) quitar.push(f.id);\n}\nif (quitar.length > 500 && !PERMITIR_BORRADO_MASIVO) throw new Error('Se quitarían ' + quitar.length + ' accesos directos. Si el cambio es intencional, pon PERMITIR_BORRADO_MASIVO = true en este nodo.');\nconst crear = [];\nfor (const [k, v] of deseados) if (!vistos.has(k)) crear.push(v);\nconst salida = crear.map(c => ({ json: Object.assign({ accion: 'crear' }, c) }))\n  .concat(quitar.map(id => ({ json: { accion: 'quitar', id } })));\nsalida.push({ json: { accion: 'resumen', modo_prueba: SOLO_MATERIA || 'no', documentos: accesos.length, accesos_esperados: deseados.size, ya_existian: vistos.size, por_crear: crear.length, por_quitar: quitar.length, sin_carpeta: sinCarpeta } });\nreturn salida;"
+      }
+    },
+    {
+      "id": "06226368YOUR_ID",
+      "name": "¿Crear o quitar?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1792,
+        480
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ ({ crear: 0, quitar: 1, resumen: 2 })[$json.accion] }}"
+      }
+    },
+    {
+      "id": "31108136YOUR_ID",
+      "name": "Crear acceso directo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.nombre, mimeType: 'application/vnd.google-apps.shortcut', parents: [$json.carpeta], shortcutDetails: { targetId: $json.destino }, properties: { basePorTema: 'si', origen: $json.destino } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 3,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f7793b3dYOUR_ID",
+      "name": "Esperar y reintentar acceso",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        400
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 60,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "936f6657YOUR_ID",
+      "name": "Reintentar acceso directo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?fields=id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Comparar accesos').item.json.nombre, mimeType: 'application/vnd.google-apps.shortcut', parents: [$('Comparar accesos').item.json.carpeta], shortcutDetails: { targetId: $('Comparar accesos').item.json.destino }, properties: { basePorTema: 'si', origen: $('Comparar accesos').item.json.destino } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 3,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "00945698YOUR_ID",
+      "name": "Registrar error de acceso",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2688,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "documento",
+              "value": "={{ $('Comparar accesos').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "error",
+              "value": "={{ String($json.error?.message ?? JSON.stringify($json.error ?? $json)).slice(0, 160) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b98e0fa3YOUR_ID",
+      "name": "Quitar acceso obsoleto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        600
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}?fields=id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"trashed\": true}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b2ecad95YOUR_ID",
+      "name": "Resumen de accesos",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        780
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4690b16eYOUR_ID",
+      "name": "Descripciones RTF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        208
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken, files(name,description)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "executeOnce": true
+    },
+    {
+      "id": "bba7ea2bYOUR_ID",
+      "name": "Listar R.S. SUNAT",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        400
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "442e8f47YOUR_ID",
+      "name": "Desde la actualización mensual",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        -224
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "origen",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4b7a164YOUR_ID",
+      "name": "Resultado para el informe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        780
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Resultado para la actualización mensual: qué se escribió en la pestaña Registro y cómo quedaron los accesos por tema.\nconst c = $('Clasificar documentos').first().json;\nconst a = $input.first().json || {};\nconst leer = (nodo, f) => { try { return f($(nodo).all().map(x => x.json)); } catch (e) { return null; } };\nconst r = c.resumen || {};\nreturn [{ json: {\n  paso: 'Registro y Por tema',\n  documentos_clasificados: r.total,\n  por_carpeta: r.por_carpeta,\n  filas_escritas_en_registro: leer('Escribir registro', xs => (xs[0] || {}).updatedRows) || 0,\n  por_tipo: r.por_tipo,\n  accesos_por_tema: {\n    esperados: a.accesos_esperados, ya_existian: a.ya_existian, por_crear: a.por_crear, por_quitar: a.por_quitar,\n    creados: (leer('Crear acceso directo', xs => xs.filter(x => x.id).length) || 0) + (leer('Reintentar acceso directo', xs => xs.filter(x => x.id).length) || 0),\n    quitados: leer('Quitar acceso obsoleto', xs => xs.filter(x => x.id).length) || 0,\n    errores: leer('Registrar error de acceso', xs => xs) || [],\n    temas_sin_carpeta: a.sin_carpeta\n  }\n} }];\n"
+      }
+    },
+    {
+      "id": "cbf7b5f5YOUR_ID",
+      "name": "Direcciones de índices SUNAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        -448
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Direcciones de los índices anuales de informes SUNAT (tributarios y de aduanas), de 2015 al año en curso.\n// Se bajan en el nodo siguiente, de a dos con pausas, para no pasar el límite de 60 s de los nodos de código.\nconst ANIO_ACTUAL = new Date(Date.now() - 5 * 3600 * 1000).getUTCFullYear();\nconst salida = [];\nfor (let anio = 2015; anio <= ANIO_ACTUAL; anio++) {\n  for (const aduanas of [false, true]) {\n    const url = aduanas\n      ? 'https://www.sunat.gob.pe/legislacion/oficiosAd/' + anio + (anio <= 2019 ? '/informes/indinf.htm' : '/indinf.htm')\n      : 'https://www.sunat.gob.pe/legislacion/oficios/' + anio + '/indcor.htm';\n    salida.push({ json: { anio, aduanas, url } });\n  }\n}\nreturn salida;\n"
+      }
+    },
+    {
+      "id": "a1520547YOUR_ID",
+      "name": "Bajar índices SUNAT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1232,
+        -448
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 3000
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "b4c06324YOUR_ID",
+      "name": "Pausa de 5 s (índices)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1456,
+        -448
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "243e79f9YOUR_ID",
+      "name": "Leer índices SUNAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -448
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lee los índices anuales de SUNAT ya descargados y arma, por número de informe, la URL oficial, la conclusión y la fecha.\nconst ENT = { nbsp: ' ', amp: '&', deg: '°', ordm: 'º', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', ntilde: 'ñ', ldquo: '“', rdquo: '”' };\nconst limpiar = s => s.replace(/<[^>]+>/g, ' ').replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(Number(n))).replace(/&([a-zA-Z]+);/g, (m, n) => ENT[n] !== undefined ? ENT[n] : m).replace(/\\s+/g, ' ').trim();\nconst dirs = $('Direcciones de índices SUNAT').all().map(x => x.json);\nconst info = {};\nconst leidos = [];\nconst sin_leer = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  let src = dirs[i] || {};\n  try { src = $('Direcciones de índices SUNAT').itemMatching(i).json || src; } catch (e) {}\n  const etiqueta = src.anio + (src.aduanas ? ' aduanas' : '');\n  if (!items[i].binary || !items[i].binary.data) { sin_leer.push(etiqueta); continue; }\n  let html = '';\n  try {\n    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    html = buf.toString('utf8');\n    if (html.includes('�')) html = buf.toString('latin1');\n  } catch (e) { sin_leer.push(etiqueta); continue; }\n  const dir = String(src.url || '').replace(/[^\\/]+$/, '');\n  let n = 0;\n  for (const fila of (html.match(/<tr[\\s\\S]*?<\\/tr>/gi) || [])) {\n    const e = fila.match(/href=\"([^\"]+\\.pdf)\"[^>]*>([\\s\\S]*?)<\\/a>/i);\n    if (!e) continue;\n    const href = e[1].trim();\n    const pdf = /^https?:/i.test(href) ? href : (href.startsWith('../') ? dir.replace(/[^\\/]+\\/$/, '') + href.slice(3) : dir + href.replace(/^\\.\\//, ''));\n    const m = limpiar(e[2]).match(/^(informe|carta|oficio)\\s*n[^\\d]*(.+)$/i);\n    if (!m) continue;\n    const cuerpo = m[2].replace(/\\s*-\\s*/g, '-').replace(/\\s*\\/\\s*/g, '/').replace(/\\s+/g, '').toUpperCase().replace(/^0+(\\d{6})-/, '$1-');\n    const celdas = (fila.match(/<td[\\s\\S]*?<\\/td>/gi) || []).map(limpiar);\n    const k = (src.aduanas ? 'AD:' : '') + m[1].charAt(0).toUpperCase() + cuerpo.replace(/\\//g, '-');\n    if (!info[k]) { info[k] = { url: pdf, conclusion: celdas[1] || '', fecha: celdas[2] || '' }; n++; }\n  }\n  leidos.push(etiqueta + ': ' + n);\n}\nreturn [{ json: { info, informes_en_indices: Object.keys(info).length, indices_leidos: leidos, indices_sin_leer: sin_leer } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Clasificar documentos": {
+      "main": [
+        [
+          {
+            "node": "¿Escribir en la hoja?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Resumen para revisar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Buscar carpetas y accesos por tema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar registro": {
+      "main": [
+        [
+          {
+            "node": "Listar Tributario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Tributario": {
+      "main": [
+        [
+          {
+            "node": "Listar Informes SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Informes SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Listar RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar RTF": {
+      "main": [
+        [
+          {
+            "node": "Listar Laboral",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Escribir en la hoja?": {
+      "main": [
+        [
+          {
+            "node": "Limpiar filas del registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar filas del registro": {
+      "main": [
+        [
+          {
+            "node": "Agregar filas si faltan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agregar filas si faltan": {
+      "main": [
+        [
+          {
+            "node": "Escribir registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar carpetas y accesos por tema": {
+      "main": [
+        [
+          {
+            "node": "Comparar accesos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparar accesos": {
+      "main": [
+        [
+          {
+            "node": "¿Crear o quitar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear o quitar?": {
+      "main": [
+        [
+          {
+            "node": "Crear acceso directo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quitar acceso obsoleto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resumen de accesos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear acceso directo": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Esperar y reintentar acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar y reintentar acceso": {
+      "main": [
+        [
+          {
+            "node": "Reintentar acceso directo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reintentar acceso directo": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Registrar error de acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Laboral": {
+      "main": [
+        [
+          {
+            "node": "Listar R.S. SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar R.S. SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Descripciones RTF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Desde la actualización mensual": {
+      "main": [
+        [
+          {
+            "node": "Listar Tributario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumen de accesos": {
+      "main": [
+        [
+          {
+            "node": "Resultado para el informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descripciones RTF": {
+      "main": [
+        [
+          {
+            "node": "Direcciones de índices SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Direcciones de índices SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Bajar índices SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bajar índices SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Pausa de 5 s (índices)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pausa de 5 s (índices)": {
+      "main": [
+        [
+          {
+            "node": "Leer índices SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer índices SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Clasificar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

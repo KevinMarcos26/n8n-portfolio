@@ -1,0 +1,417 @@
+{
+  "name": "Reconciliación nocturna de encuestas (Airtable→Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 23
+            }
+          ]
+        }
+      },
+      "id": "b54dc1c0YOUR_ID",
+      "name": "Disparador nocturno",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.recon = [];\nconst BASE = 'YOUR_AIRTABLE_ID';\nconst tablas = [\n  { name: 'Encuesta al Docente - Talleres (9c)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta al Docente - Talleres (9c)' },\n  { name: 'Encuesta al Docente - Especializaciones (11c)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta al Docente - Especializaciones (11c)' },\n  { name: 'Encuesta al Docente - Talleres (10c)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta al Docente - Talleres (10c)' },\n  { name: 'Encuesta al Docente - Talleres (13c)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta al Docente - Talleres (13c)' },\n  { name: 'Encuesta al Docente - Especializaciones (13c)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta al Docente - Especializaciones (13c)' },\n  { name: 'Encuesta Final - IA Contable', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Final - IA Contable' },\n  { name: 'Encuesta Inicial - IA Contable', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Inicial - IA Contable' },\n  { name: 'Encuesta Inicial (genérica)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Inicial (genérica)' },\n  { name: 'Encuesta Final (genérica)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Final (genérica)' },\n  { name: 'Encuesta Inicial - NIIF', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Inicial - NIIF' },\n  { name: 'Encuesta Final - ACCA FR (Auditoría Financiera Internacional)', tableId: 'YOUR_AIRTABLE_ID', sheetName: 'Encuesta Final (genérica)' }\n];\nreturn tablas.map(t => ({ json: { baseId: BASE, name: t.name, tableId: t.tableId, sheetName: t.sheetName } }));"
+      },
+      "id": "7fba1c1fYOUR_ID",
+      "name": "Tablas a revisar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst recon = Array.isArray(sd.recon) ? sd.recon : [];\nconst cargadas = sd.cargadas || 0;\nconst fecha = DateTime.now().setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm');\nconst esRevisar = (r) => r.errorRead || (r.totalAirtable === 0 && r.totalSheet > 0);\nconst conCargas = recon.filter(r => !esRevisar(r) && r.faltan > 0);\nconst noVerificables = recon.filter(r => esRevisar(r));\nconst hay = conCargas.length > 0;\nconst hayNV = noVerificables.length > 0;\nconst banner = (cargadas > 0)\n  ? '<div style=\"background:#e9f8ee;border:1px solid #b6e3c6;border-radius:6px;padding:10px 12px;margin:8px 0 14px;font-size:13px;color:#13502b\">✅ <b>Carga automática activa.</b> En esta corrida se cargaron <b>' + cargadas + '</b> respuesta(s) que faltaban, directo al consolidado.</div>'\n  : '<div style=\"background:#e9f8ee;border:1px solid #b6e3c6;border-radius:6px;padding:10px 12px;margin:8px 0 14px;font-size:13px;color:#13502b\">✅ <b>Carga automática activa.</b> No había respuestas pendientes de cargar.</div>';\nconst filas = recon.map(r => {\n  let estado, bg;\n  if (esRevisar(r)) { estado = '⛔ No verificable (revisar acceso)'; bg = '#fff7e6'; }\n  else if (r.faltan > 0) { estado = '✅ ' + r.faltan + ' cargada(s)'; bg = '#eef9f0'; }\n  else { estado = '✅ OK'; bg = '#ffffff'; }\n  return '<tr style=\"background:' + bg + '\"><td style=\"padding:6px 10px;border:1px solid #ddd\">' + r.tabla + '</td><td style=\"padding:6px 10px;border:1px solid #ddd;text-align:center\">' + r.totalAirtable + '</td><td style=\"padding:6px 10px;border:1px solid #ddd;text-align:center\">' + r.totalSheet + '</td><td style=\"padding:6px 10px;border:1px solid #ddd\">' + estado + '</td></tr>';\n}).join('');\nlet detalle = '';\nif (hay) {\n  detalle = conCargas.map(r => {\n    const items = (r.faltantes || []).map(f => '<li><code style=\"font-size:11px;color:#117a3d\">' + f.id + '</code>' + (f.info ? ' — ' + f.info : '') + '</li>').join('');\n    return '<p style=\"margin:6px 0 2px\"><b>' + r.tabla + '</b> — ' + r.faltan + ' cargada(s):</p><ul style=\"margin:2px 0 10px\">' + items + '</ul>';\n  }).join('');\n}\nlet nvTxt = '';\nif (hayNV) {\n  nvTxt = '<h3 style=\"margin:16px 0 6px\">Tablas no verificables</h3><p style=\"margin:4px 0;color:#8a6d00\">No se pudo leer estas tablas en Airtable (revisar permisos del token/credencial):</p><ul>' + noVerificables.map(r => '<li>' + r.tabla + '</li>').join('') + '</ul>';\n}\nconst subject = hay ? ('✅ Carga automática encuestas: ' + cargadas + ' cargada(s) (' + fecha + ')') : (hayNV ? ('⛔ Encuestas: todo al día, ' + noVerificables.length + ' no verificable(s) (' + fecha + ')') : ('✅ Encuestas: todo al día (' + fecha + ')'));\nconst html = '<div style=\"font-family:Arial,sans-serif;color:#222;max-width:720px\">' +\n  '<h2 style=\"margin:0 0 4px\">Reconciliación de encuestas — Academia</h2>' +\n  '<p style=\"color:#555;margin:0 0 4px\">Revisión automática Airtable → Google Sheets del ' + fecha + ' (hora Lima). Compara cada tabla con su pestaña y carga las respuestas que falten.</p>' +\n  banner +\n  '<table style=\"border-collapse:collapse;font-size:13px;width:100%\">' +\n  '<tr style=\"background:#f3f3f3\"><th style=\"padding:6px 10px;border:1px solid #ddd;text-align:left\">Tabla / Encuesta</th><th style=\"padding:6px 10px;border:1px solid #ddd\">En Airtable</th><th style=\"padding:6px 10px;border:1px solid #ddd\">En Sheet (antes)</th><th style=\"padding:6px 10px;border:1px solid #ddd;text-align:left\">Estado</th></tr>' +\n  filas + '</table>' +\n  (hay ? ('<h3 style=\"margin:16px 0 6px\">Respuestas cargadas automáticamente</h3>' + detalle) : '') +\n  nvTxt +\n  (!hay && !hayNV ? '<p style=\"margin:12px 0\">✅ Todas las respuestas de Airtable ya estaban en su planilla.</p>' : '') +\n  '<p style=\"color:#999;font-size:11px;margin-top:16px\">Rutina automática: Reconciliación nocturna de encuestas (n8n). Corre cada noche 23:00 hora Lima y carga las faltantes.</p></div>';\nreturn [{ json: { subject: subject, html: html, cargadas: cargadas } }];"
+      },
+      "id": "355986efYOUR_ID",
+      "name": "Armar reporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "d09c792dYOUR_ID",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        368
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Por tabla').item.json.sheetName }}"
+        },
+        "options": {}
+      },
+      "id": "9511526cYOUR_ID",
+      "name": "Sheets pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        176
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $('Por tabla').item.json;\nconst tableId = meta.tableId;\nlet recs = [];\ntry { recs = $('Airtable registros').all(); } catch (e) { recs = []; }\nconst errorRead = recs.some(x => x && x.json && x.json.error !== undefined);\nlet headers = [];\ntry { const h = $('Leer encabezados').all(); if (h && h.length && h[0].json && Array.isArray(h[0].json.values) && h[0].json.values.length) headers = h[0].json.values[0]; } catch (e) { headers = []; }\nlet sheetRows = [];\ntry { sheetRows = $('Sheets pestaña').all(); } catch (e) { sheetRows = []; }\nconst sheetIds = new Set();\nfor (const row of sheetRows) { const v = row.json ? row.json['airtable_id'] : undefined; if (v !== undefined && v !== null && String(v).trim() !== '') sheetIds.add(String(v).trim()); }\nconst CFG = {\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta al Docente - Talleres', form: 'Encuesta al Docente - Talleres (9c) (Airtable)', tipo: 'Taller', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta al Docente - Especializaciones', form: 'Encuesta al Docente - Especializaciones (11c) (Airtable)', tipo: 'Especialización', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta al Docente - Talleres', form: 'Encuesta al Docente - Talleres (10c) (Airtable)', tipo: 'Taller', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta al Docente - Talleres', form: 'Encuesta al Docente - Talleres (13c) (Airtable)', tipo: 'Taller', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta al Docente - Especializaciones', form: 'Encuesta al Docente - Especializaciones (13c) (Airtable)', tipo: 'Especialización', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Final - IA Contable', form: 'Encuesta Final - IA Contable (Airtable)', tipo: 'Especialización', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Inicial - IA Contable', form: 'Encuesta Inicial - IA Contable (Airtable)', tipo: 'Especialización', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Inicial (genérica)', form: 'Encuesta Inicial (genérica) (Airtable)', tipo: 'Especialización', curso: 'prog' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Final (genérica)', form: 'Encuesta Final (genérica) (Airtable)', tipo: 'Especialización', curso: 'prog' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Inicial - NIIF', form: 'Encuesta Inicial - NIIF (Airtable)', tipo: 'Especialización', curso: 'ct' },\n  'YOUR_AIRTABLE_ID': { cat: 'Encuesta Final (genérica)', form: 'Encuesta Final - Auditoría Financiera Internacional (ACCA FR) (Airtable)', tipo: 'Especialización', curso: 'ct' }\n};\nconst AF = {\n  'YOUR_AIRTABLE_ID': ['Marca temporal','Alumno','¿Qué tan probable es que recomiendes este Módulo a un colega contador, auditor o profesional financiero? Escala: 0 – Nada probable 5 – Totalmente probable','¿Qué fue lo más valioso de esta sesión de la especialización, para tu dominio de las NIIF?','¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico de la clase? Escala: 0 – Bajo desempeño 5 – Excelente desempeño','¿Qué tan claro y comprensible te resultó el contenido proporcionado en esta sesión? Escala: 0 – No cumplió mis expectativas 5 – Superó mis expectativas','¿Qué tan aplicable es lo aprendido en módulo a tu trabajo actual (empresa, estudio contable o consultoría)? Escala: 0 – Nada aplicable 5 – Totalmente aplicable','¿El profesor respondió con solvencia las dudas planteadas? Escala: 0 – No quedé conforme con sus respuestas 5 – Si, conoce ampliamente el tema','¿Cómo calificarías la organización, seguimiento y soporte brindado por tu Coordinador Académico (materiales oportunos en la plataforma, comunicaciones y atención por WhatsApp/correo o llamadas)? Escala: 0 – Deficiente 5 – Excelente','¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA?','¿Qué sugerencias o comentarios nos ayudarían a mejorar este módulo o los siguientes? (Respuesta abierta)'],\n  'YOUR_AIRTABLE_ID': ['Marca temporal','Ingrese su N° de DNI','¿Qué tan probable es que recomiendes este Webinar a un colega contador, auditor o profesional financiero? (0-5)','¿Qué fue lo más valioso del Webinar, para tu desarrollo profesional?','¿Cómo calificarías a la docente por su dominio técnico, claridad y enfoque práctico del Webinar? (0-5)','¿Qué tan claro y comprensible te resultó el contenido teórico y práctico del Webinar (normativa, casos, ejemplos)? (0-5)','¿Qué tan aplicable es lo aprendido en este Webinar a tu trabajo actual (empresa, estudio contable o consultoría)? (0-5)','¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales?','¿Qué sugerencias o comentarios nos ayudarían a mejorar este Webinar o los siguientes?','¿Qué temas recomiendas para tu siguiente capacitación?'],\n  'YOUR_AIRTABLE_ID': ['Marca temporal','Alumno','¿Cómo valorarías tu experiencia general durante el programa?','¿Qué tan útiles te resultaron los contenidos de Auditoría Financiera Internacional aplicados a la contabilidad y finanzas (tus necesidades)?','¿Consideras que el programa te brindó herramientas que puedes aplicar en tus actividades profesionales?','¿Qué fue lo que más te gustó o te aportó del programa?','¿Qué aspecto del programa mejorarías para una próxima edición?','¿Qué tema relacionado con Auditoría Financiera Internacional te gustaría que incluyéramos o profundizáramos en futuros programas?','¿Qué tan probable es que recomiendes esta especialización a otro profesional?','En una frase, ¿cómo describirías tu experiencia al culminar la especialización?','¿La implementación de tu proyecto ha permitido optimizar el tiempo de tus tareas contables y financieras?','¿Te gustaría compartir brevemente tu experiencia durante el programa y los principales aprendizajes que te llevas?']\n};\n// Tablas con mapeo por posición (AF) que además completan por nombre las columnas extra (ej. preguntas de plataforma y servicios).\nconst POR_NOMBRE = new Set(['YOUR_AIRTABLE_ID']);\nconst IDENT = ['Alumno','Ingrese su N° de DNI','Coloca tus apellidos y nombres completos:','Coloca tu número de DNI:','Puntuación'];\nconst nz = (s) => String(s).toLowerCase().replace(/\\s+/g, '');\nconst fz = (r, H) => { const t = nz(H); for (const key of Object.keys(r)) { if (nz(key) === t) return r[key]; } return undefined; };\nconst cfg = CFG[tableId] || { cat: '', form: '', tipo: 'Especialización', curso: 'ct' };\nconst af = AF[tableId] || null;\nconst mtIdx = headers.indexOf('Marca temporal');\nconst fmtMT = (r) => { const c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ''; if (!c) return ''; try { return DateTime.fromISO(c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { return c; } };\nconst buildRow = (x) => {\n  const r = x.json.fields || x.json;\n  const id = x.json.id || '';\n  const out = {};\n  for (let p = 0; p < headers.length; p++) {\n    const H = headers[p];\n    if (H === 'categoria') out[H] = cfg.cat;\n    else if (H === 'cuenta') out[H] = '';\n    else if (H === 'docente') out[H] = (r['Docente'] !== undefined ? r['Docente'] : '');\n    else if (H === 'curso') out[H] = cfg.curso === 'prog' ? (r['Programa'] !== undefined ? r['Programa'] : '') : (r['Curso'] !== undefined ? r['Curso'] : (r['Taller'] !== undefined ? r['Taller'] : ''));\n    else if (H === 'tipo de curso') out[H] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '') ? r['tipo de curso'] : cfg.tipo;\n    else if (H === 'formulario') out[H] = cfg.form;\n    else if (H === 'formId') out[H] = '';\n    else if (H === 'airtable_id') out[H] = id;\n    else if (H === 'Marca temporal') out[H] = (r['Marca temporal'] !== undefined && r['Marca temporal'] !== '') ? r['Marca temporal'] : fmtMT(r);\n    else {\n      if (af && mtIdx >= 0) {\n        const k = p - mtIdx;\n        if (k >= 0 && k < af.length) { let val = r[af[k]]; if (val === undefined) val = fz(r, H); out[H] = (val !== undefined && val !== null) ? val : ''; }\n        else if (POR_NOMBRE.has(tableId)) { let val = (r[H] !== undefined) ? r[H] : fz(r, H); out[H] = (val !== undefined && val !== null) ? val : ''; }\n        else { out[H] = ''; }\n      } else {\n        let val = (r[H] !== undefined) ? r[H] : fz(r, H);\n        if (val === undefined && mtIdx >= 0 && p === mtIdx + 1) { for (const key of IDENT) { if (r[key] !== undefined) { val = r[key]; break; } } }\n        out[H] = (val !== undefined && val !== null) ? val : '';\n      }\n    }\n  }\n  return out;\n};\nconst faltantes = [];\nfor (const x of recs) {\n  if (x && x.json && x.json.id) {\n    const id = String(x.json.id);\n    if (!sheetIds.has(id)) {\n      const r = x.json.fields || x.json;\n      const curso = r['Curso'] || r['Taller'] || r['Programa'] || '';\n      const doc = r['Docente'] || '';\n      const al = r['Alumno'] || r['Ingrese su N° de DNI'] || '';\n      const pp = []; if (curso) pp.push('Curso: ' + curso); if (doc) pp.push('Docente: ' + doc); if (al) pp.push('Alumno: ' + al);\n      const row = headers.length ? buildRow(x) : null;\n      faltantes.push({ id: id, info: pp.join(' · '), row: row });\n    }\n  }\n}\nconst airtableCount = recs.filter(x => x && x.json && x.json.id).length;\nconst rowsOk = faltantes.filter(f => f.row).length;\nconst sd = $getWorkflowStaticData('global');\nif (!Array.isArray(sd.recon)) sd.recon = [];\nsd.recon.push({ tabla: meta.name, sheetName: meta.sheetName, totalAirtable: airtableCount, totalSheet: sheetIds.size, faltan: faltantes.length, errorRead: errorRead, headers: headers.length, rowsOk: rowsOk, faltantes: faltantes.slice(0, 100) });\nreturn [{ json: { tabla: meta.name, faltan: faltantes.length, headers: headers.length, rowsOk: rowsOk } }];"
+      },
+      "id": "0bd254e3YOUR_ID",
+      "name": "Comparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0e58db1bYOUR_ID",
+      "name": "Por tabla",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.tableId }}"
+        },
+        "options": {}
+      },
+      "id": "bf684321YOUR_ID",
+      "name": "Airtable registros",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        176
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        448
+      ],
+      "id": "c3f6e693YOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values/' + encodeURIComponent(\"'\" + $('Por tabla').item.json.sheetName + \"'!1:1\") }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "03ba0029YOUR_ID",
+      "name": "Leer encabezados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        176
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst recon = Array.isArray(sd.recon) ? sd.recon : [];\nconst out = [];\nfor (const t of recon) {\n  const fs = Array.isArray(t.faltantes) ? t.faltantes : [];\n  for (const f of fs) {\n    if (f && f.row) out.push({ json: Object.assign({}, f.row, { __sheet: t.sheetName }) });\n  }\n}\nsd.cargadas = out.length;\nreturn out;"
+      },
+      "id": "9c9c7030YOUR_ID",
+      "name": "Recolectar filas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d3c1ef50YOUR_ID",
+      "name": "Por fila",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.__sheet }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "de5f0cb8YOUR_ID",
+      "name": "Cargar fila",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        560
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Disparador nocturno": {
+      "main": [
+        [
+          {
+            "node": "Tablas a revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tablas a revisar": {
+      "main": [
+        [
+          {
+            "node": "Por tabla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar reporte": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparar": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Por tabla": {
+      "main": [
+        [
+          {
+            "node": "Recolectar filas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Airtable registros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable registros": {
+      "main": [
+        [
+          {
+            "node": "Sheets pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Por tabla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets pestaña": {
+      "main": [
+        [
+          {
+            "node": "Leer encabezados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer encabezados": {
+      "main": [
+        [
+          {
+            "node": "Comparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recolectar filas": {
+      "main": [
+        [
+          {
+            "node": "Por fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Por fila": {
+      "main": [
+        [
+          {
+            "node": "Armar reporte",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cargar fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cargar fila": {
+      "main": [
+        [
+          {
+            "node": "Por fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

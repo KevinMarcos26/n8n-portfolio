@@ -1,0 +1,76 @@
+{
+  "name": "Error WF",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fde7ee92YOUR_ID",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "=Error en N8N en WF {{ $json.workflow.name }}",
+        "message": "=Error en N8N en WF: {{ $json.workflow.name }}\n\nMensaje de error : {{ $json.execution.error.message }}\n\nÚltimo nodo ejecutado: {{ $json.execution.lastNodeExecuted }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "32f9bf70YOUR_ID",
+      "name": "Send a message",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "264584c0YOUR_ID",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

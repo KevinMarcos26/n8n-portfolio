@@ -1,0 +1,454 @@
+{
+  "name": "Academia - Competitive Intelligence Report",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "id": "d19611bdYOUR_ID",
+      "name": "Webhook - CI Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1168,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ====================================================================\n// NODO: Preparar datos para el AI Agent (Web Scraping + Apify Social)\n// Con extracción de Fechas de Inicio y Priorización de Cursos Recientes\n// ====================================================================\n\n// 1. OBTENER EL PAYLOAD DEL WEBHOOK\nlet body = null;\ntry {\n  body = $('Webhook - CI Data').first()?.json?.body;\n} catch (e) {}\n\nif (!body) {\n  body = items[0]?.json?.body || items[0]?.json || {};\n}\n\nconst competidores = body.competidores || {};\nconst cambios = body.cambios || {};\nconst resumenCambios = body.resumen_cambios || {};\nconst periodo = body.periodo || 'Periodo actual';\nconst runAt = body.run_at || new Date().toISOString();\nconst stats = body.estadisticas || {};\nconst textoBlogsCompleto = body.texto_completo_blogs || '';\n\n// Función de saneamiento seguro (elimina caracteres de control y comillas conflictivas)\nfunction sanear(str) {\n  if (!str) return '';\n  return String(str)\n    .replace(/[\\u0000-\\u0008\\u000B-\\u000C\\u000E-\\u001F\\u007F-\\u009F\\uFFFD]/g, ' ')\n    .replace(/\\u00A0/g, ' ')\n    .replace(/\\t/g, ' ')\n    .replace(/\\\\/g, '/')\n    .replace(/\"/g, \"'\")\n    .trim();\n}\n\n// Función para extraer fecha de inicio del curso\nfunction extraerFechaInicio(c) {\n  const texto = `${c.nombre || ''} ${c.texto || ''}`;\n  \n  // 1. \"Inicio: 17 de septiembre de 2026\", \"Fecha: 28 y 29 de setiembre\"\n  const m1 = texto.match(/(?:Inicio|Fecha):?\\s*([0-9]{1,2}(?:\\s*y\\s*[0-9]{1,2})?\\s+(?:de\\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre)(?:\\s+(?:de\\s+)?202[4-7])?)/i);\n  if (m1) return m1[1].trim();\n\n  // 2. \"Inicio: 20/8/2026\", \"Fecha: 2/9/2026\"\n  const m2 = texto.match(/(?:Inicio|Fecha):?\\s*([0-9]{1,2}\\/[0-9]{1,2}(?:\\/202[4-7])?)/i);\n  if (m2) return m2[1].trim();\n\n  // 3. \"INICIO: 29 SETIEMBRE\" (Estilo INEDI)\n  const m3 = texto.match(/INICIO:?\\s*([0-9]{1,2}\\s+[A-Za-z]+)/i);\n  if (m3) return m3[1].trim();\n\n  // 4. \"Set. 14\", \"Ago. 27\", \"Oct. 05\" (Estilo GC Business School)\n  const m4 = texto.match(/\\b(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Set|Sep|Oct|Nov|Dic)\\.?\\s+[0-9]{1,2}\\b/i);\n  if (m4) return m4[0].trim();\n\n  // 5. \"(10-09)\", \"(14-09)\" (Estilo Acrópolis en títulos)\n  const m5 = (c.nombre || '').match(/\\(([0-9]{1,2})-([0-9]{1,2})\\)/);\n  if (m5) {\n    const d = parseInt(m5[1], 10);\n    const meses = { \"08\": \"Agosto\", \"09\": \"Septiembre\", \"10\": \"Octubre\", \"11\": \"Noviembre\", \"12\": \"Diciembre\", \"01\": \"Enero\", \"02\": \"Febrero\", \"03\": \"Marzo\" };\n    return `${d} de ${meses[m5[2]] || 'Mes ' + m5[2]}`;\n  }\n\n  return 'Inicio Inmediato / Grabado';\n}\n\n// Detectar si la fecha es de los últimos 30 días o próximas semanas\nfunction esFechaRecienteOProxima(fechaStr, textoCompleto) {\n  if (!fechaStr || fechaStr === 'Inicio Inmediato / Grabado') return false;\n  const lower = `${fechaStr} ${textoCompleto}`.toLowerCase();\n  const mesesRelevantes = ['agosto', 'setiembre', 'septiembre', 'octubre', 'noviembre', 'ago', 'set', 'sep', 'oct', 'nov'];\n  return mesesRelevantes.some(m => lower.includes(m)) || lower.includes('/8/') || lower.includes('/9/') || lower.includes('/10/');\n}\n\n// 2. OBTENER POSTS DE REDES SOCIALES (APIFY LINKEDIN & FACEBOOK)\nlet rawSocialPosts = [];\nconst apifyNodeNames = [\n  'Apify',\n  'Apify - LinkedIn',\n  'Apify - Facebook',\n  'Apify LinkedIn',\n  'Apify Facebook',\n  'LinkedIn Scraper',\n  'Facebook Scraper',\n  'LinkedIn',\n  'Facebook'\n];\n\nfor (const name of apifyNodeNames) {\n  try {\n    const nodeItems = $(name).all();\n    if (nodeItems && nodeItems.length > 0) {\n      for (const it of nodeItems) {\n        if (it && it.json) {\n          rawSocialPosts.push(it.json);\n        }\n      }\n    }\n  } catch (err) {}\n}\n\nif (rawSocialPosts.length === 0 && items.length > 1) {\n  rawSocialPosts = items.map(i => i.json).filter(j => !j.competidores && !j.body);\n}\n\n// 3. CLASIFICAR Y DEDUPLICAR POSTS DE REDES SOCIALES\nfunction matchCompetitor(post) {\n  const str = JSON.stringify(post).toLowerCase();\n  if (str.includes('dogma')) return 'Dogma Escuela de Negocios';\n  if (str.includes('quantum')) return 'Quantum Escuela de Negocios';\n  if (str.includes('inedi')) return 'INEDI Posgrados';\n  if (str.includes('aulacontable') || str.includes('peru contable') || str.includes('perú contable')) return 'Perú Contable / AulaContable';\n  if (str.includes('educa') || str.includes('educaesemprende')) return 'EDUCA Emprendedor';\n  if (str.includes('grupo contable') || str.includes('gc business') || str.includes('gc.edu.pe')) return 'GC Business School (Grupo Contable)';\n  if (str.includes('acropolis') || str.includes('acrópolis')) return 'Grupo Acrópolis';\n  return post.authorName || post.pageName || 'Competidor del Sector';\n}\n\nlet resumenRedesSociales = '';\nif (rawSocialPosts.length > 0) {\n  resumenRedesSociales += '=== ACTIVIDAD Y CAMPAÑAS EN REDES SOCIALES (LINKEDIN & FACEBOOK) ===\\n';\n  const postsPorComp = {};\n  const seenPosts = new Set();\n\n  for (const p of rawSocialPosts) {\n    const link = sanear(p.url || p.postUrl || p.shareUrl || '');\n    let copy = sanear(p.text || p.content || p.postText || p.message || '').replace(/\\s+/g, ' ');\n    const dedupKey = link || copy.substring(0, 60);\n    if (seenPosts.has(dedupKey)) continue;\n    seenPosts.add(dedupKey);\n\n    const compName = matchCompetitor(p);\n    if (!postsPorComp[compName]) postsPorComp[compName] = [];\n    \n    if (copy.length > 280) copy = copy.substring(0, 280) + '...';\n    if (!copy) continue;\n\n    const red = (link.includes('linkedin.com')) ? 'LinkedIn' : ((link.includes('facebook.com')) ? 'Facebook' : (p.platform || 'Red Social'));\n    const likes = p.likesCount || p.numLikes || p.likes || 0;\n    const comments = p.commentsCount || p.numComments || p.comments || 0;\n    const fecha = sanear(p.postedAtISO || p.date || p.time || 'Reciente');\n\n    postsPorComp[compName].push({ red, fecha, copy, likes, comments, link });\n  }\n\n  for (const [comp, posts] of Object.entries(postsPorComp)) {\n    resumenRedesSociales += `\\n📢 ${comp.toUpperCase()} (${posts.length} posts detectados):\\n`;\n    for (const post of posts.slice(0, 4)) {\n      resumenRedesSociales += `  • [${post.red}] (${post.fecha}): '${post.copy}'\\n`;\n      resumenRedesSociales += `    Engagement: 👍 ${post.likes} likes | 💬 ${post.comments} comentarios | Link: ${post.link}\\n`;\n    }\n  }\n} else {\n  resumenRedesSociales = 'No se recibieron posts de redes sociales en esta ejecución.';\n}\n\n// 4. SINTETIZAR OFERTA EDUCATIVA CON PRIORIZACIÓN DE FECHAS\nlet resumenCompetidores = '';\nconst temasClave = {\n  niif: [],\n  ia: [],\n  fiscalizacion: [],\n  laboral: [],\n  lanzamientosProximos: []\n};\n\nfor (const [id, data] of Object.entries(competidores)) {\n  const nombre = sanear(data.nombre || id);\n  const cursos = data.cursos || [];\n  const blogs = data.blog_posts || [];\n  const errores = data.errores || [];\n\n  resumenCompetidores += `\\n========================================\\n`;\n  resumenCompetidores += `🏢 ${nombre.toUpperCase()}\\n`;\n  resumenCompetidores += `========================================\\n`;\n\n  if (errores.length > 0) {\n    resumenCompetidores += `⚠️ Errores: ${errores.map(sanear).join(', ')}\\n`;\n  }\n\n  const preciosNum = [];\n  for (const c of cursos) {\n    if (c.precio) {\n      const m = c.precio.match(/\\d+([.,]\\d+)?/);\n      if (m) preciosNum.push(parseFloat(m[0].replace(',', '')));\n    }\n  }\n\n  let statsPrecio = 'Precios a cotizar';\n  if (preciosNum.length > 0) {\n    const minP = Math.min(...preciosNum);\n    const maxP = Math.max(...preciosNum);\n    const avgP = Math.round(preciosNum.reduce((a, b) => a + b, 0) / preciosNum.length);\n    statsPrecio = `Precios: S/ ${minP} - S/ ${maxP} (Promedio: ~S/ ${avgP})`;\n  }\n\n  resumenCompetidores += `📚 Cursos activos: ${cursos.length} | ${statsPrecio}\\n`;\n\n  // Procesar y enriquecer cada curso con su fecha de inicio y prioridad\n  const cursosEnriquecidos = cursos.map(c => {\n    const fechaInicio = extraerFechaInicio(c);\n    const esReciente = esFechaRecienteOProxima(fechaInicio, c.texto || '');\n    return {\n      ...c,\n      fechaInicio,\n      esReciente\n    };\n  });\n\n  // Ordenar: primero los cursos con fecha reciente/próxima (últimos 30 días / próximos)\n  cursosEnriquecidos.sort((a, b) => {\n    if (a.esReciente && !b.esReciente) return -1;\n    if (!a.esReciente && b.esReciente) return 1;\n    return (b.precio ? 1 : 0) - (a.precio ? 1 : 0);\n  });\n\n  // Clasificar temas y separar los prioritarios\n  const prioritarios = [];\n  const generales = [];\n\n  for (const c of cursosEnriquecidos) {\n    const nom = sanear(c.nombre || '').toUpperCase();\n    const esIA = /\\bIA\\b/i.test(nom) || nom.includes('INTELIGENCIA ARTIFICIAL');\n    const esTematico = nom.includes('NIIF') || nom.includes('NIC') || esIA || \n                       nom.includes('FISCALIZACIÓN') || nom.includes('TRIBUTAR') || \n                       nom.includes('PLANILLA') || nom.includes('AUDITOR') ||\n                       nom.includes('RENTA');\n\n    if (c.esReciente || esTematico || Boolean(c.precio)) {\n      prioritarios.push(c);\n    } else {\n      generales.push(c);\n    }\n\n    const itemStr = `${nombre}: ${sanear(c.nombre)} | Inicio: ${c.fechaInicio} ${c.precio ? '(' + sanear(c.precio) + ')' : ''}`;\n    if (c.esReciente) temasClave.lanzamientosProximos.push(itemStr);\n    if (nom.includes('NIIF') || nom.includes('NIC')) temasClave.niif.push(itemStr);\n    if (esIA) temasClave.ia.push(itemStr);\n    if (nom.includes('FISCALIZACIÓN') || nom.includes('AUDITORÍA') || nom.includes('AUDITORIA')) temasClave.fiscalizacion.push(itemStr);\n    if (nom.includes('LABORAL') || nom.includes('PLANILLA')) temasClave.laboral.push(itemStr);\n  }\n\n  // Mostrar top 20 cursos del competidor (los más recientes y relevantes primero)\n  const mostrar = prioritarios.slice(0, 20);\n  for (const c of mostrar) {\n    const precio = c.precio ? ` | Precio: ${sanear(c.precio)}` : '';\n    const duracion = c.duracion ? ` | Duración: ${sanear(c.duracion)}` : '';\n    const categoria = c.categoria ? ` [${sanear(c.categoria)}]` : '';\n    const badgeReciente = c.esReciente ? '[🔥 PRÓXIMO / RECIENTE] ' : '';\n\n    resumenCompetidores += `  • ${badgeReciente}${sanear(c.nombre || 'Sin nombre')}${categoria}${precio} | 📅 Inicio: ${c.fechaInicio}${duracion}\\n`;\n  }\n\n  const noMostrados = cursos.length - mostrar.length;\n  if (noMostrados > 0) {\n    resumenCompetidores += `  • ... y ${noMostrados} cursos adicionales en su catálogo permanente.\\n`;\n  }\n\n  if (blogs.length > 0) {\n    resumenCompetidores += `\\n📝 Blogs recientes (${blogs.length}):\\n`;\n    for (const b of blogs.slice(0, 4)) {\n      resumenCompetidores += `  • '${sanear(b.titulo || 'Sin título')}' (${sanear(b.fecha || 'Sin fecha')})\\n`;\n    }\n  }\n\n  if (cursos.length === 0 && data.texto_crudo_cursos) {\n    resumenCompetidores += `\\n📄 Texto web relevante:\\n${sanear(data.texto_crudo_cursos.substring(0, 1500))}\\n`;\n  }\n}\n\n// 5. RADAR TRANSVERSAL DE MERCADO\nlet sintesisMercado = '=== RADAR DE TENDENCIAS CLAVE DEL MERCADO ===\\n';\n\nsintesisMercado += `\\n🚀 CURSOS CON INICIO PRÓXIMO O RECIENTE (${temasClave.lanzamientosProximos.length} detectados):\\n`;\nfor (const item of temasClave.lanzamientosProximos.slice(0, 10)) sintesisMercado += `  • ${item}\\n`;\n\nsintesisMercado += `\\n🔥 CURSOS NIIF / CONTABILIDAD (${temasClave.niif.length} detectados):\\n`;\nfor (const item of temasClave.niif.slice(0, 8)) sintesisMercado += `  • ${item}\\n`;\n\nsintesisMercado += `\\n🤖 CURSOS DE INTELIGENCIA ARTIFICIAL APLICADA (${temasClave.ia.length} detectados):\\n`;\nfor (const item of temasClave.ia.slice(0, 6)) sintesisMercado += `  • ${item}\\n`;\n\nsintesisMercado += `\\n⚖️ FISCALIZACIÓN Y AUDITORÍA (${temasClave.fiscalizacion.length} detectados):\\n`;\nfor (const item of temasClave.fiscalizacion.slice(0, 6)) sintesisMercado += `  • ${item}\\n`;\n\n// 6. CAMBIOS QUINCENALES\nlet textosCambios = '';\nif (cambios.es_primera_ejecucion) {\n  textosCambios = 'Esta es la PRIMERA ejecución del sistema. Todos los cursos y precios detectados constituyen la línea base inicial.';\n} else {\n  textosCambios = `Cambios detectados vs quincena anterior:\\n`;\n  textosCambios += `• Nuevos cursos: ${resumenCambios.nuevos_cursos || 0}\\n`;\n  textosCambios += `• Cursos eliminados: ${resumenCambios.cursos_eliminados || 0}\\n`;\n  textosCambios += `• Cambios de precio: ${resumenCambios.cambios_precio || 0}\\n`;\n  textosCambios += `• Nuevos blog posts: ${resumenCambios.nuevos_blogs || 0}\\n`;\n\n  const cambiosPorComp = cambios.cambios_por_competidor || {};\n  for (const [id, detalle] of Object.entries(cambiosPorComp)) {\n    const nuevos = detalle.detalle_nuevos_cursos || [];\n    const eliminados = detalle.detalle_cursos_eliminados || [];\n    const precios = detalle.detalle_cambios_precio || [];\n    const blogsPosts = detalle.detalle_nuevos_blogs || [];\n\n    if (nuevos.length || eliminados.length || precios.length || blogsPosts.length) {\n      const nombre = sanear(competidores[id]?.nombre || id);\n      textosCambios += `\\n--- Movimientos en ${nombre} ---`;\n      for (const c of nuevos) textosCambios += `\\n  🆕 Nuevo curso: ${sanear(c.nombre)} ${c.precio ? '(' + sanear(c.precio) + ')' : ''}`;\n      for (const c of eliminados) textosCambios += `\\n  ❌ Curso retirado: ${sanear(c.nombre)}`;\n      for (const c of precios) textosCambios += `\\n  💰 Cambio de precio: ${sanear(c.curso)} (${sanear(c.precio_anterior)} → ${sanear(c.precio_actual)})`;\n      for (const b of blogsPosts) textosCambios += `\\n  📝 Nuevo post: ${sanear(b.titulo)}`;\n    }\n  }\n}\n\n// 7. CONSTRUCCIÓN DEL PROMPT CON EL NUEVO ORDEN DE SECCIONES\nconst totalComp = Object.keys(competidores).length;\nconst totalCursos = stats.total_cursos_detectados || 0;\nconst totalBlogs = stats.total_blogs_detectados || 0;\nconst totalSocial = rawSocialPosts.length;\nconst textoBlogsSan = sanear(textoBlogsCompleto).substring(0, 4000);\n\nconst promptCompleto = `Genera el reporte ejecutivo de inteligencia competitiva para Academia con estos datos actualizados.\n\nPERIODO: ${periodo}\nFECHA: ${runAt}\nCOMPETIDORES SCRAPEADOS: ${totalComp}\nTOTAL CURSOS DETECTADOS: ${totalCursos}\nTOTAL BLOGS DETECTADOS: ${totalBlogs}\nTOTAL POSTS DE REDES SOCIALES: ${totalSocial}\n\n--- ACTIVIDAD Y HOOKS EN REDES SOCIALES (LINKEDIN & FACEBOOK) ---\n${resumenRedesSociales}\n\n--- RADAR TRANSVERSAL Y LANZAMIENTOS PRÓXIMOS ---\n${sintesisMercado}\n\n--- OFERTA EDUCATIVA DE COMPETIDORES (CON FECHAS DE INICIO) ---\n${resumenCompetidores}\n\n--- CAMBIOS DETECTADOS VS PERIODO ANTERIOR ---\n${textosCambios}\n\n--- CONTENIDO DE BLOGS RECIENTES ---\n${textoBlogsSan}\n\nREGLAS CRÍTICAS DE ANÁLISIS:\n1. PRIORIDAD TEMPORAL: Enfócate principalmente en los cursos marcados con [🔥 PRÓXIMO / RECIENTE], con fecha de inicio en los últimos 30 días o con inicio en las próximas semanas. Esos representan la estrategia comercial viva de los competidores.\n2. EN LA TABLA: La columna 'Fecha de Inicio' es obligatoria. Utiliza la fecha exacta indicada en los datos (ej: '17 de Septiembre', '20/8/2026', 'Set. 14'). Si no tiene fecha específica, coloca 'Inicio Inmediato / Grabado'.\n\nGenera el reporte con este formato EXACTO (respeta el orden estricto de las secciones):\n\n📊 REPORTE DE GROWTH INTELLIGENCE — ${periodo}\nGenerado por Inteligencia Artificial 🤖\n\n1. 📱 ACTIVIDAD Y CAMPAÑAS EN REDES SOCIALES (LINKEDIN & FACEBOOK)\n(Analiza en primer lugar la comunicación en redes sociales de los competidores: ¿Quiénes tienen mayor tracción? ¿Qué cursos están promocionando activamente? ¿Qué hooks o copys están utilizando para captar alumnos?)\n\n2. 📊 TABLA COMPARATIVA DE PRECIOS, FECHAS Y FORMATOS\n(Crea una tabla con las columnas exactas:\n| Categoría | Competidor | Curso / Producto | Fecha de Inicio | Precio |\nPrioriza en esta tabla los cursos con fecha de inicio de los últimos 30 días o próximas semanas detectados en los datos.)\n\n3. 🏢 ¿QUÉ HICIERON LOS COMPETIDORES ESTA QUINCENA?\n(Para cada competidor, resume en 2-3 líneas sus cursos destacados recientes, a qué precios, sus modalidades y sus movimientos clave.)\n\n4. 🔍 ¿QUÉ PATRONES Y TENDENCIAS APARECEN?\n(Tendencias observadas: ¿auge de NIIF 18? ¿adopción de IA en contabilidad? ¿guerra de precios o promociones agresivas en fechas próximas?)\n\n5. 💡 ¿QUÉ OPORTUNIDADES ESTÁ DEJANDO PASAR ACADEMIA?\n(Temas con fechas próximas que la competencia está copando y Academia aún no, nichos desatendidos y ángulos de venta efectivos.)\n\n6. 🎯 RECOMENDACIONES ESTRATÉGICAS Y ACCIONABLES\n(3 a 5 acciones concretas para las próximas 2 semanas. Incluye temarios sugeridos, fechas tentativas de lanzamiento y precios recomendados.)\n\n7. 🧲 BIBLIOTECA DE HOOKS Y GANCHOS DETECTADOS\n(Los mejores titulares y copys encontrados en posts de LinkedIn/Facebook, blogs y webs, listados textualmente y clasificados por tema.)\n\n8. 🚨 ALERTAS Y SEÑALES COMPETITIVAS\n(Cualquier movimiento crítico: lanzamiento inminente, descuentos agresivos de temporada, o eventos gratuitos de captación.)`;\n\nreturn [{\n  json: {\n    prompt: promptCompleto,\n    periodo: periodo,\n    runAt: runAt,\n    competidoresScrapeados: totalComp,\n    totalCursos: totalCursos,\n    totalBlogs: totalBlogs,\n    totalPostsSocial: totalSocial,\n    resumenCompetidores: resumenCompetidores,\n    resumenRedesSociales: resumenRedesSociales,\n    sintesisMercado: sintesisMercado,\n    textosCambios: textosCambios,\n    esPrimeraEjecucion: cambios.es_primera_ejecucion || false\n  }\n}];"
+      },
+      "id": "f3bec07bYOUR_ID",
+      "name": "Preparar datos para IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "=user@example.com, user@example.com, user@example.com, user@example.com, user@example.com",
+        "subject": "=📊 Reporte de Growth Intelligence — {{ $('Preparar datos para IA').item.json.periodo }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "id": "e89bcebbYOUR_ID",
+      "name": "Enviar Gmail con Link",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        -432
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.1,
+          "maxRetries": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        -224
+      ],
+      "id": "46070d69YOUR_ID",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.prompt) }}",
+        "options": {
+          "systemMessage": "=Eres el Analista de Growth Intelligence de Academia, una escuela de formación ejecutiva en contabilidad, finanzas, NIIF, auditoría e IA en Perú.\n\nTu trabajo es analizar datos de la competencia y generar un reporte ejecutivo accionable.\n\nReglas:\n1. Sé ESPECÍFICO: menciona nombres de cursos, precios exactos, competidores por nombre.\n2. Sé ACCIONABLE: cada recomendación debe poder ejecutarse en las próximas 2 semanas.\n3. Sé CONCISO: el reporte debe leerse en 5 minutos máximo.\n4. Detecta PATRONES: si varios competidores hacen algo similar, es una tendencia.\n5. Identifica OPORTUNIDADES: temas que nadie cubre, nichos desatendidos.\n6. Sugiere HOOKS: titulares concretos que Academia podría usar."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        176,
+        -432
+      ],
+      "id": "eaab9e44YOUR_ID",
+      "name": "AI Agent - Generar Reporteent"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ── 1. Obtener el reporte Markdown de la IA ──\nconst md = $json.output || $json.message?.content || \"\";\nconst periodo = $('Preparar datos para IA').first().json.periodo || \"Reporte Quincenal\";\n\n// ── 2. Funciones de ayuda para formatear texto y tablas ──\nfunction formatInline(text) {\n  return text.replace(/\\*\\*(.*?)\\*\\*/g, '<strong style=\"color:#0f172a;\">$1</strong>');\n}\n\nfunction renderTable(rows) {\n  if (rows.length < 2) return \"\";\n  const headers = rows[0].split('|').slice(1, -1).map(c => c.trim());\n  const dataRows = rows.length > 2 ? rows.slice(2) : [];\n  \n  let html = '<div style=\"overflow-x:auto; margin:16px 0;\"><table style=\"width:100%; border-collapse:collapse; font-size:13px; text-align:left;\">';\n  html += '<thead><tr style=\"background:#0f172a; color:#ffffff;\">';\n  for (const h of headers) {\n    html += `<th style=\"padding:10px 12px; font-weight:600; border:1px solid #334155;\">${h}</th>`;\n  }\n  html += '</tr></thead><tbody>';\n  \n  dataRows.forEach((r, idx) => {\n    const cols = r.split('|').slice(1, -1).map(c => c.trim());\n    const bg = idx % 2 === 0 ? \"#f8fafc\" : \"#ffffff\";\n    html += `<tr style=\"background:${bg};\">`;\n    for (const c of cols) {\n      html += `<td style=\"padding:8px 12px; border:1px solid #e2e8f0; color:#334155;\">${formatInline(c)}</td>`;\n    }\n    html += '</tr>';\n  });\n  html += '</tbody></table></div>';\n  return html;\n}\n\n// ── 3. Parsear líneas del Markdown ──\nconst lines = md.split('\\n');\nconst htmlLines = [];\nlet inTable = false;\nlet tableRows = [];\n\nfor (let i = 0; i < lines.length; i++) {\n  const line = lines[i].trim();\n  \n  // Detección de tablas (| ... |)\n  if (line.startsWith('|') && line.endsWith('|')) {\n    if (!inTable) {\n      inTable = true;\n      tableRows = [];\n    }\n    tableRows.push(line);\n    continue;\n  } else {\n    if (inTable) {\n      htmlLines.push(renderTable(tableRows));\n      inTable = false;\n      tableRows = [];\n    }\n  }\n  \n  if (!line) {\n    htmlLines.push(\"<br>\");\n    continue;\n  }\n  \n  // Títulos numerados (ej: \"1. ¿QUÉ HICIERON...\")\n  if (/^\\d+\\.\\s+[A-ZÁÉÍÓÚ¿?]/.test(line)) {\n    htmlLines.push(`<h3 style=\"color:#0f172a; margin-top:28px; margin-bottom:12px; font-size:16px; border-bottom:2px solid #2563eb; padding-bottom:6px;\">${line}</h3>`);\n    continue;\n  }\n  \n  // Subtítulo de competidor: **NOMBRE**\n  if (line.startsWith('**') && line.endsWith('**') && line.length < 60) {\n    const name = line.replace(/^\\*\\*|\\*\\*$/g, '');\n    htmlLines.push(`<h4 style=\"color:#1e40af; margin-top:18px; margin-bottom:6px; font-size:14px; text-transform:uppercase;\">🏢 ${name}</h4>`);\n    continue;\n  }\n  \n  // Viñetas (- o •)\n  if (line.startsWith('- ') || line.startsWith('• ')) {\n    const item = formatInline(line.substring(2));\n    htmlLines.push(`<li style=\"margin-bottom:6px; color:#334155; line-height:1.5;\">${item}</li>`);\n    continue;\n  }\n  \n  // Párrafo estándar\n  htmlLines.push(`<p style=\"margin:0 0 10px 0; color:#334155; line-height:1.6; font-size:14px;\">${formatInline(line)}</p>`);\n}\n\nif (inTable) {\n  htmlLines.push(renderTable(tableRows));\n}\n\n// ── 4. Envolver en plantilla ejecutiva Academia ──\nconst emailBody = `\n<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 720px; margin: 0 auto; background-color: #f8fafc; padding: 20px;\">\n  <div style=\"background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); color: #ffffff; padding: 28px 24px; border-radius: 12px 12px 0 0;\">\n    <h2 style=\"margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;\">📊 Reporte de Growth Intelligence</h2>\n    <p style=\"margin: 8px 0 0 0; color: #94a3b8; font-size: 13px;\">${periodo} | Generado por  🤖</p>\n  </div>\n  <div style=\"background: #ffffff; padding: 28px 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 12px 12px;\">\n    ${htmlLines.join('\\n')}\n    <div style=\"margin-top: 30px; padding-top: 15px; border-top: 1px solid #e2e8f0; text-align: center;\">\n      <span style=\"font-size: 11px; color: #94a3b8;\">⚡ Competitive Intelligence Engine v1.1 — Academia</span>\n    </div>\n  </div>\n</div>`;\n\nreturn [{\n  json: {\n    emailHtml: emailBody,\n    periodo: periodo\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        -432
+      ],
+      "id": "204c7fa9YOUR_ID",
+      "name": "Formatear Email HTML"
+    },
+    {
+      "parameters": {
+        "resource": "Actor tasks",
+        "operation": "Run task and get dataset",
+        "actorTaskId": {
+          "__rl": true,
+          "value": "OOBXPjIafkNhaOW6x",
+          "mode": "list"
+        }
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -528
+      ],
+      "id": "ef85246dYOUR_ID",
+      "name": "Run task and get dataset",
+      "executeOnce": true,
+      "credentials": {
+        "apifyApi": {
+          "name": "Tu credencial (apifyApi)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -944,
+        -432
+      ],
+      "id": "69f0188eYOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        -528
+      ],
+      "id": "e6e758f5YOUR_ID",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "resource": "Actor tasks",
+        "operation": "Run task and get dataset",
+        "actorTaskId": {
+          "__rl": true,
+          "value": "LffrVmr4QemP6g240",
+          "mode": "list"
+        }
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -336
+      ],
+      "id": "e6478928YOUR_ID",
+      "name": "Run task and get dataset1",
+      "executeOnce": true,
+      "credentials": {
+        "apifyApi": {
+          "name": "Tu credencial (apifyApi)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        -336
+      ],
+      "id": "76c71c99YOUR_ID",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -272,
+        -432
+      ],
+      "id": "53d0dee1YOUR_ID",
+      "name": "Merge"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        976,
+        -432
+      ],
+      "id": "d0cc8a82YOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/KevinMarcos26/scraper-competidores/actions/workflows/competitive-intelligence.yml/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"ref\": \"main\" }",
+        "options": {}
+      },
+      "id": "0aea5abeYOUR_ID",
+      "name": "Disparar GitHub Actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -944,
+        -768
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Tu credencial (httpHeaderAuth)"
+        }
+      },
+      "notes": "Configura la credencial Header Auth con Authorization: Bearer TU_PAT en el campo de autenticacion del nodo."
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -768
+      ],
+      "id": "733c18c9YOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 2,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1152,
+        -768
+      ],
+      "id": "3941fd38YOUR_ID",
+      "name": "Schedule Trigger",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Webhook - CI Data": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar datos para IA": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Generar Reporteent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Generar Reporteent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Generar Reporteent": {
+      "main": [
+        [
+          {
+            "node": "Formatear Email HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Email HTML": {
+      "main": [
+        [
+          {
+            "node": "Enviar Gmail con Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Run task and get dataset",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run task and get dataset1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run task and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run task and get dataset1": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos para IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Gmail con Link": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Disparar GitHub Actions": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Disparar GitHub Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

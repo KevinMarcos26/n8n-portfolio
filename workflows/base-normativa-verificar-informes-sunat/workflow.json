@@ -1,0 +1,284 @@
+{
+  "name": "Base Normativa · Verificar informes SUNAT",
+  "nodes": [
+    {
+      "id": "e9ffd783YOUR_ID",
+      "name": "Iniciar verificación",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "79396dfeYOUR_ID",
+      "name": "Listar carpeta Informes SUNAT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "140f0bf3YOUR_ID",
+      "name": "Comparar con índices SUNAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Compara Tributario / Informes SUNAT con los índices oficiales 2015-2026: tributarios (oficios/AAAA/indcor.htm) y aduaneros (oficiosAd).\nconst p1 = $('Nombres página 1').first().json;\nconst p2 = $('Nombres página 2').first().json;\nlet nombres = (p1.nombres || []).concat(p2.nombres || []);\nlet hayMas = false;\nif (p2.token) {\n  try { const d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8')); nombres = nombres.concat((d.files || []).map(f => f.name)); hayMas = Boolean(d.nextPageToken); } catch (e) { /* sin tercera página */ }\n}\nconst presentes = {};\nconst raros = [];\nfor (const nombre of nombres) {\n  const m = nombre.match(/^(Informe|Oficio|Carta) SUNAT (Aduanas )?(\\S+?)(?:\\.pdf)?(?: - |$)/);\n  if (!m) { raros.push(nombre.slice(0, 60)); continue; }\n  const k = (m[2] ? 'AD:' : '') + m[1].charAt(0) + m[3];\n  presentes[k] = (presentes[k] || 0) + 1;\n}\nconst ENT = { nbsp: ' ', amp: '&', deg: '°', ordm: 'º' };\nconst limpiar = s => s.replace(/<[^>]+>/g, ' ').replace(/&([a-zA-Z]+);/g, (m, n) => ENT[n] !== undefined ? ENT[n] : m).replace(/\\s+/g, ' ').trim();\nconst fuentes = [];\nfor (let anio = 2015; anio <= 2026; anio++) {\n  fuentes.push({ anio, aduanas: false, url: 'https://www.sunat.gob.pe/legislacion/oficios/' + anio + '/indcor.htm' });\n  fuentes.push({ anio, aduanas: true, url: 'https://www.sunat.gob.pe/legislacion/oficiosAd/' + anio + (anio <= 2019 ? '/informes/indinf.htm' : '/indinf.htm') });\n}\nconst esperados = {};\nconst urls = {};\nconst fuenteDe = {};\nconst porFuente = {};\nfor (const fu of fuentes) {\n  let html = '';\n  try {\n    const res = await this.helpers.httpRequest({ method: 'GET', url: fu.url, headers: { 'User-Agent': 'Mozilla/5.0' }, encoding: 'arraybuffer' });\n    const buf = Buffer.from(res);\n    html = buf.toString('utf8');\n    if (html.includes('�')) html = buf.toString('latin1');\n  } catch (e) { porFuente[(fu.aduanas ? 'AD ' : '') + fu.anio] = 'error'; continue; }\n  const dir = fu.url.replace(/[^\\/]+$/, '');\n  const vistos = new Set();\n  let n = 0;\n  for (const fila of (html.match(/<tr[\\s\\S]*?<\\/tr>/gi) || [])) {\n    const e = fila.match(/href=\"([^\"]+\\.pdf)\"[^>]*>([\\s\\S]*?)<\\/a>/i);\n    if (!e) continue;\n    const href = e[1].trim();\n    const url = /^https?:/i.test(href) ? href : (href.startsWith('../') ? dir.replace(/[^\\/]+\\/$/, '') + href.slice(3) : dir + href.replace(/^\\.\\//, ''));\n    if (!url.includes('/' + fu.anio + '/') || vistos.has(url)) continue;\n    vistos.add(url);\n    const m = limpiar(e[2]).match(/^(informe|carta|oficio)\\s*n[^\\d]*(.+)$/i);\n    if (!m) continue;\n    const cuerpo = m[2].replace(/\\s*-\\s*/g, '-').replace(/\\s*\\/\\s*/g, '/').replace(/\\s+/g, '').toUpperCase().replace(/^0+(\\d{6})-/, '$1-');\n    if (cuerpo.includes('000107-2025-SUNAT')) continue;\n    const k = (fu.aduanas ? 'AD:' : '') + m[1].charAt(0).toUpperCase() + cuerpo.replace(/\\//g, '-');\n    esperados[k] = (esperados[k] || 0) + 1;\n    urls[k] = url;\n    fuenteDe[k] = (fu.aduanas ? 'AD ' : '') + fu.anio;\n    n++;\n  }\n  porFuente[(fu.aduanas ? 'AD ' : '') + fu.anio] = n;\n}\nconst faltanKeys = Object.keys(esperados).filter(k => (presentes[k] || 0) < esperados[k]);\nconst faltanPorFuente = {};\nfor (const k of faltanKeys) faltanPorFuente[fuenteDe[k]] = (faltanPorFuente[fuenteDe[k]] || 0) + esperados[k] - (presentes[k] || 0);\nconst faltan = faltanKeys.map(k => k + ' ' + urls[k]);\nconst sobran = Object.keys(presentes).filter(k => presentes[k] > (esperados[k] || 0)).map(k => k + ' x' + (presentes[k] - (esperados[k] || 0)));\nconst totalEsperado = Object.values(esperados).reduce((a, b) => a + b, 0);\nreturn [{ json: { total_drive: nombres.length, total_esperado: totalEsperado, hay_mas_de_3000: hayMas, esperados_por_fuente: porFuente, faltan_por_fuente: faltanPorFuente, cantidad_faltan: faltan.length, faltan: faltan.slice(0, 80), sobran: sobran.slice(0, 40), raros: raros.slice(0, 20) } }];"
+      }
+    },
+    {
+      "id": "9d164af9YOUR_ID",
+      "name": "Nombres página 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\nreturn [{ json: { nombres: (d.files || []).map(f => f.name), token: d.nextPageToken || '' } }];"
+      }
+    },
+    {
+      "id": "79af4c6fYOUR_ID",
+      "name": "Página 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "pageToken",
+              "value": "={{ $json.token || 'sin-token' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "64644545YOUR_ID",
+      "name": "Nombres página 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p1 = $('Nombres página 1').first().json;\nif (!p1.token) return [{ json: { nombres: [], token: '' } }];\nconst d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\nreturn [{ json: { nombres: (d.files || []).map(f => f.name), token: d.nextPageToken || '' } }];"
+      }
+    },
+    {
+      "id": "89e6c5b0YOUR_ID",
+      "name": "Página 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "pageToken",
+              "value": "={{ $json.token || 'sin-token' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Iniciar verificación": {
+      "main": [
+        [
+          {
+            "node": "Listar carpeta Informes SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar carpeta Informes SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Nombres página 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nombres página 1": {
+      "main": [
+        [
+          {
+            "node": "Página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página 2": {
+      "main": [
+        [
+          {
+            "node": "Nombres página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nombres página 2": {
+      "main": [
+        [
+          {
+            "node": "Página 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página 3": {
+      "main": [
+        [
+          {
+            "node": "Comparar con índices SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

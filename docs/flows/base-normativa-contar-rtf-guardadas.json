@@ -1,0 +1,195 @@
+{
+  "name": "Base Normativa · Contar RTF guardadas",
+  "nodes": [
+    {
+      "id": "545a08b1YOUR_ID",
+      "name": "Iniciar conteo",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d40b88aaYOUR_ID",
+      "name": "Página 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "5861c2b8YOUR_ID",
+      "name": "Contar página 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\nconst nombres = (d.files || []).map(f => f.name);\nreturn [{ json: { nombres1: nombres, token: d.nextPageToken || '' } }];"
+      }
+    },
+    {
+      "id": "14716401YOUR_ID",
+      "name": "Página 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "pageToken",
+              "value": "={{ $json.token || 'sin-token' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "ed7ae653YOUR_ID",
+      "name": "Total",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p1 = $('Contar página 1').first().json;\nlet nombres = p1.nombres1 || [];\nif (p1.token) {\n  try { const d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8')); nombres = nombres.concat((d.files || []).map(f => f.name)); } catch (e) { /* sin segunda página */ }\n}\nconst porAnio = {};\nconst codigos = {};\nfor (const n of nombres) {\n  const m = n.match(/^RTF (\\d{5})-([0-9A-Z]{1,2})-(\\d{4})/);\n  if (!m) continue;\n  porAnio[m[3]] = (porAnio[m[3]] || 0) + 1;\n  const c = m[1] + '-' + m[2] + '-' + m[3];\n  codigos[c] = (codigos[c] || 0) + 1;\n}\nconst duplicados = Object.keys(codigos).filter(c => codigos[c] > 1);\nreturn [{ json: { total: nombres.length, por_anio: porAnio, duplicados, hay_mas_de_2000: Boolean(p1.token) && nombres.length >= 2000 } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar conteo": {
+      "main": [
+        [
+          {
+            "node": "Página 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página 1": {
+      "main": [
+        [
+          {
+            "node": "Contar página 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contar página 1": {
+      "main": [
+        [
+          {
+            "node": "Página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página 2": {
+      "main": [
+        [
+          {
+            "node": "Total",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

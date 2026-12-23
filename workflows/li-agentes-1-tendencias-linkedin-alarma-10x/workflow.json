@@ -1,0 +1,275 @@
+{
+  "name": "LI Agentes 1 · Tendencias LinkedIn + Alarma 10x",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "0fb932f3YOUR_ID",
+      "name": "Cada día 7:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Solo posts en español que realmente hablan del nicho (la búsqueda de LinkedIn trae ruido).\nconst TEMAS = ['niif', 'nic ', 'ifrs', 'sunat', 'tribut', 'contab', 'contador', 'auditor', ' nia', 'igv', 'impuesto', 'renta', 'estados financieros', 'pcge', 'detracci', 'fiscal', 'financier'];\nconst ESPANOL = [' el ', ' los ', ' las ', ' del ', ' una '];\nconst MINIMO_ALARMA = 100; // interacción mínima para que un post dispare la alarma\nconst vistos = new Set();\nconst posts = [];\nfor (const it of $input.all()) {\n  const j = it.json;\n  const url = j.linkedinUrl || j.url || '';\n  if (!url || vistos.has(url)) continue;\n  const texto = (' ' + String(j.content || '').replace(/\\s+/g, ' ') + ' ').toLowerCase();\n  if (!TEMAS.some(t => texto.includes(t))) continue;\n  if (ESPANOL.filter(w => texto.includes(w)).length < 2) continue;\n  vistos.add(url);\n  const e = j.engagement || {};\n  const reacciones = Number(e.likes ?? (Array.isArray(e.reactions) ? e.reactions.reduce((s, r) => s + Number(r.count || 0), 0) : 0)) || 0;\n  const comentarios = Number(e.comments || 0);\n  const compartidos = Number(e.shares || 0);\n  const interaccion = reacciones + comentarios * 2 + compartidos * 3;\n  // \"Comenta X y te lo envío\": muchos más comentarios que reacciones = interacción artificial\n  const cebo = comentarios > 50 && comentarios > reacciones * 2;\n  const q = j.query;\n  const keyword = typeof q === 'string' ? q : (q && q.search) || '';\n  posts.push({ j, url, reacciones, comentarios, compartidos, interaccion, keyword, cebo });\n}\nif (!posts.length) return [];\nconst conInteraccion = posts.filter(p => p.interaccion > 0).map(p => p.interaccion).sort((a, b) => a - b);\nconst m = Math.floor(conInteraccion.length / 2);\nconst media = Math.max(5, conInteraccion.length ? (conInteraccion.length % 2 ? conInteraccion[m] : Math.round((conInteraccion[m - 1] + conInteraccion[m]) / 2)) : 5);\nreturn posts.map(p => {\n  const veces = Math.round((p.interaccion / media) * 10) / 10;\n  return { json: {\n    post_url: p.url,\n    autor: (p.j.author && p.j.author.name) || '',\n    extracto: (p.cebo ? '[CEBO DE COMENTARIOS] ' : '') + String(p.j.content || '').slice(0, 400),\n    keyword: p.keyword,\n    reacciones: p.reacciones,\n    comentarios: p.comentarios,\n    compartidos: p.compartidos,\n    interaccion: p.interaccion,\n    media_nicho: media,\n    veces_media: veces,\n    es_alarma: veces >= 10 && p.interaccion >= MINIMO_ALARMA && !p.cebo,\n    usado: p.cebo,\n    detectado: $now.toISO()\n  } };\n});"
+      },
+      "id": "592e201eYOUR_ID",
+      "name": "Calcular media de interacción",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "EaG5pnPEytB3B8xT"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_url",
+              "keyValue": "={{ $json.post_url }}"
+            }
+          ]
+        }
+      },
+      "id": "f387036bYOUR_ID",
+      "name": "Solo posts no registrados",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "EaG5pnPEytB3B8xT"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "7bbe44b1YOUR_ID",
+      "name": "Guardar en li_tendencias",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        912,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.es_alarma }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3e8b1ce1YOUR_ID",
+      "name": "Solo los que hacen 10x la media",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.all().map(i => i.json).sort((a, b) => b.veces_media - a.veces_media);\nif (!f.length) return [];\nconst html = '<h2>🚨 LinkedIn: ' + f.length + ' post(s) del nicho hacen 10x la media</h2>' +\n  '<p>Media de interacción del nicho esta semana: <b>' + f[0].media_nicho + '</b> (reacciones + comentarios×2 + compartidos×3).</p>' +\n  '<table border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse;font-family:Arial;font-size:13px\"><tr style=\"background:#f2f2f2\"><th>Veces la media</th><th>Autor</th><th>Inicio del post</th><th>Búsqueda</th></tr>' +\n  f.map(p => '<tr><td><b>' + p.veces_media + 'x</b></td><td>' + p.autor + '</td><td><a href=\"' + p.post_url + '\">' + String(p.extracto).slice(0, 160) + '…</a></td><td>' + p.keyword + '</td></tr>').join('') +\n  '</table><p>Para convertir uno en post propio, abre el formulario del agente Redactor LinkedIn (o déjalo vacío y tomará la tendencia más fuerte).</p>';\nreturn [{ json: { asunto: '🚨 LinkedIn: ' + f.length + ' post(s) del nicho hacen 10x la media', html } }];"
+      },
+      "id": "f75bb09aYOUR_ID",
+      "name": "Armar correo de alarma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "={{ $json.asunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Tendencias LinkedIn"
+        }
+      },
+      "id": "94e14c56YOUR_ID",
+      "name": "Enviar alarma a jdirector",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        320
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Tendencias LinkedIn + Alarma 10x\nCada día a las 7:30 lee ~100 posts PÚBLICOS de la última semana sobre NIIF, SUNAT, NIA, IA contable y contadores en Perú.\n\n**Moderación:** usa Apify sin iniciar sesión con ninguna cuenta: el perfil de Director no se toca. Costo aprox. US$0,20 por día.\n\nCalcula la media de interacción del nicho y avisa si un post hace **10x la media**. Guarda todo en **li_tendencias**.",
+        "height": 352,
+        "width": 656,
+        "color": 4
+      },
+      "id": "70fae480YOUR_ID",
+      "name": "Sticky Note 31f79074",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        480
+      ]
+    },
+    {
+      "id": "ec553975YOUR_ID",
+      "name": "Buscar posts públicos del nicho",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        272,
+        224
+      ],
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "buIWk2uOUzTmcLsuB"
+        },
+        "customBody": "{\n  \"searchQueries\": [\n    \"NIIF contabilidad\",\n    \"SUNAT tributación\",\n    \"auditoría NIA\",\n    \"inteligencia artificial contabilidad\",\n    \"contador público Perú\"\n  ],\n  \"maxPosts\": 20,\n  \"postedLimit\": \"week\",\n  \"sortBy\": \"relevance\",\n  \"scrapeReactions\": false,\n  \"scrapeComments\": false\n}",
+        "timeout": 600,
+        "authentication": "apifyApi"
+      },
+      "credentials": {
+        "apifyApi": {
+          "name": "Tu credencial (apifyApi)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Calcular media de interacción": {
+      "main": [
+        [
+          {
+            "node": "Solo posts no registrados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo posts no registrados": {
+      "main": [
+        [
+          {
+            "node": "Guardar en li_tendencias",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo los que hacen 10x la media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo los que hacen 10x la media": {
+      "main": [
+        [
+          {
+            "node": "Armar correo de alarma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar correo de alarma": {
+      "main": [
+        [
+          {
+            "node": "Enviar alarma a jdirector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día 7:30": {
+      "main": [
+        [
+          {
+            "node": "Buscar posts públicos del nicho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar posts públicos del nicho": {
+      "main": [
+        [
+          {
+            "node": "Calcular media de interacción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

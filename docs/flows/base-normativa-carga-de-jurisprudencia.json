@@ -1,0 +1,207 @@
+{
+  "name": "Base Normativa · Carga de jurisprudencia",
+  "nodes": [
+    {
+      "id": "40505829YOUR_ID",
+      "name": "Iniciar carga de jurisprudencia (webhook de prueba)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "5be41356YOUR_ID",
+      "name": "Lista de documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const TRIB = 'YOUR_ID';\nconst LAB = 'YOUR_ID';\nconst J = 'https://www.mef.gob.pe/contenidos/tribu_fisc/jurisprude/boletines/compedio/';\nconst C = 'https://cdn.www.gob.pe/uploads/document/file/';\nconst boletines = [\n  ['2025', 'Abril-2025.pdf', 'Abril 2025'], ['2025', 'Mayo-2025.pdf', 'Mayo 2025'], ['2025', 'Junio-2025.pdf', 'Junio 2025'],\n  ['2025', 'Julio-2025.pdf', 'Julio 2025'], ['2025', 'Agosto-2025.pdf', 'Agosto 2025'], ['2025', 'Setiembre-2025.pdf', 'Setiembre 2025'],\n  ['2025', 'Octubre-2025.pdf', 'Octubre 2025'], ['2025', 'noviembre-2025.pdf', 'Noviembre 2025'], ['2025', 'Diciembre-2025.pdf', 'Diciembre 2025'],\n  ['2026', 'Enero-2026.pdf', 'Enero 2026'], ['2026', 'Febrero-2026.pdf', 'Febrero 2026'], ['2026', 'Marzo-2026.pdf', 'Marzo 2026'],\n  ['2026', 'Abril-2026.pdf', 'Abril 2026'], ['2026', 'Mayo-2026.pdf', 'Mayo 2026'], ['2026', 'Junio-2026.pdf', 'Junio 2026'],\n  ['2026', 'Julio-2026.pdf', 'Julio 2026'], ['2026', 'Agosto-2026.pdf', 'Agosto 2026'], ['2026', 'Setiembre-2026.pdf', 'Setiembre 2026']\n].map(b => ['RTF - Boletín de Jurisprudencia Fiscal ' + b[2] + ' (Tribunal Fiscal, MEF)', J + b[0] + '/' + b[1], TRIB]);\nconst rsp = [\n  ['003-2022', '3535955/Resolucion%20de%20Sala%20Plena%20N%C2%B0%20003-2022-SUNAFIL-TFL.pdf.pdf'],\n  ['004-2022', '3535971/Resolucion%20de%20Sala%20Plena%20N%C2%B0%20004-2022-SUNAFIL-TFL.pdf.pdf'],\n  ['005-2022', '3535974/Resolucion%20de%20Sala%20Plena%20N%C2%B0%20005-2022-SUNAFIL-TFL.pdf.pdf'],\n  ['007-2022', '3793869/Resolucion%20de%20Sala%20Plena%20N%20007-%202022-SUNAFIL-TFL.pdf.pdf'],\n  ['009-2022', '3793978/Resolucion%20de%20Sala%20Plena%20N%20009-%202022-SUNAFIL-TFL.pdf.pdf'],\n  ['003-2023', '4153363/RSP%20N%C2%BA%20003-2023-SUNAFIL-TFL%20(DIARIO%20EL%20PERUANO).pdf.pdf'],\n  ['005-2023', '4154057/RSP%20N%C2%BA%20005-2023-SUNAFIL-TFL%20(DIARIO%20EL%20PERUANO).pdf.pdf'],\n  ['004-2024', '6434523/YOUR_ID.pdf'],\n  ['005-2024', '6434531/YOUR_ID.pdf'],\n  ['006-2024', '6434537/YOUR_ID.pdf'],\n  ['008-2024', '6434563/YOUR_ID.pdf'],\n  ['010-2024', '6434591/YOUR_ID.pdf'],\n  ['012-2024', '6593901/YOUR_ID.pdf'],\n  ['013-2024', '6593946/YOUR_ID.pdf'],\n  ['014-2024', '6593964/YOUR_ID.pdf'],\n  ['018-2024', '7266794/YOUR_ID.pdf'],\n  ['020-2024', '7316444/YOUR_ID.pdf'],\n  ['022-2024', '7422702/YOUR_ID.pdf'],\n  ['023-2024', '7418760/YOUR_ID.pdf'],\n  ['024-2024', '7418783/YOUR_ID.pdf']\n].map(r => ['Laboral - Precedente TFL SUNAFIL - Resolución de Sala Plena ' + r[0] + '-SUNAFIL-TFL (observancia obligatoria)', C + r[1], LAB]);\nconst plenos = [\n  ['Laboral - Acuerdos del IX Pleno Jurisdiccional Supremo en Materia Laboral (Corte Suprema, 2022)', 'https://www.pj.gob.pe/wps/wcm/connect/YOUR_ID/ACUERDOS+PLENARIOS+IX-COMPLETO.pdf?MOD=AJPERES&CACHEID=YOUR_ID', LAB]\n];\nconst body = $('Iniciar carga de jurisprudencia (webhook de prueba)').first().json.body || {};\nconst solo = Array.isArray(body.solo) ? body.solo : [];\nreturn boletines.concat(rsp, plenos)\n  .filter(d => solo.length === 0 || solo.some(s => d[0].includes(s)))\n  .map(d => ({ json: { nombre: d[0], url: d[1], carpeta: d[2] } }));"
+      }
+    },
+    {
+      "id": "37a25d95YOUR_ID",
+      "name": "Descargar PDF oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "dde599b4YOUR_ID",
+      "name": "Subir PDF a la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Lista de documentos').item.json.nombre }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Lista de documentos').item.json.carpeta }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "627213cfYOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "documento",
+              "value": "={{ $('Lista de documentos').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "url",
+              "value": "={{ $('Lista de documentos').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "error",
+              "value": "={{ $json.error?.message ?? JSON.stringify($json.error ?? $json).slice(0, 300) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar carga de jurisprudencia (webhook de prueba)": {
+      "main": [
+        [
+          {
+            "node": "Lista de documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista de documentos": {
+      "main": [
+        [
+          {
+            "node": "Descargar PDF oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF oficial": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF a la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF a la carpeta": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

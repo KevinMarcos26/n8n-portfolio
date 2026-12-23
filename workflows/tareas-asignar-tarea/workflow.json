@@ -1,0 +1,473 @@
+{
+  "name": "📝 Tareas: asignar tarea",
+  "nodes": [
+    {
+      "id": "6f6d03daYOUR_ID",
+      "name": "Formulario asignar tarea",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "formTitle": "Asignar tarea",
+        "formDescription": "Asigna una tarea a un colaborador. Le llegará un correo con el detalle y un botón para marcarla como completada; las horas que anote se cargan solas en su registro semanal.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "hiddenField",
+              "fieldName": "token"
+            },
+            {
+              "fieldLabel": "Tarea",
+              "fieldName": "tarea",
+              "fieldType": "text",
+              "placeholder": "Ej.: Presentación de consultoría para Banco XYZ",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Detalle (opcional)",
+              "fieldName": "detalle",
+              "fieldType": "textarea",
+              "placeholder": "Qué hay que entregar, a quién, enlaces…"
+            },
+            {
+              "fieldLabel": "Fecha de inicio (vacío = hoy)",
+              "fieldName": "inicio",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Fecha límite",
+              "fieldName": "limite",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Horas estimadas (opcional)",
+              "fieldName": "estimadas",
+              "fieldType": "number",
+              "placeholder": "Ej.: 3"
+            }
+          ]
+        },
+        "options": {
+          "path": "your-webhook-path",
+          "buttonLabel": "Continuar",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "2eb96552YOUR_ID",
+      "name": "Leer listas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        272,
+        320
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Proyectos!A1%3AI&ranges=Listas!L1%3AM",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "a20d9492YOUR_ID",
+      "name": "Validar sesión",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Valida la sesión del Portal Firma Contable (token) y arma la página 2: engagement y persona a la que se asigna\nconst crypto = require('crypto');\nconst PORTAL_SECRET = 'CHANGE_ME'; // el mismo del portal y del panel\nconst p1 = $('Formulario asignar tarea').first().json;\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst usuarioPortal = (token) => {\n  try {\n    const [payload, sig] = t(token).split('.');\n    if (!payload || !sig) return null;\n    const esperado = crypto.createHmac('sha256', PORTAL_SECRET).update(payload).digest('hex');\n    const x = Buffer.from(sig), y = Buffer.from(esperado);\n    if (x.length !== y.length || !crypto.timingSafeEqual(x, y)) return null;\n    const d = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));\n    if (d.p !== 'firma' || !d.exp || Date.now() > d.exp) return null;\n    return String(d.e).toLowerCase();\n  } catch (e) { return null; }\n};\nconst creador = usuarioPortal(p1.token);\nif (!creador) return [{ json: { ok: false, error: 'Para asignar tareas abre este formulario desde el Portal Firma Contable (tarjeta «Asignar tarea»). Si ya lo hiciste, tu sesión venció: vuelve a entrar al portal.' } }];\n\n// Colaboradores (Listas L:M hasta la primera celda vacía) y engagements que no están cerrados (Proyectos)\nconst colabs = [];\nfor (const x of filas(1).slice(1)) { const n = t(x[0]); if (!n) break; colabs.push({ n, c: t(x[1]) }); }\nconst engs = filas(0).slice(1)\n  .filter((x) => /^ENG\\d{6}$/i.test(t(x[0])) && t(x[8]) !== 'Cerrado')\n  .map((x) => (t(x[0]).toUpperCase() + ' · ' + (t(x[2]) || 'Sin cliente') + ' · ' + (t(x[4]) || 'Sin tipo') + (t(x[5]) ? ' (' + t(x[5]).replace(/\\s+/g, ' ').slice(0, 45) + ')' : '')).slice(0, 130))\n  .sort();\nconst nombreCreador = (colabs.find((c) => c.c.toLowerCase() === creador) || {}).n || creador;\nconst fecha = (iso) => (/^\\d{4}-\\d{2}-\\d{2}/.test(t(iso)) ? t(iso).slice(8, 10) + '/' + t(iso).slice(5, 7) + '/' + t(iso).slice(0, 4) : '—');\nconst esc = (s) => t(s).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst op = (l) => ({ values: l.map((o) => ({ option: o })) });\nconst campos = [\n  { fieldType: 'html', html: '<p>Tarea: <b>' + esc(p1.tarea) + '</b><br>Fecha límite: <b>' + fecha(p1.limite) + '</b> · la asigna ' + esc(nombreCreador) + '</p><p>Elige el engagement (cliente) y a quién se la asignas. Le llegará un correo con un botón para marcarla como completada.</p>' },\n  { fieldLabel: 'Engagement', fieldType: 'dropdown', fieldOptions: op(engs), requiredField: true },\n  { fieldLabel: 'Asignar a', fieldType: 'dropdown', fieldOptions: op(colabs.map((c) => c.n + (c.c ? '' : ' (sin correo)'))), requiredField: true },\n];\nreturn [{ json: { ok: true, creador, nombreCreador, campos } }];\n"
+      }
+    },
+    {
+      "id": "c8404b4cYOUR_ID",
+      "name": "¿Sesión válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "26e5038dYOUR_ID",
+      "name": "Detalle de la asignación",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        976,
+        128
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Asignar tarea",
+          "buttonLabel": "Asignar tarea",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "e81051dbYOUR_ID",
+      "name": "Leer tareas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Tareas!A1%3AB",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "7c518fe0YOUR_ID",
+      "name": "Preparar tarea",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Valida la tarea, arma la fila para la hoja «Tareas» y el correo para la persona asignada\nconst crypto = require('crypto');\nconst BASE = 'https://your-instance.app.n8n.cloud'; // dirección de n8n (en la instancia de Global: https://your-instance.app.n8n.cloud)\nconst SH_TAREAS = 210000005;                       // sheetId de «Tareas»\nconst p1 = $('Formulario asignar tarea').first().json;\nconst p2 = $('Detalle de la asignación').first().json;\nconst s = $('Validar sesión').first().json;\nconst L = $('Leer listas').first().json.valueRanges || [];\nconst filasT = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst esc = (x) => t(x).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst BASE_DIA = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst serial = (iso) => { const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(t(iso)); return m ? (Date.UTC(+m[1], +m[2] - 1, +m[3]) - BASE_DIA) / DIA : null; };\nconst fmt = (n) => { const d = new Date(BASE_DIA + n * DIA); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); };\nconst ahora = Math.round(((Date.now() - 5 * 3600000 - BASE_DIA) / DIA) * 1e6) / 1e6; // hora de Lima\nconst hoy = Math.floor(ahora);\nconst errores = [];\n\nconst colabs = [];\nfor (const x of ((L[1] && L[1].values) || []).slice(1)) { const n = t(x[0]); if (!n) break; colabs.push({ n, c: t(x[1]) }); }\nconst titulo = t(p1.tarea);\nconst detalle = t(p1.detalle);\nconst inicio = t(p1.inicio) ? serial(p1.inicio) : hoy;\nconst limite = serial(p1.limite);\nconst estimTxt = t(p1.estimadas).replace(',', '.');\nconst estimadas = estimTxt === '' || Number(estimTxt) === 0 ? null : Number(estimTxt); // n8n manda 0 si se deja vacío\nconst engLabel = t(p2['Engagement']);\nconst eng = engLabel.split(' · ')[0].trim();\nconst cliente = (engLabel.split(' · ')[1] || '').trim();\nconst persona = t(p2['Asignar a']).replace(/ \\(sin correo\\)$/, '');\nconst colab = colabs.find((c) => c.n === persona);\n\nif (!titulo) errores.push('Escribe qué hay que hacer.');\nif (inicio == null) errores.push('La fecha de inicio no es válida.');\nif (limite == null) errores.push('Indica la fecha límite.');\nelse if (inicio != null && limite < inicio) errores.push('La fecha límite no puede ser anterior a la de inicio.');\nif (estimadas != null && (!isFinite(estimadas) || estimadas < 0 || estimadas > 500)) errores.push('Las horas estimadas deben ser un número entre 0 y 500.');\nif (!/^ENG\\d{6}$/i.test(eng)) errores.push('Elige el engagement.');\nif (!colab) errores.push('Elige a quién se asigna (debe estar en la lista de colaboradores).');\nif (t(filasT[0] && filasT[0][0]) !== 'ID') errores.push('Los encabezados de la hoja «Tareas» cambiaron. Avisa al administrador.');\nif (errores.length) return [{ json: { ok: false, error: errores.join(' ') } }];\n\n// ID correlativo y primera fila libre\nlet maxId = 0, ultima = 1;\nfilasT.forEach((x, i) => { const m = /^TAR-(\\d+)$/i.exec(t(x[0])); if (m) maxId = Math.max(maxId, Number(m[1])); if (i > 0 && (t(x[0]) || t(x[1]))) ultima = i + 1; });\nconst id = 'TAR-' + String(maxId + 1).padStart(6, '0');\nconst fila0 = ultima; // índice 0 de la primera fila libre\nconst codigo = crypto.randomBytes(8).toString('hex'); // va en el enlace del correo para completar la tarea\nconst Sv = (v) => ({ userEnteredValue: { stringValue: String(v) } });\nconst Nv = (v) => ({ userEnteredValue: { numberValue: v } });\nconst celdas = (c0, valores) => ({ updateCells: { range: { sheetId: SH_TAREAS, startRowIndex: fila0, endRowIndex: fila0 + 1, startColumnIndex: c0, endColumnIndex: c0 + valores.length }, rows: [{ values: valores }], fields: 'userEnteredValue' } });\nconst cuerpo = { requests: [\n  { appendDimension: { sheetId: SH_TAREAS, dimension: 'ROWS', length: 1 } },\n  celdas(0, [Sv(id), Nv(ahora), Sv(s.creador), Sv(eng.toUpperCase())]),                       // A:D\n  celdas(6, [Sv(titulo), detalle ? Sv(detalle) : {}, Sv(persona)]),                           // G:I\n  celdas(10, [Nv(inicio), Nv(limite), estimadas != null ? Nv(estimadas) : {}, Sv('Pendiente')]), // K:N\n  celdas(19, [Sv(codigo)]),                                                                    // T\n] };\n\n// Correo para la persona asignada\nconst enlace = BASE + '/form/completar-tarea-firma?tarea=' + encodeURIComponent(id) + '&codigo=' + codigo;\nconst fila = (k, v) => '<tr><td style=\"padding:6px 12px 6px 0;color:#5b6780;white-space:nowrap;vertical-align:top\">' + k + '</td><td style=\"padding:6px 0;color:#14213a\">' + v + '</td></tr>';\nconst html = '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#14213a;max-width:560px\">'\n  + '<p>Hola ' + esc(persona.split(' ')[0]) + ',</p>'\n  + '<p><b>' + esc(s.nombreCreador) + '</b> te asignó una tarea:</p>'\n  + '<table style=\"border-collapse:collapse;margin:8px 0 14px\">'\n  + fila('Tarea', '<b>' + esc(titulo) + '</b>')\n  + (detalle ? fila('Detalle', esc(detalle).replace(/\\n/g, '<br>')) : '')\n  + fila('Cliente', esc(cliente || '—') + ' <span style=\"color:#5b6780\">(' + esc(eng) + ')</span>')\n  + fila('Inicio', fmt(inicio))\n  + fila('Fecha límite', '<b>' + fmt(limite) + '</b>')\n  + (estimadas != null ? fila('Horas estimadas', String(estimadas)) : '')\n  + '</table>'\n  + '<p><a href=\"' + enlace + '\" style=\"display:inline-block;background:#0b2e59;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600\">Marcar como completada</a></p>'\n  + '<p style=\"color:#5b6780;font-size:13px\">Cuando la termines, entra con el botón y anota las horas que te tomó: se cargan solas en tu registro de horas de esa semana (no las repitas en el formulario semanal). Cada mañana te llegará un resumen con tus tareas pendientes.</p>'\n  + '<p style=\"color:#94a3b8;font-size:12px\">' + id + ' · Firma Contable</p></div>';\nconst mensaje = 'Se creó la tarea ' + id + ' para ' + persona + ' (vence el ' + fmt(limite) + ').'\n  + (colab.c ? ' Le enviamos un correo a ' + colab.c + '.' : ' ' + persona + ' no tiene correo en Listas (columna M): avísale por otro medio.');\nreturn [{ json: { ok: true, id, fila: fila0 + 1, persona, correo: colab.c, asunto: 'Nueva tarea: ' + titulo + (cliente ? ' · ' + cliente : ''), html, mensaje, cuerpo } }];\n"
+      }
+    },
+    {
+      "id": "1e8f9fcdYOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b32cd982YOUR_ID",
+      "name": "Guardar tarea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1952,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Preparar tarea').first().json.cuerpo) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "6a97e7f9YOUR_ID",
+      "name": "¿Tiene correo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2176,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Preparar tarea').first().json.correo }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f05ae9d0YOUR_ID",
+      "name": "Avisar a la persona",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Preparar tarea').first().json.correo }}",
+        "subject": "={{ $('Preparar tarea').first().json.asunto }}",
+        "emailType": "html",
+        "message": "={{ $('Preparar tarea').first().json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Firma Contable · Tareas"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e899a245YOUR_ID",
+      "name": "Tarea asignada",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2624,
+        80
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "✅ Tarea asignada",
+        "completionMessage": "={{ $('Preparar tarea').first().json.mensaje }}"
+      }
+    },
+    {
+      "id": "6c97717aYOUR_ID",
+      "name": "No se pudo asignar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1952,
+        288
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No se pudo asignar la tarea",
+        "completionMessage": "={{ $json.error }}"
+      }
+    }
+  ],
+  "connections": {
+    "Formulario asignar tarea": {
+      "main": [
+        [
+          {
+            "node": "Leer listas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer listas": {
+      "main": [
+        [
+          {
+            "node": "Validar sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar sesión": {
+      "main": [
+        [
+          {
+            "node": "¿Sesión válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Sesión válida?": {
+      "main": [
+        [
+          {
+            "node": "Detalle de la asignación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo asignar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detalle de la asignación": {
+      "main": [
+        [
+          {
+            "node": "Leer tareas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tareas": {
+      "main": [
+        [
+          {
+            "node": "Preparar tarea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar tarea": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Guardar tarea",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo asignar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar tarea": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene correo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene correo?": {
+      "main": [
+        [
+          {
+            "node": "Avisar a la persona",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tarea asignada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a la persona": {
+      "main": [
+        [
+          {
+            "node": "Tarea asignada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

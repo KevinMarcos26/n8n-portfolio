@@ -1,0 +1,247 @@
+{
+  "name": "YT Agentes 6 · Entregar carpeta al PC (disco D)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {
+          "onlyRunIf": "={{ $json.query.token === \"YOUR_ID\" }}"
+        }
+      },
+      "id": "b7b95534YOUR_ID",
+      "name": "Pedido desde el PC",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kG8sfbgNS5Z6vra6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "guion_id",
+              "keyValue": "={{ $json.query.guion_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "a538e652YOUR_ID",
+      "name": "Leer guion",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $json.drive_folder_id }}"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType"
+          ]
+        }
+      },
+      "id": "23e6b6ffYOUR_ID",
+      "name": "Listar archivos de la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        512,
+        128
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "fileName": "={{ $json.name }}"
+        }
+      },
+      "id": "6f49164eYOUR_ID",
+      "name": "Descargar cada archivo",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        736,
+        128
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const binarios = {};\n$input.all().forEach((it, i) => { if (it.binary && it.binary.data) binarios['f' + i] = it.binary.data; });\nreturn [{ json: { archivos: Object.keys(binarios).length }, binary: binarios }];"
+      },
+      "id": "8cda83f0YOUR_ID",
+      "name": "Juntar archivos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "compress",
+        "binaryPropertyName": "={{ Object.keys($binary).join(',') }}",
+        "fileName": "={{ $('Leer guion').first().json.guion_id }}.zip"
+      },
+      "id": "a9a228f2YOUR_ID",
+      "name": "Comprimir en ZIP",
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "responseDataSource": "set",
+        "options": {}
+      },
+      "id": "6d6bbb55YOUR_ID",
+      "name": "Enviar ZIP al PC",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Agente Entregar al PC\nLo llama el script local `descargar_y_armar.py` con el ID del guion.\n\nToma la carpeta del guion en Google Drive (miniaturas, escenas y guion.json), la comprime en un ZIP y la devuelve para que se guarde en **D:\\Academia YouTube**.\n\nSolo responde si la URL trae el token correcto.",
+        "height": 352,
+        "width": 432,
+        "color": 7
+      },
+      "id": "ef6a7000YOUR_ID",
+      "name": "Sticky Note bf86d247",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        336
+      ]
+    }
+  ],
+  "connections": {
+    "Pedido desde el PC": {
+      "main": [
+        [
+          {
+            "node": "Leer guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer guion": {
+      "main": [
+        [
+          {
+            "node": "Listar archivos de la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar archivos de la carpeta": {
+      "main": [
+        [
+          {
+            "node": "Descargar cada archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar cada archivo": {
+      "main": [
+        [
+          {
+            "node": "Juntar archivos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar archivos": {
+      "main": [
+        [
+          {
+            "node": "Comprimir en ZIP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprimir en ZIP": {
+      "main": [
+        [
+          {
+            "node": "Enviar ZIP al PC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,310 @@
+{
+  "name": "Academia - Portal & Auth 2.0",
+  "nodes": [
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        1360
+      ],
+      "id": "231850edYOUR_ID",
+      "name": "Respond: Portal HTML"
+    },
+    {
+      "parameters": {
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        1456
+      ],
+      "id": "04196eaeYOUR_ID",
+      "name": "GET Portal"
+    },
+    {
+      "parameters": {
+        "jsCode": "const LOGO_URL = 'data:image/png;base64,YOUR_ID/CAMAAAD/zSlAAAAA0lBMVEX////iBhJXV1f+//3aAABKSkr8//9PT09SUlLgAADdAAD7+/vTAAD/+vs+YOUR_ID/6u03NzfurK//8fPQJy/54eP22d3fe3/nn6PQFBXuuLvda2/YOUR_ID/YOUR_ID/YOUR_ID+/3/pdXUnkJ14R+e9M/6+YOUR_ID+YOUR_ID/08by+OnS/4P2P/3nUXXxhqtzxrMWu+Wz0ev92vOQ/ffi5Xu0mRvi+E2zz9cAXaeLp7Pj7wA+0fbxdWgX9oWVYxBO0iHhE/Rcu7MnAJ3tqL2+YOUR_ID/5ziyoRuGTD/YOUR_ID++w7YX96zJ0FeH+4qqx+YOUR_ID/YOUR_ID+jEzrq7MWaU/5VbQmi5WeybB/Q/+O33JcI7L1apyt3eMK6al+YOUR_ID/tbKclCpYD2zA+rm81ngTAzTlcmOsaK/diYd0dzwrq9oLZaOTmq+X7gmlP1b7PUreQkP5iKT2/t4sxkjQucv65I+kCPLxHd1Zcx2/u6MfJcd0ztnx/6abumM5kJ8xf71jwY//sJ1pQrSikTszD/YOUR_ID+0HlIcHuZrp+sKS8VZFJfm6XmmeynR+4AJkG5nnkMR/T33IFCpjKfLnOKr0reb/YOUR_ID/3N1G/DLaz+LdsZvyDUatJmn1l6upNF+YjJA5OEvIp+wfq26UF/YYIN6p/gliRm3Pe5+llbWTwzm4+YOUR_ID+v1Jl5+YOUR_ID/yWKXYgNvdR0binJJ0/ym8x8qM4/Y4+08f8RI/y+pWfevbOsPPr0D9mFJ/B4oaJF9ddZLplJtkYx6oN7X/YOUR_ID/5dibWf+YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID+XtKb/mW4H+YOUR_ID/YOUR_ID/7oMRFzycT87+i/Z/zDbvPPtpLeV7Cv5vzwYVnMlL/Vmy+PiogOMcvcyzawgXq5/+YOUR_ID+K+YOUR_ID+YOUR_ID+b08+1j/M+YOUR_ID+b43loNhohFVez14Pj08/dpOz5y+KGqa7u/uEON+kjJqvE8wXrL+vPJ8xTWmi+seMguj+VpS/+SY+2r1cXdDmrwYNA7w9OI5jEvR/pnCv359+bHZ9T+YOUR_ID+DutlmKj+YOUR_ID/nS/YOUR_ID++PRP+JCUQ0kPFaP6Z/YOUR_ID/3TygRqT6Nd5EV4I5s/OxZFBw9lIpx3ywofUD++W3+YOUR_ID/Dwa5P1z+YOUR_ID/YOUR_ID/sP+jfz+YOUR_ID/fXSSKEbGRjyy2y/YOUR_ID/HFZ/bOpZBwZJXNvzvhMhv0s5Z1d+V8ILXv/727bCx/bzhfmrfpyeEjt5Lymz+/IdIA8J0hrB/W66G19KbRs6BYxnBX04FyqJ+OGln81/YOUR_ID+fK8vtg+xuaTx7mbaCJBKrG+YOUR_ID/6Q/YOUR_ID+BHcJJj8Q8qnVr7Hyo/YOUR_ID/LgTrsjO+ZbF+YOUR_ID/YOUR_ID/HafXs1krF8rXGF4R+YOUR_ID/YOUR_ID/OOkRnOxSpdeoZ8/YOUR_ID/YOUR_ID+YOUR_ID/mjZk1/TnyMR9X3/xcp009utJNZzVJzEBuuMH8yX+nPFr/YOUR_ID+YOUR_ID/COc2QFqLRkxSQBQR/YOUR_ID/YOUR_ID/YOUR_ID/YOUR_ID/t3+YOUR_ID+Qgb604+dGUsQcmoriyX1JM19x+QfmJmZAC+e/jcjn+5piXE9T6+YOUR_ID+F8XUFaHM0j2YBY+VVkcxcnv4I7OK8fLk4e/YOUR_ID+YTPeCLf7bmhM+YOUR_ID+x1CQi+YOUR_ID/YOUR_ID/YOUR_ID/YOUR_ID//YOUR_ID/4VKgp312nFMWb5/nLhxB5OfQ6sy+fVvtzafrRTNsm6P6ytDNv/+938+tpH+H1OgjNR7pGfOvr/YOUR_ID+d3H+Y7Rt3yb756fkic68KfJ2qye7+YOUR_ID+YOUR_ID/YOUR_ID/4FV3/X8XaZrSehnx/xzsjX/LY6j/ep+a1idN4gfU/0xi/kHrPgvjxe+74z0LM/YOUR_ID/Gfd64b4mmQtXu+MBh/wnjpJ8Vj52kUXyhi+0gWLxflpzvH24WXaHF/TN/+YOUR_ID/3iaQ9h5+YOUR_ID+V5rze+POUo/YOUR_ID/ZZ16L0AcVTP+a/Kq1Tq/B6LVr1V+97z+YOUR_ID+LZvjHMkkPAExvxIAPiz/YOUR_ID/YOUR_ID+zOfVCKjtvqaZ7ym/YOUR_ID/YOUR_ID+OPUhsPRcNjtdtn/R81Rs9kcjYbdRqddDrVgo8u+pg1PDIfNgf/YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID+YOUR_ID+YOUR_ID+Umy/YOUR_ID+YOUR_ID/ZI5TrlWq3WbncaTVtt+SVQs+YOUR_ID+0mBuISb7zBcsO6++bDzFXkC9SY2ey8U+YOUR_ID+tGMHrqjeagW/YOUR_ID+YOUR_ID+ay9kj3xPE/KDAE9Ue+OXXsHNKmgKO1Jx9urQmdd/YOUR_ID+zh6e686xH+YOUR_ID+o5Cg3Lr+53aosjsgrJrd8lf+YOUR_ID/YOUR_ID+YOUR_ID/x27PMlkLjVkHUpjmzt1+KGWLy1OC4iU+YOUR_ID/ObwHdVm4V+3ISGW+u8SaL8pA7fsek2arr8eI+tJNmFhsK+9keh1MPbwbPW7M+YOUR_ID/YOUR_ID+YOUR_ID/YOUR_ID+eZnskDJKvthqyy+/eotMWt21xQl7pMiP7X+YOUR_ID+YOUR_ID+US7psqvXLLbLLCJz/kVc3aX+YOUR_ID/GkGnOim++2HTBhRe/YOUR_ID/+YOUR_ID+HQYijq7S+YOUR_ID/SUtsyw+YOUR_ID+YOUR_ID+YOUR_ID+KrJzqq64ZVB7zt/YOUR_ID/YOUR_ID+YOUR_ID+yDyokasrNvllMOW026EvVM+oM5f7c2sE/YOUR_ID/YOUR_ID+YOUR_ID+XErzi0Cl1+7yimXa+1r/04qjzLIUQrnjOojuyVuLHr+YOUR_ID/YOUR_ID/vsKtEBzbrGjSoLMzPe03/YOUR_ID+oXLT1NptJ7XS/YOUR_ID/YOUR_ID/asHvcseD7zt0yedd/R/bU31maviiEeOMfmti/JT/YOUR_ID/WuxwIl9wX+vlZ/3GXxeV/XW4J5xN/PBuTw2UAYnA+5y3b7/D/YOUR_ID/RYtiWxznU6u1Po4CtJj2D+hWl5rtX/vSges67yLd1+YOUR_ID/Kr+5v9K7qjU+YOUR_ID/YOUR_ID/Jx6gcPzglx8LVb1RCjuQc+ieCgKqbO+YDDUFudkTur+GWLQzoEgpa87rfAUC+YOUR_ID+NoXSwU+YOUR_ID+HfuZlKXTZ3I+/YOUR_ID+EBdzF0GPFgMsR/IlJIy780z51t2+8iN9Sc90CSpYyp8W1nfCA/YOUR_ID+ktjQnT2nt2dPyMlx+dtKZhp4zk+WkqubCVrYmiqLAJuyA/7mBcyl/YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID/YOUR_ID/SGuXi+G174C+YOUR_ID+gsnPF9TQhlwB2zf+7RtKXIHa75ZfXpokx+vmcTMVb/qOg6+YOUR_ID/YOUR_ID/v/xYyB4fNehO0qwHviN/aUQh+YOUR_ID/SePNUV+YOUR_ID/YOUR_ID+W5NW9D6Vpsx8x88aNDHa/Lw/YOUR_ID/YOUR_ID/0XAQn1PDzNAfBG6KS3egt/YOUR_ID+YOUR_ID+EF9L5to/YOUR_ID/M//iUqBRv/ALG/f0VmFuOPvPx7XsN7C6c+hf0r+YOUR_ID/y9+4kIjp/YOUR_ID+P24ftxuvz2zR1hy/hWqRFd/1y1VlM0b+YOUR_ID+WVfU+YOUR_ID/YOUR_ID/aAk8CqTGIktHaL/i61OuW6kGG93Lm+0UZci3p24jQSiZY+YOUR_ID/nBh6YNPg0Lyzd2r7FpLc3l3L/YOUR_ID/YOUR_ID+a3c5+YOUR_ID+YOUR_ID/5LyVa4hOptcQhl1AvY8/YOUR_ID+wBJiomc+TKVpsVs+YOUR_ID+YOUR_ID/YOUR_ID/aoW/YOUR_ID//E/lFBGRNfXP68u5898+YOUR_ID+YOUR_ID=';\n\nconst ACCENT = '#d31b23';\nconst userEmail = (typeof $input !== 'undefined' && $input.first && $input.first().json) \n  ? ($input.first().json.email || '') \n  : '';\n\n// Soporte para LOGO_URL si está definido en tu nodo\nconst logoRef = typeof LOGO_URL !== 'undefined' ? LOGO_URL : '';\nconst hasLogo = logoRef && logoRef !== 'YOUR_ID';\n\n// ORDEN EXACTO SOLICITADO (1 al 5, uno arriba de otro)\nconst sections = [\n  {\n    icon: '💰',\n    title: 'Dashboard de Ventas',\n    desc: 'Indicadores de ventas, ingresos y conversión por programa y por periodo.',\n    tag: 'Ventas',\n    url: 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path',\n    actionText: 'Abrir panel'\n  },\n  {\n    icon: '🤖',\n    title: 'Dashboard de Marketing y Métricas de Meta Ads y GA4',\n    desc: 'Dashboard para consultar las métricas y el rendimiento de tus campañas de Meta Ads y GA4.',\n    tag: 'Meta Ads & GA4 · Dashboard',\n    url: 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path',\n    actionText: 'Consultar Dashboard'\n  },\n  {\n    icon: '📈',\n    title: 'Google Analytics',\n    desc: 'Métricas de tráfico, comportamiento de usuarios y rendimiento del sitio web en Google Analytics.',\n    tag: 'Analítica',\n    url: 'https://analytics.google.com/analytics/web/?authuser=3#/a26587022p505399816/reports/intelligenthome',\n    actionText: 'Abrir plataforma'\n  },\n  {\n    icon: '🎓',\n    title: 'Portal Web Academia',\n    desc: 'Accede al sitio oficial de Academia: cursos, programas de certificación y toda la oferta académica.',\n    tag: 'Web',\n    url: 'https://example.com/',\n    actionText: 'Visitar sitio'\n  },\n  {\n    icon: '📊',\n    title: 'Dashboard Comercial',\n    desc: 'Panel comercial con el seguimiento de leads, oportunidades y desempeño del equipo de captación.',\n    tag: 'Comercial',\n    url: 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path',\n    actionText: 'Abrir panel'\n  },\n  {\n    icon: '📚',\n    title: 'Dashboard Educativo',\n    desc: 'Indicadores académicos: satisfacción, evaluación docente y encuestas de estudiantes por programa, módulo y periodo.',\n    tag: 'Educativo',\n    url: 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path',\n    actionText: 'Abrir dashboard'\n  },\n];\n\nconst logoHtml = hasLogo\n  ? `<div class=\"logo-wrap\"><img src=\"${logoRef}\" alt=\"Academia\"></div>`\n  : `<div class=\"logo-wrap\" style=\"font-size:24px;font-weight:800;color:${ACCENT};letter-spacing:1px\">Academia</div>`;\n\nconst safeEmail = String(userEmail || '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\n\nconst cardsHtml = sections.map((s, idx) => `\n    <a href=\"${s.url}\" class=\"portal-card\" target=\"_blank\" rel=\"noopener noreferrer\">\n      <span class=\"card-order\">${idx + 1}</span>\n      <div class=\"card-icon\">${s.icon}</div>\n      <div class=\"card-info\">\n        <div class=\"card-header-row\">\n          <h2 class=\"card-title\">${s.title}</h2>\n          <span class=\"card-tag\">${s.tag}</span>\n        </div>\n        <p class=\"card-desc\">${s.desc}</p>\n      </div>\n      <div class=\"card-action\">\n        <span>${s.actionText || 'Abrir'}</span>\n        <span class=\"card-arrow\">→</span>\n      </div>\n    </a>`).join('\\n');\n\nconst html = `<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Academia — Portal Unificado</title>\n<link href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  :root{\n    --accent:${ACCENT};\n    --accent-light:rgba(211,27,35,0.08);\n    --accent-border:rgba(211,27,35,0.18);\n  }\n  body{\n    font-family:\"IBM Plex Sans\",sans-serif;\n    background:#f8fafc;\n    color:#334155;\n    min-height:100vh;\n    overflow-x:hidden;\n  }\n\n  .container{\n    max-width:860px;\n    margin:0 auto;\n    padding:40px 20px;\n  }\n\n  /* BARRA SUPERIOR */\n  .top-bar{\n    display:flex;\n    justify-content:space-between;\n    align-items:center;\n    background:#ffffff;\n    border:1px solid #e2e8f0;\n    padding:12px 20px;\n    border-radius:12px;\n    margin-bottom:32px;\n    box-shadow:0 1px 3px rgba(0,0,0,0.04);\n    flex-wrap:wrap;\n    gap:10px;\n  }\n  .user-badge{\n    display:flex;\n    align-items:center;\n    gap:8px;\n    font-size:13px;\n    font-weight:600;\n    color:#1e293b;\n  }\n  .user-dot{\n    width:8px;\n    height:8px;\n    border-radius:50%;\n    background:#10b981;\n    box-shadow:0 0 0 2px rgba(16,185,129,0.2);\n  }\n  .btn-logout{\n    background:#f8fafc;\n    border:1px solid #cbd5e1;\n    padding:6px 14px;\n    border-radius:8px;\n    font-size:12px;\n    font-weight:600;\n    color:#64748b;\n    cursor:pointer;\n    transition:all 0.2s;\n    font-family:inherit;\n  }\n  .btn-logout:hover{\n    background:#fee2e2;\n    color:#dc2626;\n    border-color:#fca5a5;\n  }\n\n  /* HEADER */\n  .header{\n    text-align:center;\n    margin-bottom:36px;\n  }\n  .logo-wrap{\n    display:inline-flex;\n    align-items:center;\n    justify-content:center;\n    background:#ffffff;\n    border:1px solid #e2e8f0;\n    border-radius:16px;\n    padding:14px 28px;\n    margin-bottom:18px;\n    box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);\n  }\n  .logo-wrap img{height:46px;border-radius:6px}\n  .header h1{\n    font-size:28px;\n    font-weight:800;\n    letter-spacing:-0.5px;\n    color:#0f172a;\n    margin-bottom:8px;\n  }\n  .header p{\n    font-size:14px;\n    color:#64748b;\n    font-weight:400;\n  }\n\n  /* LISTA APILADA (UNO ARRIBA DE OTRO) */\n  .stack-container{\n    display:flex;\n    flex-direction:column;\n    gap:16px;\n    margin-bottom:45px;\n  }\n\n  /* TARJETA FILA */\n  .portal-card{\n    background:#ffffff;\n    border:1px solid #e2e8f0;\n    border-radius:14px;\n    padding:18px 24px;\n    display:flex;\n    align-items:center;\n    gap:20px;\n    text-decoration:none;\n    color:inherit;\n    transition:all 0.25s cubic-bezier(0.16, 1, 0.3, 1);\n    position:relative;\n    overflow:hidden;\n    box-shadow:0 1px 3px rgba(0,0,0,0.03);\n  }\n  .portal-card::before{\n    content:'';\n    position:absolute;\n    left:0;\n    top:0;\n    bottom:0;\n    width:4px;\n    background:var(--accent);\n    opacity:0;\n    transition:opacity 0.25s ease;\n  }\n  .portal-card:hover{\n    border-color:#cbd5e1;\n    transform:translateY(-2px);\n    box-shadow:0 10px 20px -4px rgba(0,0,0,0.06), 0 4px 6px -2px rgba(0,0,0,0.03);\n  }\n  .portal-card:hover::before{\n    opacity:1;\n  }\n\n  /* NÚMERO DE ORDEN (1 al 5) */\n  .card-order{\n    font-size:12px;\n    font-weight:700;\n    color:#94a3b8;\n    background:#f1f5f9;\n    width:28px;\n    height:28px;\n    border-radius:50%;\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    flex-shrink:0;\n    transition:all 0.2s;\n  }\n  .portal-card:hover .card-order{\n    background:var(--accent-light);\n    color:var(--accent);\n  }\n\n  /* ÍCONO */\n  .card-icon{\n    width:48px;\n    height:48px;\n    border-radius:12px;\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    font-size:24px;\n    flex-shrink:0;\n    background:var(--accent-light);\n    border:1px solid var(--accent-border);\n    transition:transform 0.2s ease;\n  }\n  .portal-card:hover .card-icon{\n    transform:scale(1.06);\n  }\n\n  /* INFORMACIÓN */\n  .card-info{\n    flex:1;\n    min-width:0;\n  }\n  .card-header-row{\n    display:flex;\n    align-items:center;\n    gap:10px;\n    margin-bottom:5px;\n    flex-wrap:wrap;\n  }\n  .card-title{\n    font-size:16px;\n    font-weight:700;\n    color:#1e293b;\n    line-height:1.3;\n  }\n  .card-tag{\n    display:inline-block;\n    font-size:10px;\n    font-weight:700;\n    text-transform:uppercase;\n    letter-spacing:0.8px;\n    padding:3px 8px;\n    border-radius:4px;\n    background:#f1f5f9;\n    color:#475569;\n    transition:all 0.2s;\n  }\n  .portal-card:hover .card-tag{\n    background:var(--accent-light);\n    color:var(--accent);\n  }\n  .card-desc{\n    font-size:13px;\n    color:#64748b;\n    line-height:1.5;\n  }\n\n  /* BOTÓN DE ACCIÓN / FLECHA */\n  .card-action{\n    display:flex;\n    align-items:center;\n    gap:6px;\n    font-size:13px;\n    font-weight:600;\n    color:#94a3b8;\n    flex-shrink:0;\n    padding-left:10px;\n    transition:all 0.25s ease;\n  }\n  .card-arrow{\n    font-size:16px;\n    transition:transform 0.25s ease;\n  }\n  .portal-card:hover .card-action{\n    color:var(--accent);\n  }\n  .portal-card:hover .card-arrow{\n    transform:translateX(5px);\n  }\n\n  /* RESPONSIVE MÓVIL */\n  @media(max-width:640px){\n    .container{padding:24px 16px}\n    .portal-card{\n      padding:16px;\n      gap:14px;\n      flex-wrap:wrap;\n    }\n    .card-order{display:none}\n    .card-info{\n      width:calc(100% - 64px);\n    }\n    .card-action{\n      width:100%;\n      justify-content:flex-end;\n      padding-top:10px;\n      border-top:1px solid #f1f5f9;\n    }\n  }\n\n  .footer{\n    text-align:center;\n    padding-top:20px;\n    border-top:1px solid #e2e8f0;\n  }\n  .footer p{font-size:11px;color:#94a3b8}\n</style>\n</head>\n<body>\n<div class=\"container\">\n\n  <div class=\"top-bar\">\n    <div class=\"user-badge\">\n      <span class=\"user-dot\"></span>\n      <span>${safeEmail}</span>\n    </div>\n    <button class=\"btn-logout\" onclick=\"logout()\">Cerrar sesión</button>\n  </div>\n\n  <div class=\"header\">\n    ${logoHtml}\n    <h1>Portal Unificado Academia</h1>\n    <p>Accede a tus herramientas de analítica, dashboards y asistentes</p>\n  </div>\n\n  <!-- SECCIONES EN ORDEN EXACTO (UNO ARRIBA DE OTRO) -->\n  <div class=\"stack-container\">\n${cardsHtml}\n  </div>\n\n  <div class=\"footer\">\n    <p>Academia · Firma Contable — ${new Date().getFullYear()}</p>\n  </div>\n\n</div>\n\n<script>\n  try {\n    var p = new URLSearchParams(window.location.search);\n    var t = p.get('token');\n    if (t) { localStorage.setItem('app_portal_token', t); }\n  } catch(e) {}\n\n  function logout() {\n    try { localStorage.removeItem('app_portal_token'); } catch(e) {}\n    window.location.href = window.location.origin + window.location.pathname;\n  }\n</script>\n</body>\n</html>`;\n\nreturn [{ json: { html } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        1360
+      ],
+      "id": "dc7768daYOUR_ID",
+      "name": "Code: Portal HTML1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst SECRET = 'CHANGE_ME';\nconst ALLOWED = [\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n];\n\nfunction validateToken(token) {\n  try {\n    const [payload, sig] = String(token || '').split('.');\n    if (!payload || !sig) return null;\n\n    const expectedSig = crypto.createHmac('sha256', SECRET).update(payload).digest('hex');\n    const a = Buffer.from(sig);\n    const b = Buffer.from(expectedSig);\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;\n\n    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));\n    if (!data.exp || Date.now() > data.exp) return null;\n    if (!ALLOWED.includes(String(data.e).toLowerCase())) return null;\n\n    return data.e;\n  } catch (err) {\n    return null;\n  }\n}\n\nconst input = $input.first().json;\nconst token = input.query?.token || '';\nconst validEmail = validateToken(token);\n\nreturn [{ json: { ...input, authenticated: !!validEmail, email: validEmail || '' } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        1456
+      ],
+      "id": "3ae77d69YOUR_ID",
+      "name": "Code: Check Token"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-auth-01",
+              "leftValue": "={{ $json.authenticated }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        1456
+      ],
+      "id": "138b2b3eYOUR_ID",
+      "name": "IF: Authenticated?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 👇 1. PEGA AQUÍ TU BASE64 LARGO (deja las comillas simples)\nconst LOGO_URL = 'data:image/png;base64,YOUR_ID/CAMAAAD/zSlAAAAA0lBMVEX////iBhJXV1f+//3aAABKSkr8//9PT09SUlLgAADdAAD7+/vTAAD/+vs+YOUR_ID/6u03NzfurK//8fPQJy/54eP22d3fe3/nn6PQFBXuuLvda2/YOUR_ID/YOUR_ID/YOUR_ID+/3/pdXUnkJ14R+e9M/6+YOUR_ID+YOUR_ID/08by+OnS/4P2P/3nUXXxhqtzxrMWu+Wz0ev92vOQ/ffi5Xu0mRvi+E2zz9cAXaeLp7Pj7wA+0fbxdWgX9oWVYxBO0iHhE/Rcu7MnAJ3tqL2+YOUR_ID/5ziyoRuGTD/YOUR_ID++w7YX96zJ0FeH+4qqx+YOUR_ID/YOUR_ID+jEzrq7MWaU/5VbQmi5WeybB/Q/+O33JcI7L1apyt3eMK6al+YOUR_ID/tbKclCpYD2zA+rm81ngTAzTlcmOsaK/diYd0dzwrq9oLZaOTmq+X7gmlP1b7PUreQkP5iKT2/t4sxkjQucv65I+kCPLxHd1Zcx2/u6MfJcd0ztnx/6abumM5kJ8xf71jwY//sJ1pQrSikTszD/YOUR_ID+0HlIcHuZrp+sKS8VZFJfm6XmmeynR+4AJkG5nnkMR/T33IFCpjKfLnOKr0reb/YOUR_ID/3N1G/DLaz+LdsZvyDUatJmn1l6upNF+YjJA5OEvIp+wfq26UF/YYIN6p/gliRm3Pe5+llbWTwzm4+YOUR_ID+v1Jl5+YOUR_ID/yWKXYgNvdR0binJJ0/ym8x8qM4/Y4+08f8RI/y+pWfevbOsPPr0D9mFJ/B4oaJF9ddZLplJtkYx6oN7X/YOUR_ID/5dibWf+YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID+XtKb/mW4H+YOUR_ID/YOUR_ID/7oMRFzycT87+i/Z/zDbvPPtpLeV7Cv5vzwYVnMlL/Vmy+PiogOMcvcyzawgXq5/+YOUR_ID+K+YOUR_ID+YOUR_ID+b08+1j/M+YOUR_ID+b43loNhohFVez14Pj08/dpOz5y+KGqa7u/uEON+kjJqvE8wXrL+vPJ8xTWmi+seMguj+VpS/+SY+2r1cXdDmrwYNA7w9OI5jEvR/pnCv359+bHZ9T+YOUR_ID+DutlmKj+YOUR_ID/nS/YOUR_ID++PRP+JCUQ0kPFaP6Z/YOUR_ID/3TygRqT6Nd5EV4I5s/OxZFBw9lIpx3ywofUD++W3+YOUR_ID/Dwa5P1z+YOUR_ID/YOUR_ID/sP+jfz+YOUR_ID/fXSSKEbGRjyy2y/YOUR_ID/HFZ/bOpZBwZJXNvzvhMhv0s5Z1d+V8ILXv/727bCx/bzhfmrfpyeEjt5Lymz+/IdIA8J0hrB/W66G19KbRs6BYxnBX04FyqJ+OGln81/YOUR_ID+fK8vtg+xuaTx7mbaCJBKrG+YOUR_ID/6Q/YOUR_ID+BHcJJj8Q8qnVr7Hyo/YOUR_ID/LgTrsjO+ZbF+YOUR_ID/YOUR_ID/HafXs1krF8rXGF4R+YOUR_ID/YOUR_ID/OOkRnOxSpdeoZ8/YOUR_ID/YOUR_ID+YOUR_ID/mjZk1/TnyMR9X3/xcp009utJNZzVJzEBuuMH8yX+nPFr/YOUR_ID+YOUR_ID/COc2QFqLRkxSQBQR/YOUR_ID/YOUR_ID/YOUR_ID/YOUR_ID/t3+YOUR_ID+Qgb604+dGUsQcmoriyX1JM19x+QfmJmZAC+e/jcjn+5piXE9T6+YOUR_ID+F8XUFaHM0j2YBY+VVkcxcnv4I7OK8fLk4e/YOUR_ID+YTPeCLf7bmhM+YOUR_ID+x1CQi+YOUR_ID/YOUR_ID/YOUR_ID/YOUR_ID//YOUR_ID/4VKgp312nFMWb5/nLhxB5OfQ6sy+fVvtzafrRTNsm6P6ytDNv/+938+tpH+H1OgjNR7pGfOvr/YOUR_ID+d3H+Y7Rt3yb756fkic68KfJ2qye7+YOUR_ID+YOUR_ID/YOUR_ID/4FV3/X8XaZrSehnx/xzsjX/LY6j/ep+a1idN4gfU/0xi/kHrPgvjxe+74z0LM/YOUR_ID/Gfd64b4mmQtXu+MBh/wnjpJ8Vj52kUXyhi+0gWLxflpzvH24WXaHF/TN/+YOUR_ID/3iaQ9h5+YOUR_ID+V5rze+POUo/YOUR_ID/ZZ16L0AcVTP+a/Kq1Tq/B6LVr1V+97z+YOUR_ID+LZvjHMkkPAExvxIAPiz/YOUR_ID/YOUR_ID+zOfVCKjtvqaZ7ym/YOUR_ID/YOUR_ID+OPUhsPRcNjtdtn/R81Rs9kcjYbdRqddDrVgo8u+pg1PDIfNgf/YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID+YOUR_ID+YOUR_ID+Umy/YOUR_ID+YOUR_ID/ZI5TrlWq3WbncaTVtt+SVQs+YOUR_ID+0mBuISb7zBcsO6++bDzFXkC9SY2ey8U+YOUR_ID+tGMHrqjeagW/YOUR_ID+YOUR_ID+ay9kj3xPE/KDAE9Ue+OXXsHNKmgKO1Jx9urQmdd/YOUR_ID+zh6e686xH+YOUR_ID+o5Cg3Lr+53aosjsgrJrd8lf+YOUR_ID/YOUR_ID+YOUR_ID/x27PMlkLjVkHUpjmzt1+KGWLy1OC4iU+YOUR_ID/ObwHdVm4V+3ISGW+u8SaL8pA7fsek2arr8eI+tJNmFhsK+9keh1MPbwbPW7M+YOUR_ID/YOUR_ID+YOUR_ID/YOUR_ID+eZnskDJKvthqyy+/eotMWt21xQl7pMiP7X+YOUR_ID+YOUR_ID+US7psqvXLLbLLCJz/kVc3aX+YOUR_ID/GkGnOim++2HTBhRe/YOUR_ID/+YOUR_ID+HQYijq7S+YOUR_ID/SUtsyw+YOUR_ID+YOUR_ID+YOUR_ID+KrJzqq64ZVB7zt/YOUR_ID/YOUR_ID+YOUR_ID+yDyokasrNvllMOW026EvVM+oM5f7c2sE/YOUR_ID/YOUR_ID+YOUR_ID+XErzi0Cl1+7yimXa+1r/04qjzLIUQrnjOojuyVuLHr+YOUR_ID/YOUR_ID/vsKtEBzbrGjSoLMzPe03/YOUR_ID+oXLT1NptJ7XS/YOUR_ID/YOUR_ID/asHvcseD7zt0yedd/R/bU31maviiEeOMfmti/JT/YOUR_ID/WuxwIl9wX+vlZ/3GXxeV/XW4J5xN/PBuTw2UAYnA+5y3b7/D/YOUR_ID/RYtiWxznU6u1Po4CtJj2D+hWl5rtX/vSges67yLd1+YOUR_ID/Kr+5v9K7qjU+YOUR_ID/YOUR_ID/Jx6gcPzglx8LVb1RCjuQc+ieCgKqbO+YDDUFudkTur+GWLQzoEgpa87rfAUC+YOUR_ID+NoXSwU+YOUR_ID+HfuZlKXTZ3I+/YOUR_ID+EBdzF0GPFgMsR/IlJIy780z51t2+8iN9Sc90CSpYyp8W1nfCA/YOUR_ID+ktjQnT2nt2dPyMlx+dtKZhp4zk+WkqubCVrYmiqLAJuyA/7mBcyl/YOUR_ID+YOUR_ID/YOUR_ID+YOUR_ID/YOUR_ID/SGuXi+G174C+YOUR_ID+gsnPF9TQhlwB2zf+7RtKXIHa75ZfXpokx+vmcTMVb/qOg6+YOUR_ID/YOUR_ID/v/xYyB4fNehO0qwHviN/aUQh+YOUR_ID/SePNUV+YOUR_ID/YOUR_ID+W5NW9D6Vpsx8x88aNDHa/Lw/YOUR_ID/YOUR_ID/0XAQn1PDzNAfBG6KS3egt/YOUR_ID+YOUR_ID+EF9L5to/YOUR_ID/M//iUqBRv/ALG/f0VmFuOPvPx7XsN7C6c+hf0r+YOUR_ID/y9+4kIjp/YOUR_ID+P24ftxuvz2zR1hy/hWqRFd/1y1VlM0b+YOUR_ID+WVfU+YOUR_ID/YOUR_ID/aAk8CqTGIktHaL/i61OuW6kGG93Lm+0UZci3p24jQSiZY+YOUR_ID/nBh6YNPg0Lyzd2r7FpLc3l3L/YOUR_ID/YOUR_ID+a3c5+YOUR_ID+YOUR_ID/5LyVa4hOptcQhl1AvY8/YOUR_ID+wBJiomc+TKVpsVs+YOUR_ID+YOUR_ID/YOUR_ID/aoW/YOUR_ID//E/lFBGRNfXP68u5898+YOUR_ID+YOUR_ID=';\n\n// Paleta de colores extraída exactamente de tu logo Academia\nconst BRAND_RED = '#d31b23';\nconst BRAND_DARK_RED = '#9b0f15';\n\nconst html = `<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Acceso — Portal Academia</title>\n<link href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  body{\n    font-family:\"IBM Plex Sans\",sans-serif;\n    background: linear-gradient(135deg, ${BRAND_RED} 0%, ${BRAND_DARK_RED} 100%);\n    display:flex;\n    align-items:center;\n    justify-content:center;\n    min-height:100vh;\n    padding:20px;\n  }\n  .login-card{\n    background:#ffffff;\n    border-radius:18px;\n    padding:40px 34px;\n    width:100%;\n    max-width:410px;\n    box-shadow:0 25px 60px rgba(0,0,0,0.35);\n    text-align:center;\n  }\n  .logo-box{\n    display:flex;\n    justify-content:center;\n    align-items:center;\n    margin-bottom:20px;\n  }\n  .logo-box img{\n    max-width:200px;\n    max-height:80px;\n    object-fit:contain;\n  }\n  .login-card h1{\n    font-size:22px;\n    font-weight:700;\n    color:#1e293b;\n    margin-bottom:6px;\n  }\n  .login-card .subtitle{\n    font-size:13px;\n    color:#64748b;\n    margin-bottom:24px;\n  }\n  .form-group{\n    text-align:left;\n  }\n  label{\n    display:block;\n    font-size:11px;\n    font-weight:700;\n    color:#475569;\n    margin-bottom:6px;\n    text-transform:uppercase;\n    letter-spacing:0.6px;\n  }\n  input[type=\"email\"],input[type=\"password\"],input[type=\"text\"]{\n    width:100%;\n    padding:12px 14px;\n    border:1.5px solid #e2e8f0;\n    border-radius:8px;\n    font-size:14px;\n    outline:none;\n    font-family:inherit;\n    color:#1e293b;\n    transition:all 0.2s;\n  }\n  input:focus{\n    border-color:${BRAND_RED};\n    box-shadow:0 0 0 3px rgba(211,27,35,0.18);\n  }\n  .pass-group{\n    position:relative;\n    margin-bottom:20px;\n  }\n  .pass-group input{\n    padding-right:65px;\n  }\n  .btn-toggle-eye{\n    position:absolute;\n    right:10px;\n    top:50%;\n    transform:translateY(-50%);\n    background:#f1f5f9;\n    border:1px solid #cbd5e1;\n    border-radius:6px;\n    color:#475569;\n    font-size:11px;\n    font-weight:700;\n    padding:5px 8px;\n    cursor:pointer;\n    user-select:none;\n    font-family:inherit;\n  }\n  .btn-toggle-eye:hover{\n    background:#e2e8f0;\n    color:#0f172a;\n  }\n  .btn-login{\n    width:100%;\n    padding:13px;\n    background: linear-gradient(135deg, ${BRAND_RED} 0%, ${BRAND_DARK_RED} 100%);\n    color:#ffffff;\n    border:none;\n    border-radius:8px;\n    font-size:14px;\n    font-weight:700;\n    cursor:pointer;\n    font-family:inherit;\n    box-shadow: 0 4px 12px rgba(211,27,35,0.3);\n    transition:transform .15s, opacity .2s;\n  }\n  .btn-login:hover{\n    opacity:0.94;\n    transform:translateY(-1px);\n  }\n  .btn-login:disabled{\n    opacity:0.6;\n    cursor:not-allowed;\n    transform:none;\n  }\n  .error-msg{\n    background:#fef2f2;\n    border:1px solid #fecaca;\n    color:#dc2626;\n    padding:10px 14px;\n    border-radius:8px;\n    font-size:12px;\n    font-weight:600;\n    margin-bottom:16px;\n    display:none;\n  }\n</style>\n</head>\n<body>\n<div class=\"login-card\">\n  <div class=\"logo-box\">\n    <img src=\"${LOGO_URL}\" alt=\"Academia Logo\">\n  </div>\n  <h1>Portal Academia</h1>\n  <p class=\"subtitle\">Ingresa tus credenciales corporativas.</p>\n  \n  <div class=\"error-msg\" id=\"errorMsg\"></div>\n  \n  <div class=\"form-group\">\n    <label>Email corporativo</label>\n    <div style=\"margin-bottom:18px\">\n      <input type=\"email\" id=\"email\" placeholder=\"user@example.com\" autocomplete=\"email\">\n    </div>\n\n    <label>Contraseña</label>\n    <div class=\"pass-group\">\n      <input type=\"password\" id=\"password\" placeholder=\"••••••••\" autocomplete=\"current-password\">\n      <button type=\"button\" class=\"btn-toggle-eye\" id=\"btnToggle\" onclick=\"togglePass()\">VER</button>\n    </div>\n\n    <button type=\"button\" class=\"btn-login\" id=\"btnLogin\" onclick=\"doLogin()\">Ingresar</button>\n  </div>\n</div>\n\n<script>\nfunction togglePass() {\n  var p = document.getElementById('password');\n  var b = document.getElementById('btnToggle');\n  if (p.type === 'password') {\n    p.type = 'text';\n    b.innerText = 'OCULTAR';\n  } else {\n    p.type = 'password';\n    b.innerText = 'VER';\n  }\n}\n\nasync function doLogin() {\n  var btn = document.getElementById('btnLogin');\n  var errEl = document.getElementById('errorMsg');\n  var email = document.getElementById('email').value.trim();\n  var pass = document.getElementById('password').value.trim();\n\n  errEl.style.display = 'none';\n  if (!email || !pass) {\n    errEl.innerText = 'Completa tu email y contraseña.';\n    errEl.style.display = 'block';\n    return;\n  }\n\n  btn.disabled = true;\n  btn.innerText = 'Verificando...';\n\n  try {\n    var rawUrl = window.location.href.split('?')[0].split('#')[0];\n    while (rawUrl.endsWith('/')) {\n      rawUrl = rawUrl.slice(0, -1);\n    }\n    var loginEndpoint = rawUrl + '-login';\n\n    var res = await fetch(loginEndpoint, {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ email: email, password: pass })\n    });\n\n    var data = await res.json();\n    if (data.success && data.token) {\n      window.location.href = rawUrl + '?token=' + encodeURIComponent(data.token);\n    } else {\n      errEl.innerText = data.message || 'Email o contraseña incorrectos.';\n      errEl.style.display = 'block';\n      btn.disabled = false;\n      btn.innerText = 'Ingresar';\n    }\n  } catch (err) {\n    errEl.innerText = 'Error al conectar. Verifica que el flujo esté activo.';\n    errEl.style.display = 'block';\n    btn.disabled = false;\n    btn.innerText = 'Ingresar';\n  }\n}\n\ndocument.getElementById('email').addEventListener('keydown', function(e) { if(e.key === 'Enter') doLogin(); });\ndocument.getElementById('password').addEventListener('keydown', function(e) { if(e.key === 'Enter') doLogin(); });\n</script>\n</body>\n</html>`;\n\nreturn [{ json: { html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        1552
+      ],
+      "id": "090eadb7YOUR_ID",
+      "name": "Code: Login HTML"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        1552
+      ],
+      "id": "60494850YOUR_ID",
+      "name": "Respond: Login Page"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        1776
+      ],
+      "id": "007710abYOUR_ID",
+      "name": "POST Login"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst SECRET = 'CHANGE_ME';\nconst TOKEN_TTL_HOURS = 12;\n\nconst USERS = {\n  'user@example.com':  'kmanera@',\n  'user@example.com': 'jdirector@',\n  'user@example.com':  'fgarcia@',\n  'user@example.com':   'Rgodoy@',\n  'user@example.com': 'Acuzcano@',\n};\n\nconst inputJson = $input.first().json;\nconst body = inputJson.body || inputJson;\n\nconst email = String(body.email || '').toLowerCase().trim();\nconst pass = String(body.password || '').trim();\n\nconst expected = Object.prototype.hasOwnProperty.call(USERS, email) ? USERS[email] : null;\n\n// Validación directa y segura\nconst isValid = expected !== null && pass === expected;\n\nif (!isValid) {\n  return [{ json: { success: false, message: 'Email o contraseña incorrectos.' } }];\n}\n\n// Generación de token\nconst payload = Buffer.from(JSON.stringify({\n  e: email,\n  exp: Date.now() + (TOKEN_TTL_HOURS * 3600 * 1000),\n})).toString('base64url');\n\nconst sig = crypto.createHmac('sha256', SECRET).update(payload).digest('hex');\n\nreturn [{ json: { success: true, token: `${payload}.${sig}` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        1776
+      ],
+      "id": "782acc38YOUR_ID",
+      "name": "Code: Validate Login"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        1776
+      ],
+      "id": "c87a26fbYOUR_ID",
+      "name": "Respond: Auth Result"
+    },
+    {
+      "id": "22f35159YOUR_ID",
+      "name": "Code: Tarjeta de costos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        1360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Agrega al portal la tarjeta del panel «Costos, gastos y vencimientos», solo para quienes pueden verlo\n// (la hoja incluye la planilla). Mantén esta lista igual a PUEDEN_ENTRAR del nodo «Validar solicitud»\n// en el flujo «📅 Academia - Panel de costos y vencimientos».\nconst PUEDEN_VER_COSTOS = [\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n];\nconst PANEL = 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path';\n\nconst sesion = $('Code: Check Token').first().json;\nconst email = String(sesion.email || '').toLowerCase();\nconst token = String((sesion.query && sesion.query.token) || '');\nlet html = String($input.first().json.html || '');\n\n// La tarjeta va al final de la lista: antes del </div> que cierra la lista, justo antes del pie.\nconst pie = html.indexOf('<div class=\"footer\">');\nconst cierre = pie === -1 ? -1 : html.lastIndexOf('</div>', pie);\nlet agregada = false;\nif (PUEDEN_VER_COSTOS.includes(email) && token && cierre !== -1) {\n  const orden = (html.match(/class=\"portal-card\"/g) || []).length + 1;\n  const url = PANEL + '?token=' + encodeURIComponent(token);\n  const tarjeta = '<a href=\"' + url + '\" class=\"portal-card\" target=\"_blank\" rel=\"noopener noreferrer\">' +\n    '<span class=\"card-order\">' + orden + '</span>' +\n    '<div class=\"card-icon\">📅</div>' +\n    '<div class=\"card-info\">' +\n      '<div class=\"card-header-row\"><h2 class=\"card-title\">Costos, gastos y vencimientos</h2><span class=\"card-tag\">Finanzas</span></div>' +\n      '<p class=\"card-desc\">Avisos de los pagos de la semana y del mes (servicios, planilla e impuestos). Ver, editar y agregar costos y gastos de la hoja Presupuesto 2027.</p>' +\n    '</div>' +\n    '<div class=\"card-action\"><span>Abrir panel</span><span class=\"card-arrow\">→</span></div>' +\n    '</a>';\n  html = html.slice(0, cierre) + tarjeta + html.slice(cierre);\n  agregada = true;\n}\n\nreturn [{ json: { html: html, tarjetaCostos: agregada } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "GET Portal": {
+      "main": [
+        [
+          {
+            "node": "Code: Check Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Check Token": {
+      "main": [
+        [
+          {
+            "node": "IF: Authenticated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Authenticated?": {
+      "main": [
+        [
+          {
+            "node": "Code: Portal HTML1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code: Login HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Login HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond: Login Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Login": {
+      "main": [
+        [
+          {
+            "node": "Code: Validate Login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Validate Login": {
+      "main": [
+        [
+          {
+            "node": "Respond: Auth Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Portal HTML1": {
+      "main": [
+        [
+          {
+            "node": "Code: Tarjeta de costos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Tarjeta de costos": {
+      "main": [
+        [
+          {
+            "node": "Respond: Portal HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

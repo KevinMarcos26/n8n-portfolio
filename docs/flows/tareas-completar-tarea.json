@@ -1,0 +1,535 @@
+{
+  "name": "✅ Tareas: completar tarea",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Completar tarea",
+        "formDescription": "Vas a marcar una tarea como completada. Pulsa «Continuar» para ver el detalle y anotar las horas que te tomó.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "hiddenField",
+              "fieldName": "tarea"
+            },
+            {
+              "fieldType": "hiddenField",
+              "fieldName": "codigo"
+            }
+          ]
+        },
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "buttonLabel": "Continuar",
+          "path": "your-webhook-path"
+        }
+      },
+      "id": "4dd79f39YOUR_ID",
+      "name": "Formulario completar tarea",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Tareas!A1%3AZ&ranges=Listas!L1%3AN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "1f592986YOUR_ID",
+      "name": "Leer tarea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Busca la tarea del enlace (ID + código del correo) y arma la página para anotar las horas (también cuando se devolvió para corregir)\nconst p1 = $('Formulario completar tarea').first().json;\nconst v = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst esc = (x) => t(x).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst BASE_DIA = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst fmt = (n) => { if (!isFinite(Number(n)) || t(n) === '') return '—'; const d = new Date(BASE_DIA + Math.floor(Number(n)) * DIA); return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); };\nconst h2 = (n) => String(Math.round(Number(n) * 100) / 100).replace('.', ',');\nconst fallo = (error) => [{ json: { ok: false, error } }];\n\nconst id = t(p1.tarea).toUpperCase(), codigo = t(p1.codigo);\nif (!id || !codigo) return fallo('El enlace está incompleto. Ábrelo con el botón «Marcar como completada» del correo de la tarea.');\nconst i = v.findIndex((r, k) => k > 0 && t(r[0]).toUpperCase() === id);\nif (i < 0) return fallo('No encontramos la tarea ' + id + '. Puede que la hayan borrado de la hoja «Tareas».');\nconst r = v[i];\nif (t(r[19]) !== codigo) return fallo('El enlace no es válido para la tarea ' + id + '. Usa el botón del correo más reciente.');\nconst estado = t(r[13]);\nif (estado === 'Completada') return fallo('La tarea «' + t(r[6]) + '» ya figura como completada el ' + fmt(r[14]) + ' con ' + h2(r[15] || 0) + ' h' + (t(r[20]) === 'Sí' ? ' y revisada por ' + t(r[21]) : '') + '. Si hay que corregirla, pide que la editen en el panel (pestaña Tareas).');\nif (estado === 'Cancelada') return fallo('La tarea «' + t(r[6]) + '» fue cancelada. No hace falta completarla.');\n\nconst previas = Number(r[15]) > 0 ? Number(r[15]) : 0;   // horas ya registradas (si se devolvió para corregir)\nconst esCorreccion = previas > 0;\nconst devuelta = t(r[20]) === 'Devuelta';\nconst estimadas = Number(r[12]) > 0 ? Number(r[12]) : null;\nconst fila = (k, val) => '<tr><td style=\"padding:4px 12px 4px 0;color:#666;white-space:nowrap;vertical-align:top\">' + k + '</td><td style=\"padding:4px 0\">' + val + '</td></tr>';\nconst campos = [\n  { fieldType: 'html', html: '<table style=\"border-collapse:collapse;text-align:left;margin-bottom:6px\">'\n    + fila('Tarea', '<b>' + esc(r[6]) + '</b>')\n    + (t(r[7]) ? fila('Detalle', esc(r[7])) : '')\n    + fila('Cliente', esc(r[4] || '—') + ' (' + esc(r[3]) + ')')\n    + fila('Asignada a', esc(r[8]))\n    + fila('Fecha límite', fmt(r[11]))\n    + (estimadas ? fila('Horas estimadas', h2(estimadas)) : '')\n    + (esCorreccion ? fila('Horas ya registradas', h2(previas) + ' h') : '')\n    + '</table>'\n    + (devuelta && t(r[23]) ? '<p style=\"text-align:left;border-left:3px solid #c4b5fd;padding-left:10px\">Devuelta por <b>' + esc(r[21]) + '</b> el ' + fmt(r[22]) + ':<br>«' + esc(r[23]) + '»</p>' : '')\n    + (esCorreccion\n      ? '<p>Anota <b>solo las horas de la corrección</b>: se suman a las ' + h2(previas) + ' h que ya registraste y se cargan solas en tu registro de esta semana (no las repitas en el formulario semanal).</p>'\n      : '<p>Anota las horas que te tomó. Se cargan solas en tu registro de horas de esta semana: no las vuelvas a poner en el formulario semanal.</p>') },\n  { fieldLabel: 'Horas que te tomó', fieldType: 'number', placeholder: esCorreccion ? 'Solo las horas de la corrección' : (estimadas ? 'Estimado: ' + estimadas + ' h' : 'Ej.: 2 o 1.5'), requiredField: true },\n  { fieldLabel: 'Comentario (opcional)', fieldType: 'textarea', placeholder: esCorreccion ? 'Ej.: Se corrigió lo indicado en la revisión' : 'Ej.: Se envió la presentación al cliente' },\n];\nreturn [{ json: { ok: true, id, titulo: t(r[6]), eng: t(r[3]), cliente: t(r[4]), persona: t(r[8]), creador: t(r[2]),\n  esCorreccion, previas, correccionPrev: Number(r[24]) > 0 ? Number(r[24]) : 0, comentarioPrev: t(r[16]), campos } }];\n"
+      },
+      "id": "1b835b05YOUR_ID",
+      "name": "Buscar tarea",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb40965eYOUR_ID",
+      "name": "¿Tarea encontrada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Completar tarea",
+          "buttonLabel": "Marcar como completada"
+        }
+      },
+      "id": "78ce5a64YOUR_ID",
+      "name": "Horas de la tarea",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1008,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&ranges=Tareas!A1%3AA",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "ef4d8f84YOUR_ID",
+      "name": "Releer IDs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        144
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Marca la tarea como completada (o su corrección), y prepara el aviso para quien la asignó y para quienes deben revisarla\nconst BASE = 'https://your-instance.app.n8n.cloud'; // dirección de n8n (en la instancia de Global: https://your-instance.app.n8n.cloud)\nconst SH_TAREAS = 210000005;                       // sheetId de «Tareas»\nconst b = $('Buscar tarea').first().json;\nconst p2 = $('Horas de la tarea').first().json;\nconst L = (($('Leer tarea').first().json.valueRanges || [])[1] || {}).values || []; // Listas L:N\nconst ids = (($input.first().json.valueRanges || [])[0] || {}).values || [];\nconst t = (x) => String(x ?? '').trim();\nconst norm = (x) => t(x).toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '');\nconst esc = (x) => t(x).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst h2 = (n) => String(Math.round(Number(n) * 100) / 100).replace('.', ',');\nconst BASE_DIA = Date.UTC(1899, 11, 30), DIA = 86400000;\nconst ahora = Math.round(((Date.now() - 5 * 3600000 - BASE_DIA) / DIA) * 1e6) / 1e6; // hora de Lima\n\nconst k = ids.findIndex((r, i) => i > 0 && t(r[0]).toUpperCase() === b.id); // se vuelve a buscar por si se movieron filas\nif (k < 0) return [{ json: { ok: false, error: 'No encontramos la tarea ' + b.id + ' al guardar. Vuelve a intentarlo desde el correo.' } }];\nconst horas = Number(t(p2['Horas que te tomó']).replace(',', '.'));\nif (!isFinite(horas) || horas <= 0) return [{ json: { ok: false, error: 'Indica las horas que te tomó (un número mayor que 0). Vuelve a abrir el enlace del correo.' } }];\nif (horas > 200) return [{ json: { ok: false, error: 'Las horas (' + horas + ') parecen demasiadas para una tarea. Revisa el número y vuelve a abrir el enlace.' } }];\nconst comentario = t(p2['Comentario (opcional)']);\nconst h = Math.round(horas * 100) / 100;\nconst total = Math.round((b.previas + h) * 100) / 100;\n\nconst Sv = (v) => ({ userEnteredValue: { stringValue: String(v) } });\nconst Nv = (v) => ({ userEnteredValue: { numberValue: v } });\nconst celdas = (c0, valores) => ({ updateCells: { range: { sheetId: SH_TAREAS, startRowIndex: k, endRowIndex: k + 1, startColumnIndex: c0, endColumnIndex: c0 + valores.length }, rows: [{ values: valores }], fields: 'userEnteredValue' } });\nlet requests;\nif (b.esCorreccion) {\n  // Corrección después de una devolución: se suman las horas (P), se guardan aparte en Y (con su fecha en Z) y vuelve a quedar por revisar (U vacío).\n  // La fecha de completada (O) no cambia: las horas de la primera entrega se quedan en su semana.\n  const coment = comentario ? (b.comentarioPrev ? b.comentarioPrev + '\\n' : '') + 'Corrección: ' + comentario : b.comentarioPrev;\n  requests = [\n    celdas(13, [Sv('Completada')]),                                                   // N\n    celdas(15, [Nv(total), coment ? Sv(coment) : {}]),                                // P:Q\n    celdas(20, [{}]),                                                                 // U (por revisar otra vez)\n    celdas(24, [Nv(Math.round((b.correccionPrev + h) * 100) / 100), Nv(ahora)]),      // Y:Z\n  ];\n} else {\n  requests = [celdas(13, [Sv('Completada'), Nv(ahora), Nv(h), comentario ? Sv(comentario) : {}])]; // N:Q\n}\nconst cuerpo = { requests };\n\n// Quiénes revisan (Listas N): Asistente → Senior, Gerente o Socio · Senior → Gerente o Socio · Gerente → Socio · Socio → nadie.\n// Correo de aviso: al primer nivel (Asistente → Senior; Senior → Gerente y Socio; Gerente → Socio) y a quien la asignó si puede revisarla.\nconst REVISAN = { asistente: ['senior', 'gerente', 'socio'], senior: ['gerente', 'socio'], gerente: ['socio'], socio: [] };\nconst AVISAR = { asistente: ['senior'], senior: ['gerente', 'socio'], gerente: ['socio'], socio: [] };\nconst gente = [];\nfor (const x of L.slice(1)) { const n = t(x[0]); if (!n) break; gente.push({ n, c: t(x[1]).toLowerCase(), cat: t(x[2]) }); }\nconst cat = (gente.find((g) => g.n === b.persona) || {}).cat || '';\nconst puede = REVISAN[norm(cat)] || ['gerente', 'socio'];\nconst aviso = AVISAR[norm(cat)] || ['gerente', 'socio'];\nconst revisores = gente.filter((g) => g.c && g.n !== b.persona && aviso.includes(norm(g.cat)));\nconst creador = gente.find((g) => g.c && g.c === t(b.creador).toLowerCase());\nif (creador && creador.n !== b.persona && puede.includes(norm(creador.cat)) && !revisores.some((g) => g.c === creador.c)) revisores.push(creador);\nconst correosRev = revisores.map((g) => g.c);\n\nconst accion = b.esCorreccion ? 'corrigió' : 'completó';\nconst detalleHoras = b.esCorreccion ? h2(h) + ' h de corrección (' + h2(total) + ' h en total)' : h2(h) + ' h';\nconst bloque = '<p style=\"font-size:15px\"><b>' + esc(b.titulo) + '</b><br><span style=\"color:#5b6780\">' + esc(b.cliente || '—') + ' (' + esc(b.eng) + ') · ' + detalleHoras + '</span></p>'\n  + (comentario ? '<p style=\"border-left:3px solid #d5dbe5;padding-left:10px;color:#33405a\">' + esc(comentario).replace(/\\n/g, '<br>') + '</p>' : '');\nconst pie = '<p style=\"color:#94a3b8;font-size:12px\">' + b.id + ' · Firma Contable</p></div>';\nconst caja = '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#14213a;max-width:560px\">';\n// Aviso a quien la asignó (si no está entre los revisores, que reciben el otro correo)\nconst avisar = /@/.test(b.creador) && !correosRev.includes(t(b.creador).toLowerCase());\nconst html = caja + '<p><b>' + esc(b.persona) + '</b> ' + accion + ' la tarea que asignaste:</p>' + bloque\n  + (correosRev.length ? '<p style=\"color:#5b6780;font-size:13px\">Queda por revisar: ' + esc(revisores.map((g) => g.n).join(', ')) + '.</p>' : '') + pie;\n// Aviso a quienes deben revisarla\nconst htmlRev = caja + '<p><b>' + esc(b.persona) + '</b> (' + esc(cat || 'sin categoría') + ') ' + accion + ' una tarea y <b>te toca revisarla</b>:</p>' + bloque\n  + '<p><a href=\"' + BASE + '/webhook/your-webhook-path\" style=\"display:inline-block;background:#0b2e59;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600\">Ir al portal → Revisar tareas</a></p>'\n  + '<p style=\"color:#5b6780;font-size:13px\">En «Revisar tareas» puedes marcarla como revisada o devolverla con un comentario para que la corrija.</p>' + pie;\nconst mensaje = 'Listo: «' + b.titulo + '» quedó completada con ' + detalleHoras + '. Las horas ya se cargaron en el registro de ' + b.persona + ' de esta semana (' + b.eng + (b.cliente ? ' · ' + b.cliente : '') + ').'\n  + (puede.length ? ' Queda pendiente de revisión' + (revisores.length ? ' (avisamos a ' + revisores.map((g) => g.n).join(', ') + ').' : '.') : '') + ' Gracias.';\nreturn [{ json: { ok: true, avisar, correo: b.creador, asunto: 'Tarea ' + (b.esCorreccion ? 'corregida' : 'completada') + ': ' + b.titulo + ' (' + b.persona + ')', html,\n  avisarRev: correosRev.length > 0, revisores: correosRev.join(','), asuntoRev: 'Tarea por revisar: ' + b.titulo + ' (' + b.persona + ')', htmlRev, mensaje, cuerpo } }];\n"
+      },
+      "id": "2614879dYOUR_ID",
+      "name": "Preparar cierre",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc88c3c3YOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Preparar cierre').first().json.cuerpo) }}",
+        "options": {}
+      },
+      "id": "0c8645a4YOUR_ID",
+      "name": "Guardar cierre",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Preparar cierre').first().json.avisar }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "22055d14YOUR_ID",
+      "name": "¿Avisar a quien la asignó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Preparar cierre').first().json.correo }}",
+        "subject": "={{ $('Preparar cierre').first().json.asunto }}",
+        "message": "={{ $('Preparar cierre').first().json.html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Firma Contable · Tareas"
+        }
+      },
+      "id": "e6fecb83YOUR_ID",
+      "name": "Avisar a quien la asignó",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        16
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "✅ Tarea completada",
+        "completionMessage": "={{ $('Preparar cierre').first().json.mensaje }}",
+        "options": {}
+      },
+      "id": "2fff8ceaYOUR_ID",
+      "name": "Tarea completada",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3136,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No se pudo completar la tarea",
+        "completionMessage": "={{ $json.error }}",
+        "options": {}
+      },
+      "id": "5a3dc6c0YOUR_ID",
+      "name": "No se pudo completar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2016,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Preparar cierre').first().json.avisarRev }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "369ed4cdYOUR_ID",
+      "name": "¿Avisar a revisores?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Preparar cierre').first().json.revisores }}",
+        "subject": "={{ $('Preparar cierre').first().json.asuntoRev }}",
+        "message": "={{ $('Preparar cierre').first().json.htmlRev }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Firma Contable · Tareas"
+        }
+      },
+      "id": "30048f8dYOUR_ID",
+      "name": "Avisar a revisores",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2912,
+        16
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Formulario completar tarea": {
+      "main": [
+        [
+          {
+            "node": "Leer tarea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tarea": {
+      "main": [
+        [
+          {
+            "node": "Buscar tarea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar tarea": {
+      "main": [
+        [
+          {
+            "node": "¿Tarea encontrada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tarea encontrada?": {
+      "main": [
+        [
+          {
+            "node": "Horas de la tarea",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horas de la tarea": {
+      "main": [
+        [
+          {
+            "node": "Releer IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer IDs": {
+      "main": [
+        [
+          {
+            "node": "Preparar cierre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar cierre": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Guardar cierre",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar cierre": {
+      "main": [
+        [
+          {
+            "node": "¿Avisar a quien la asignó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Avisar a quien la asignó?": {
+      "main": [
+        [
+          {
+            "node": "Avisar a quien la asignó",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Avisar a revisores?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a quien la asignó": {
+      "main": [
+        [
+          {
+            "node": "¿Avisar a revisores?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Avisar a revisores?": {
+      "main": [
+        [
+          {
+            "node": "Avisar a revisores",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tarea completada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar a revisores": {
+      "main": [
+        [
+          {
+            "node": "Tarea completada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

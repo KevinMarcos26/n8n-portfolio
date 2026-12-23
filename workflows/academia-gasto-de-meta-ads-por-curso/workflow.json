@@ -1,0 +1,226 @@
+{
+  "name": "📈 Academia - Gasto de Meta Ads por curso",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "6540d175YOUR_ID",
+      "name": "Todos los días 6:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v25.0/act_YOUR_AD_ACCOUNT/insights",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "level",
+              "value": "adset"
+            },
+            {
+              "name": "time_increment",
+              "value": "monthly"
+            },
+            {
+              "name": "fields",
+              "value": "adset_id,adset_name,campaign_name,spend"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ '{\"since\":\"2025-01-01\",\"until\":\"' + $now.setZone('America/Lima').toFormat('yyyy-MM-dd') + '\"}' }}"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "after",
+                    "value": "={{ $response.body.paging.cursors.after }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging || !$response.body.paging.next }}",
+              "limitPagesFetched": true,
+              "maxRequests": 60
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "29f379d7YOUR_ID",
+      "name": "Traer gasto de Meta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "facebookGraphApi": {
+          "name": "Tu credencial (facebookGraphApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges='Meta%20Ads'!A2%3AG3000&ranges=Cursos!A2%3AQ3000&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "5f97811bYOUR_ID",
+      "name": "Leer hoja Meta Ads y Cursos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta el gasto mensual por conjunto de anuncios que devolvió Meta con lo que ya hay en la hoja «Meta Ads».\n// Mantiene el orden de las filas (así «Curso (manual)», columna G, sigue al lado de su fila) y agrega al final\n// los meses y conjuntos nuevos. Solo escribe A:F y J2:J3; nunca toca G ni la fórmula de H.\n// «Curso sugerido» (F) se recalcula en cada corrida con las palabras clave de la hoja Cursos (columna I).\nconst HOJA = \"'Meta Ads'\";\nconst MAX_FILAS = 2999; // la hoja tiene 3000 filas contando el encabezado\nconst BASE = Date.UTC(1899, 11, 30);\nconst DIA_MS = 86400000;\n\nconst paginas = $('Traer gasto de Meta').all().map((i) => i.json);\nconst lectura = $('Leer hoja Meta Ads y Cursos').first().json;\nconst rangos = lectura.valueRanges || [];\nconst filasHoja = (rangos[0] && rangos[0].values) || [];\nconst filasCursos = (rangos[1] && rangos[1].values) || [];\n\nconst txt = (v) => (v === null || v === undefined ? '' : String(v));\n// Texto en minúsculas, sin tildes ni signos, con un espacio a cada lado: así «a4» no coincide dentro de «ca45».\nfunction normal(s) {\n  return ' ' + txt(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';\n}\nfunction serialDelMes(iso) {\n  const m = /^(\\d{4})-(\\d{2})/.exec(txt(iso));\n  if (!m) return null;\n  return Math.round((Date.UTC(Number(m[1]), Number(m[2]) - 1, 1) - BASE) / DIA_MS);\n}\nconst redondear = (n) => Math.round(n * 100) / 100;\n\n// ---------- Gasto de Meta (un registro por mes y conjunto de anuncios) ----------\nconst meta = new Map();\nfor (const p of paginas) {\n  for (const r of p.data || []) {\n    const mes = serialDelMes(r.date_start);\n    const id = txt(r.adset_id).trim();\n    if (mes === null || !id) continue;\n    const clave = mes + '|' + id;\n    const gasto = Number(r.spend) || 0;\n    const previo = meta.get(clave);\n    if (previo) previo.gasto += gasto;\n    else meta.set(clave, { mes: mes, id: id, campana: txt(r.campaign_name), conjunto: txt(r.adset_name), gasto: gasto });\n  }\n}\n\n// ---------- Cursos y sus palabras clave ----------\nconst cursos = [];\nfor (const r of filasCursos) {\n  const nombre = txt(r[1]);\n  if (!nombre.trim()) continue;\n  const palabras = txt(r[8]).split(/[,;\\n]+/).map(normal).filter((k) => k.trim().length >= 2);\n  const inicio = typeof r[4] === 'number' ? r[4] : null;\n  const fin = typeof r[5] === 'number' ? r[5] : null;\n  const primeraVenta = typeof r[14] === 'number' ? r[14] : null;\n  // Meses en que es razonable que se anuncie este curso: desde ~6,5 meses antes del inicio hasta un mes después\n  // del fin. Sin fecha de inicio se usa la primera venta (3 meses antes a 8 meses después).\n  let ventana = null;\n  if (inicio !== null) ventana = [inicio - 200, (fin !== null && fin >= inicio ? fin : inicio) + 31];\n  else if (primeraVenta !== null) ventana = [primeraVenta - 90, primeraVenta + 240];\n  cursos.push({ nombre: nombre, palabras: palabras, nombreNormal: normal(nombre), fecha: inicio !== null ? inicio : primeraVenta, ventana: ventana });\n}\n\n// Distancia entre el mes del anuncio y la fecha del curso; un curso que todavía no empezó queda más cerca.\nconst distancia = (c, mes) => (c.fecha >= mes ? c.fecha - mes : (mes - c.fecha) * 2);\n\nfunction elegir(lista, mes) {\n  const mejor = Math.max.apply(null, lista.map((x) => x.puntos));\n  const top = lista.filter((x) => x.puntos === mejor).map((x) => x.c);\n  if (top.length === 1) return top[0].nombre;\n  // Empate (por ejemplo, dos ediciones del mismo curso): la de fecha más próxima. Sin fechas no se adivina.\n  const conFecha = top.filter((c) => c.fecha !== null);\n  if (typeof mes !== 'number' || !conFecha.length) return '';\n  conFecha.sort((a, b) => distancia(a, mes) - distancia(b, mes));\n  return conFecha[0].nombre;\n}\n\nfunction sugerir(campana, conjunto, mes) {\n  const texto = normal(campana + ' ' + conjunto);\n  const coinciden = [];\n  for (const c of cursos) {\n    let puntos = 0;\n    for (const k of c.palabras) if (texto.includes(k)) puntos = Math.max(puntos, k.length);\n    // Sin palabras clave que coincidan: el nombre completo del curso dentro del nombre de la campaña o el conjunto.\n    if (!puntos && c.nombreNormal.trim().length >= 8 && texto.includes(c.nombreNormal)) puntos = c.nombreNormal.length;\n    if (puntos) coinciden.push({ c: c, puntos: puntos });\n  }\n  if (!coinciden.length) return '';\n  // Primero los cursos cuyas fechas calzan con el mes del anuncio; si ninguno calza, todos los que coinciden.\n  const enFecha = coinciden.filter((x) => typeof mes === 'number' && x.c.ventana && mes >= x.c.ventana[0] && mes <= x.c.ventana[1]);\n  return elegir(enFecha.length ? enFecha : coinciden, mes);\n}\n\n// ---------- Filas que ya están en la hoja (se respeta su orden) ----------\nconst filas = [];\nconst indice = new Map();\nfor (const r of filasHoja) {\n  const fila = {\n    mes: r[0] === undefined ? '' : r[0],\n    id: txt(r[1]).trim(),\n    campana: txt(r[2]),\n    conjunto: txt(r[3]),\n    gasto: r[4] === undefined ? '' : r[4],\n    sugerido: txt(r[5]),\n  };\n  filas.push(fila);\n  if (typeof fila.mes === 'number' && fila.id) indice.set(Math.round(fila.mes) + '|' + fila.id, fila);\n}\n\nlet actualizadas = 0;\nconst nuevas = [];\nfor (const [clave, m] of meta) {\n  const fila = indice.get(clave);\n  if (fila) {\n    fila.campana = m.campana;\n    fila.conjunto = m.conjunto;\n    fila.gasto = redondear(m.gasto);\n    actualizadas++;\n  } else {\n    nuevas.push({ mes: m.mes, id: m.id, campana: m.campana, conjunto: m.conjunto, gasto: redondear(m.gasto), sugerido: '' });\n  }\n}\nnuevas.sort((a, b) => a.mes - b.mes || a.campana.localeCompare(b.campana) || a.conjunto.localeCompare(b.conjunto));\nfor (const f of nuevas) filas.push(f);\n\nif (filas.length > MAX_FILAS) {\n  throw new Error('La hoja «Meta Ads» tiene lugar para ' + MAX_FILAS + ' filas y hacen falta ' + filas.length + '. Agrega filas al final de la hoja y vuelve a correr el flujo.');\n}\n\nlet sinCurso = 0;\nlet gastoSinCurso = 0;\nfor (const f of filas) {\n  if (!f.id) continue;\n  f.sugerido = sugerir(f.campana, f.conjunto, typeof f.mes === 'number' ? Math.round(f.mes) : null);\n  if (!f.sugerido) { sinCurso++; gastoSinCurso += Number(f.gasto) || 0; }\n}\n\n// ---------- Lo que se escribe ----------\nconst ahora = (Date.now() - 5 * 3600000 - BASE) / DIA_MS; // hora de Lima como número de serie de Sheets\nconst resumen = filas.filter((f) => f.id).length + ' filas (' + nuevas.length + ' nuevas) · ' + sinCurso + ' sin curso sugerido';\nconst data = [];\nif (filas.length) {\n  data.push({\n    range: HOJA + '!A2:F' + (filas.length + 1),\n    values: filas.map((f) => [f.mes, f.id, f.campana, f.conjunto, f.gasto, f.sugerido]),\n  });\n}\ndata.push({ range: HOJA + '!J2:J3', values: [[ahora], [resumen]] });\n\nreturn [{\n  json: {\n    cuerpo: { valueInputOption: 'RAW', data: data },\n    resumen: {\n      paginasDeMeta: paginas.length,\n      registrosDeMeta: meta.size,\n      filasEnLaHoja: filas.length,\n      actualizadas: actualizadas,\n      nuevas: nuevas.length,\n      sinCursoSugerido: sinCurso,\n      gastoSinCursoSugerido: redondear(gastoSinCurso),\n    },\n  },\n}];\n"
+      },
+      "id": "542156bbYOUR_ID",
+      "name": "Armar filas de Meta Ads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {}
+      },
+      "id": "5d79fa2fYOUR_ID",
+      "name": "Guardar en la hoja Meta Ads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Gasto de Meta Ads por curso\nTodos los días a las 6:30 (Lima) trae de Meta el gasto por **conjunto de anuncios y mes** (cuenta act_YOUR_AD_ACCOUNT, desde enero 2025) y lo vuelca en la hoja **Meta Ads** del Presupuesto 2027.\n\n- Escribe solo A:F (mes, ID, campaña, conjunto, gasto, curso sugerido) y J2:J3 (última sincronización y resumen).\n- No toca **G «Curso (manual)»** ni la fórmula de H: lo que se elige a mano en G manda sobre la sugerencia.\n- El curso sugerido sale de las **palabras clave** de la hoja Cursos (columna I) y de las fechas del curso.\n- Respeta el orden de las filas y agrega al final los meses y conjuntos nuevos. No borra filas.",
+        "height": 224,
+        "width": 1056,
+        "color": 4
+      },
+      "id": "f9a61c76YOUR_ID",
+      "name": "Sticky Note e006233c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -288
+      ]
+    }
+  ],
+  "connections": {
+    "Todos los días 6:30": {
+      "main": [
+        [
+          {
+            "node": "Traer gasto de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer gasto de Meta": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja Meta Ads y Cursos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja Meta Ads y Cursos": {
+      "main": [
+        [
+          {
+            "node": "Armar filas de Meta Ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar filas de Meta Ads": {
+      "main": [
+        [
+          {
+            "node": "Guardar en la hoja Meta Ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

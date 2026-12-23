@@ -1,0 +1,1221 @@
+{
+  "name": "Facturas No Domiciliados → Drive (capacitacion)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 0,
+              "triggerAtMinute": 17
+            }
+          ]
+        }
+      },
+      "id": "6c94819fYOUR_ID",
+      "name": "Cada hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -176,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "simple": false,
+        "filters": {
+          "includeSpamTrash": true,
+          "q": "-in:trash -label:facturas-en-drive after:2026/12/01 {(has:attachment filename:pdf {from:getresponse from:zoom from:vimeo from:openai from:anthropic from:apify from:chatlevel (from:user@example.com subject:workspace)}) (from:vimeo.com subject:(recibo OR receipt)) from:paddle.com from:paddle.net \"paddle.net n8n\"}",
+          "readStatus": "both"
+        },
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "id": "b8a5539fYOUR_ID",
+      "name": "Buscar correos con factura PDF",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        480
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un item por cada factura: PDF adjunto o, si el correo no trae PDF (Vimeo), su HTML para convertirlo\n// Los correos llegan de Gmail (cada hora) y del webmail por IMAP (solo facturas de Google Workspace y de Paddle)\nconst MESES = [\"Enero\", \"Febrero\", \"Marzo\", \"Abril\", \"Mayo\", \"Junio\", \"Julio\", \"Agosto\", \"Septiembre\", \"Octubre\", \"Noviembre\", \"Diciembre\"];\n\n// Para sumar un proveedor: agregarlo aqui y en la busqueda del nodo de Gmail\nconst PROVEEDORES = [\n  { nombre: \"Zoom\", patron: /zoom/i },\n  { nombre: \"Google Workspace\", patron: /payments-noreply@google\\.com|google workspace/i },\n  { nombre: \"GetResponse\", patron: /getresponse/i },\n  { nombre: \"Vimeo\", patron: /vimeo/i },\n  { nombre: \"OpenAI\", patron: /openai|chatgpt/i },\n  { nombre: \"ChatLevel\", patron: /chatlevel/i },\n  { nombre: \"Claude\", patron: /anthropic|claude/i },\n  { nombre: \"Apify\", patron: /apify/i },\n];\n\n// n8n cobra por Paddle: el correo no trae PDF, solo el boton \"Ver factura\" con este link.\n// Solo se aceptan links de my.paddle.com, y mas adelante se comprueba en esa pagina el numero y el RUC\nconst LINK_PADDLE = /https:\\/\\/my\\.paddle\\.com\\/(?:receipt|invoice)\\/(\\d+-\\d+)\\/([a-z0-9-]+)/i;\n\n// Del webmail se toman las facturas de Google Workspace, que no llegan reenviadas a Gmail, y las de Paddle\nconst REMITENTES_WEBMAIL = [\"user@example.com\"];\n\n// Debe coincidir con el boundary del nodo \"Crear Doc temporal del recibo\"\nconst LIMITE = \"limite_recibo_html_n8n\";\n\n// Cuerpo multipart para que la API de Drive convierta el HTML del correo en un Google Doc\nfunction armarCuerpoMultipart(nombreDoc, html) {\n  const metadatos = { name: nombreDoc, mimeType: \"application/vnd.google-apps.document\" };\n  return \"--\" + LIMITE + \"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n\" + JSON.stringify(metadatos) +\n    \"\\r\\n--\" + LIMITE + \"\\r\\nContent-Type: text/html; charset=UTF-8\\r\\n\\r\\n\" + html +\n    \"\\r\\n--\" + LIMITE + \"--\";\n}\n\n// Dominios que Gmail confirmo con firma DKIM valida\nfunction firmasDkim(correo) {\n  const h = correo.headers || {};\n  const auth = [h[\"authentication-results\"], h[\"arc-authentication-results\"]].filter(Boolean).join(\" \").toLowerCase();\n  return [...auth.matchAll(/dkim=pass[^;]*?header\\.(?:i|d)=@?([a-z0-9.-]+)/g)].map((m) => m[1]);\n}\n\n// Un correo de spam solo se acepta si la firma DKIM es del mismo dominio que el remitente\nfunction remitenteVerificado(correo) {\n  const direccion = (correo.from?.value?.[0]?.address || \"\").toLowerCase();\n  const dominio = direccion.split(\"@\")[1] || \"\";\n  if (!dominio) return false;\n  return firmasDkim(correo).some((d) => d === dominio || dominio.endsWith(\".\" + d) || d.endsWith(\".\" + dominio));\n}\n\n// En el webmail no hay cabeceras de Gmail: el antispam del servidor deja en X-Ham-Report si pasaron DKIM y DMARC\nfunction verificadoEnWebmail(correo) {\n  const dominio = (correo.from?.value?.[0]?.address || \"\").toLowerCase().split(\"@\")[1] || \"\";\n  const reporte = String(correo.headers?.[\"x-ham-report\"] || \"\").toLowerCase();\n  if (!dominio || !reporte) return false;\n  const dmarc = reporte.match(/dmarc_policy_allow\\([^)]*\\);[^\\[]*\\[([a-z0-9.-]+),/);\n  const firmas = [...reporte.matchAll(/r_dkim_allow\\([^)]*\\);[^\\[]*\\[([^\\]]+)\\]/g)]\n    .flatMap((m) => m[1].split(\",\").map((firma) => firma.trim().split(\":\")[0]));\n  return Boolean(dmarc) && dmarc[1] === dominio && firmas.includes(dominio);\n}\n\nconst salida = [];\n\n$input.all().forEach((item, indice) => {\n  // Los correos de Gmail traen id; los del webmail no\n  const origen = item.json.id ? \"gmail\" : \"webmail\";\n  const direccion = (item.json.from?.value?.[0]?.address || \"\").toLowerCase();\n  const cuerpoCorreo = [item.json.html, item.json.textAsHtml, item.json.text].filter(Boolean).join(\" \");\n  const linkPaddle = cuerpoCorreo.match(LINK_PADDLE);\n  if (origen === \"webmail\" && !linkPaddle && (!REMITENTES_WEBMAIL.includes(direccion) || !verificadoEnWebmail(item.json))) return;\n\n  const enSpam = (item.json.labelIds || []).includes(\"SPAM\");\n  if (enSpam && !remitenteVerificado(item.json)) return;\n\n  const remitente = item.json.from?.text || \"\";\n  const asunto = item.json.subject || \"\";\n  const proveedor = linkPaddle\n    ? { nombre: /n8n/i.test(remitente + \" \" + asunto + \" \" + cuerpoCorreo) ? \"n8n\" : \"Paddle\" }\n    : PROVEEDORES.find((p) => p.patron.test(remitente)) || PROVEEDORES.find((p) => p.patron.test(asunto));\n  if (!proveedor) return;\n\n  let fecha = DateTime.fromJSDate(new Date(item.json.date)).setZone(\"America/Lima\");\n  if (!fecha.isValid) fecha = DateTime.now().setZone(\"America/Lima\");\n  const dia = fecha.toFormat(\"yyyy-MM-dd\");\n  const carpetaMes = fecha.toFormat(\"MM\") + \" - \" + MESES[fecha.month - 1] + \" \" + fecha.year;\n  const base = { messageId: item.json.id || null, origen, proveedor: proveedor.nombre, asunto, fechaCorreo: dia, fechaHora: fecha.toISO(), carpetaMes, enSpam };\n\n  if (linkPaddle) {\n    const numeroFactura = linkPaddle[1];\n    const nombreOriginal = \"Factura \" + numeroFactura + \".pdf\";\n    salida.push({\n      json: {\n        ...base,\n        nombreOriginal,\n        nombreArchivo: dia + \" \" + proveedor.nombre + \" - \" + nombreOriginal,\n        reciboSinPdf: false,\n        facturaPaddle: true,\n        numeroFactura,\n        urlFactura: \"https://my.paddle.com/invoice/\" + numeroFactura + \"/\" + linkPaddle[2],\n      },\n      pairedItem: { item: indice },\n    });\n    return;\n  }\n\n  const pdfs = Object.entries(item.binary || {})\n    .map(([clave, archivo]) => ({ archivo, nombreOriginal: archivo.fileName || clave + \".pdf\" }))\n    .filter(({ archivo, nombreOriginal }) => archivo.mimeType === \"application/pdf\" || /\\.pdf$/i.test(nombreOriginal));\n\n  if (pdfs.length === 0) {\n    // Solo Vimeo manda el recibo en el texto del correo: se convierte a PDF en Drive. Los demas avisos sin PDF se ignoran\n    if (proveedor.nombre !== \"Vimeo\") return;\n    const html = item.json.html || item.json.textAsHtml;\n    if (!html) return;\n    const titulo = asunto.replace(/[\\\\/:*?\"<>|]/g, \"\").trim() || \"Recibo\";\n    salida.push({\n      json: {\n        ...base,\n        nombreArchivo: dia + \" \" + proveedor.nombre + \" - \" + titulo + \".pdf\",\n        reciboSinPdf: true,\n        cuerpoMultipart: armarCuerpoMultipart(\"Temporal recibo \" + (item.json.id || indice), html),\n      },\n      pairedItem: { item: indice },\n    });\n    return;\n  }\n\n  // Claude y otros cobros por Stripe mandan Invoice y Receipt con el mismo contenido: si viene la Invoice, el Receipt se omite\n  const traeInvoice = pdfs.some(({ nombreOriginal }) => /^invoice/i.test(nombreOriginal));\n\n  for (const { archivo, nombreOriginal } of pdfs) {\n    if (traeInvoice && /^receipt/i.test(nombreOriginal)) continue;\n\n    salida.push({\n      json: { ...base, nombreOriginal, nombreArchivo: dia + \" \" + proveedor.nombre + \" - \" + nombreOriginal, reciboSinPdf: false },\n      binary: { data: archivo },\n      pairedItem: { item: indice },\n    });\n  }\n});\n\nreturn salida;\n"
+      },
+      "id": "55499e1cYOUR_ID",
+      "name": "Preparar facturas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "carpetaMes",
+        "options": {
+          "removeOtherFields": true
+        }
+      },
+      "id": "1fc03ffeYOUR_ID",
+      "name": "Meses a revisar",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        560,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Une cada factura con la carpeta No Domiciliados de su mes y marca las que no hay que subir\nconst destinos = {};\nfor (const item of $input.all()) {\n  destinos[item.json.carpetaMes] = item.json;\n}\n\nconst facturas = $(\"Preparar facturas\").all();\n\n// Zoom reenvia el mismo PDF en cada recordatorio: de cada PDF repetido en el mes solo se sube el del correo mas reciente\nconst masReciente = {};\nfor (const factura of facturas) {\n  if (factura.json.reciboSinPdf) continue;\n  const clave = factura.json.carpetaMes + \"|\" + factura.json.nombreOriginal;\n  if (!masReciente[clave] || factura.json.fechaHora > masReciente[clave].json.fechaHora) masReciente[clave] = factura;\n}\n\nreturn facturas.map((factura) => {\n  const destino = destinos[factura.json.carpetaMes];\n  if (!destino || !destino.carpetaDestinoId) {\n    throw new Error(\"No se encontro la carpeta No Domiciliados para \" + factura.json.carpetaMes);\n  }\n  const existentes = destino.existentes || [];\n\n  let yaSubido = existentes.includes(factura.json.nombreArchivo);\n  if (!factura.json.reciboSinPdf) {\n    // El mismo PDF ya subido desde otro correo (con otra fecha delante del nombre)\n    const mismoPdf = existentes.some((nombre) => nombre.endsWith(\" - \" + factura.json.nombreOriginal));\n    const esRepetido = masReciente[factura.json.carpetaMes + \"|\" + factura.json.nombreOriginal] !== factura;\n    yaSubido = yaSubido || mismoPdf || esRepetido;\n  }\n\n  return { json: { ...factura.json, carpetaDestinoId: destino.carpetaDestinoId, yaSubido }, binary: factura.binary };\n});\n"
+      },
+      "id": "2cf00b6dYOUR_ID",
+      "name": "Asignar carpeta a cada PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Asignar carpeta a cada PDF').item.json.nombreArchivo }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Asignar carpeta a cada PDF').item.json.carpetaDestinoId }}"
+        },
+        "options": {}
+      },
+      "id": "72eceeb9YOUR_ID",
+      "name": "Subir PDF a No Domiciliados",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2800,
+        128
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Asignar carpeta a cada PDF').item.json.messageId }}",
+        "labelIds": [
+          "Label_9"
+        ]
+      },
+      "id": "00ee03faYOUR_ID",
+      "name": "Etiquetar correo Facturas en Drive",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        -48
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "=name = '{{ $json.carpetaMes }}'",
+        "limit": 1,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "folders",
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "7de1a616YOUR_ID",
+      "name": "Buscar carpeta del mes",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        656
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "mes-existe",
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "262b8d7bYOUR_ID",
+      "name": "¿Ya existe el mes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "name = 'No Domiciliados'",
+        "limit": 1,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $json.id }}"
+          },
+          "whatToSearch": "folders",
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "c4b6c92cYOUR_ID",
+      "name": "Buscar No Domiciliados del mes",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        560
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "nodom-existe",
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3c86e7e7YOUR_ID",
+      "name": "¿Existe No Domiciliados?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2016,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dest-mes",
+              "name": "carpetaMes",
+              "value": "={{ $('Recorrer meses').item.json.carpetaMes }}",
+              "type": "string"
+            },
+            {
+              "id": "dest-id",
+              "name": "carpetaDestinoId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e464a7eYOUR_ID",
+      "name": "Guardar carpeta destino",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2464,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "737e1bb4YOUR_ID",
+      "name": "Recorrer meses",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        832,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "No Domiciliados",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Buscar carpeta del mes').item.json.id }}"
+        },
+        "options": {}
+      },
+      "id": "0df9e70fYOUR_ID",
+      "name": "Crear No Domiciliados faltante",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        640
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $('Recorrer meses').item.json.carpetaMes }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "options": {}
+      },
+      "id": "3251de36YOUR_ID",
+      "name": "Crear carpeta del mes",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        832
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "RH",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta del mes').item.json.id }}"
+        },
+        "options": {}
+      },
+      "id": "0d13b4b1YOUR_ID",
+      "name": "Crear subcarpeta RH",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        832
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "Facturas",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta del mes').item.json.id }}"
+        },
+        "options": {}
+      },
+      "id": "338a414cYOUR_ID",
+      "name": "Crear subcarpeta Facturas",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2016,
+        832
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "No Domiciliados",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear carpeta del mes').item.json.id }}"
+        },
+        "options": {}
+      },
+      "id": "f01eac10YOUR_ID",
+      "name": "Crear subcarpeta No Domiciliados",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        832
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "## Facturas No Domiciliados → Drive\nUna vez al día, a las 12:17 a. m. (se cambia en el nodo *Cada hora*), busca en el Gmail de **capacitacion@** (bandeja y spam, no papelera) correos de Zoom, Google Workspace, GetResponse, Vimeo, OpenAI, ChatLevel, Claude (Anthropic) y Apify **con PDF adjunto**, más los **recibos de Vimeo** que vienen en el texto del correo y las **facturas de n8n**, que cobra Paddle y llegan con un botón en vez de PDF.\n\nAdemás lee el **webmail** de capacitacion@ por IMAP apenas llega un correo, porque las facturas de Google Workspace no llegan reenviadas a Gmail. De ahí solo toma las de user@example.com cuyo DKIM y DMARC confirmó el antispam del servidor y los correos con link de factura de Paddle, y no marca nada como leído.\n\n- Carpeta raíz: **SUNAT 2027**\n- Cada mes se llama `MM - Mes AAAA` y lleva RH / No Domiciliados / Facturas (se crea si falta)\n- Los PDF van a **No Domiciliados** como `AAAA-MM-DD Proveedor - archivo.pdf`\n- De spam de Gmail solo se toma un correo si su firma DKIM es del dominio del remitente\n- El recibo de Vimeo se convierte a PDF con un Google Doc temporal que luego va a la papelera\n- **n8n / Paddle**: abre el link my.paddle.com del correo, comprueba el número de factura y el RUC, y convierte esa página a PDF igual que Vimeo. También sirve si alguien reenvía el correo\n- Si viene Invoice y Receipt, solo se sube la Invoice; si el mismo PDF llega en varios correos, se sube una vez\n- Si ese PDF ya está en la carpeta, no se vuelve a subir\n- El correo de Gmail recibe la etiqueta **Facturas en Drive** y no se vuelve a procesar\n- Los nodos de Drive reintentan hasta 5 veces, menos *Subir PDF a No Domiciliados*: repetirlo podría duplicar facturas\n\nNuevo proveedor: agregarlo en la búsqueda de Gmail y en *Preparar facturas*.",
+        "height": 720,
+        "width": 464,
+        "color": 4
+      },
+      "id": "78608854YOUR_ID",
+      "name": "Sticky Note f4aad13e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        16,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "mimeType = 'application/pdf'",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $json.carpetaDestinoId }}"
+          },
+          "whatToSearch": "files",
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "ab1a9b07YOUR_ID",
+      "name": "Listar PDFs ya subidos",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2688,
+        640
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un item por mes: id de No Domiciliados y nombres de los PDF que ya estan ahi\nconst destino = $(\"Guardar carpeta destino\").first().json;\nconst existentes = $input.all().map((item) => item.json.name).filter(Boolean);\n\nreturn [{ json: { carpetaMes: destino.carpetaMes, carpetaDestinoId: destino.carpetaDestinoId, existentes } }];\n"
+      },
+      "id": "9203e016YOUR_ID",
+      "name": "Resumir carpeta del mes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ya-subido",
+              "leftValue": "={{ $json.yaSubido }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a56850a0YOUR_ID",
+      "name": "¿Ya está en Drive?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "recibo-sin-pdf",
+              "leftValue": "={{ $json.reciboSinPdf }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "25031f1dYOUR_ID",
+      "name": "¿Recibo sin PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1904,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "multipart/related; boundary=limite_recibo_html_n8n",
+        "body": "={{ $json.cuerpoMultipart }}",
+        "options": {}
+      },
+      "id": "6c0070b4YOUR_ID",
+      "name": "Crear Doc temporal del recibo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2352,
+        -48
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "id": "c2f805c0YOUR_ID",
+      "name": "Convertir recibo a PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2576,
+        -48
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Crear Doc temporal del recibo').item.json.id }}"
+        },
+        "options": {}
+      },
+      "id": "208b4cf7YOUR_ID",
+      "name": "Borrar Doc temporal",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2800,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "postProcessAction": "nothing",
+        "format": "resolved",
+        "options": {
+          "customEmailConfig": "[[\"OR\", [\"FROM\", \"google\"], [\"TEXT\", \"paddle\"]], [\"SINCE\", \"Dec 1, 2026\"]]",
+          "trackLastMessageId": true
+        }
+      },
+      "id": "e10f3f52YOUR_ID",
+      "name": "Factura de Google en el webmail",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        672
+      ],
+      "credentials": {
+        "imap": {
+          "name": "Tu credencial (imap)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "desde-gmail",
+              "leftValue": "={{ $('Asignar carpeta a cada PDF').item.json.origen }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "gmail"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dbb582b0YOUR_ID",
+      "name": "¿Correo de Gmail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3024,
+        -48
+      ]
+    },
+    {
+      "id": "e772bf14YOUR_ID",
+      "name": "¿Factura de Paddle?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        32
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "factura-paddle",
+              "leftValue": "={{ $json.facturaPaddle }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "53a1df05YOUR_ID",
+      "name": "Descargar factura de Paddle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1904,
+        320
+      ],
+      "parameters": {
+        "url": "={{ $json.urlFactura }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "b6015e64YOUR_ID",
+      "name": "Armar factura de Paddle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// La factura de Paddle es una pagina web sin PDF: aqui se deja solo la factura, con sus mismos textos,\n// en tablas simples que Google Docs entiende, lista para convertirla a PDF\nconst factura = $(\"Asignar carpeta a cada PDF\").item.json;\nconst pagina = String($json.data || \"\");\n\n// Debe coincidir con el boundary del nodo \"Crear Doc temporal del recibo\"\nconst LIMITE = \"limite_recibo_html_n8n\";\nconst RUC = \"1234567890\";\n\nconst texto = pagina.replace(/<[^>]*>/g, \" \");\nif (!texto.includes(\"#\" + factura.numeroFactura)) {\n  throw new Error(\"La pagina de Paddle no muestra la factura \" + factura.numeroFactura + \": \" + factura.urlFactura);\n}\nif (!texto.includes(RUC)) {\n  throw new Error(\"La factura de Paddle \" + factura.numeroFactura + \" no esta a nombre del RUC \" + RUC + \": \" + factura.urlFactura);\n}\n\nlet cuerpo = (pagina.match(/<main[\\s\\S]*?<\\/main>/i) || [\"\"])[0];\nconst modal = cuerpo.indexOf('<div id=\"customer-information-modal\"');\nif (modal > 0) cuerpo = cuerpo.slice(0, modal);\ncuerpo = cuerpo\n  .replace(/<!--[\\s\\S]*?-->/g, \"\")\n  .replace(/<(script|style|form)\\b[\\s\\S]*?<\\/\\1>/gi, \"\")\n  .replace(/<p\\b[^>]*class=\"[^\"]*no-print[^\"]*\"[^>]*>[\\s\\S]*?<\\/p>/gi, \"\")\n  .replace(/<img\\b[^>]*\\.svg\"[^>]*alt=\"([^\"]*)\"[^>]*>/gi, \"$1\")\n  .replace(/<img\\b[^>]*src=\"([^\"]+)\"[^>]*>/gi, '<img src=\"$1\" height=\"48\">');\n\nconst ANCHOS = { product: 40, period: 30, quantity: 12, price: 18, left: 60, right: 40 };\nconst FILA = '<table style=\"width:100%;border-collapse:collapse\"><tr>';\n\n// Cada bloque de la pagina pasa a: [apertura, cierre]\nfunction convertir(clases) {\n  const tiene = (clase) => clases.includes(clase);\n  if (tiene(\"g-row\") || tiene(\"receipt-table-tax\") || tiene(\"receipt-table-total\")) return [FILA, \"</tr></table>\"];\n  if (tiene(\"receipt-table-head\")) return [FILA.replace(\"<tr>\", '<tr style=\"background-color:#f2f4f7;font-weight:bold\">'), \"</tr></table>\"];\n  if (tiene(\"receipt-table-row\")) return [FILA, \"</tr></table>\"];\n  if (tiene(\"g-col\")) {\n    const ancho = tiene(\"g-col-sm-6\") ? 50 : 100;\n    return ['<td style=\"width:' + ancho + \"%;vertical-align:top;border:0;padding:4px;text-align:\" + (tiene(\"end-sm\") ? \"right\" : \"left\") + '\">', \"</td>\"];\n  }\n  const celda = clases.map((clase) => clase.match(/^receipt-table-(?:head|row|tax|total)-(product|period|quantity|price|left|right)$/)).find(Boolean);\n  if (celda) {\n    const derecha = [\"price\", \"right\"].includes(celda[1]);\n    return ['<td style=\"width:' + ANCHOS[celda[1]] + \"%;vertical-align:top;border:0;border-bottom:1px solid #d0d5dd;padding:6px;text-align:\" + (derecha ? \"right\" : \"left\") + '\">', \"</td>\"];\n  }\n  return [\"<div>\", \"</div>\"];\n}\n\nconst cierres = [];\ncuerpo = cuerpo.replace(/<div\\b([^>]*)>|<\\/div>/gi, (etiqueta, atributos) => {\n  if (etiqueta[1] === \"/\") return cierres.pop() || \"\";\n  const clases = ((atributos.match(/class=\"([^\"]*)\"/) || [])[1] || \"\").split(/\\s+/);\n  const [apertura, cierre] = convertir(clases);\n  cierres.push(cierre);\n  return apertura;\n});\n\ncuerpo = cuerpo\n  .replace(/<\\/?(?:main|section)\\b[^>]*>/gi, \"\")\n  .replace(/<(h[1-6]|p|span)\\b[^>]*>/gi, (etiqueta, nombre) => (/badge/.test(etiqueta) ? '<span style=\"color:#067647\">' : \"<\" + nombre + \">\"))\n  .replace(/<h1>/gi, '<h1 style=\"font-size:20pt\">')\n  .replace(/<h[2-4]>/gi, (h) => h.replace(\">\", ' style=\"font-size:12pt\">'))\n  .replace(/<h[5-6]>/gi, (h) => h.replace(\">\", ' style=\"font-size:11pt\">'))\n  .replace(/[ \\t]*\\n\\s*/g, \"\\n\");\n\nconst html = '<html><head><meta charset=\"utf-8\"></head><body style=\"font-family:Arial;font-size:10pt\">' + cuerpo +\n  '<p style=\"font-size:8pt;color:#667085\">Factura en l&iacute;nea: ' + factura.urlFactura + \"</p></body></html>\";\n\nconst metadatos = { name: \"Temporal factura Paddle \" + factura.numeroFactura, mimeType: \"application/vnd.google-apps.document\" };\nconst cuerpoMultipart = \"--\" + LIMITE + \"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n\" + JSON.stringify(metadatos) +\n  \"\\r\\n--\" + LIMITE + \"\\r\\nContent-Type: text/html; charset=UTF-8\\r\\n\\r\\n\" + html + \"\\r\\n--\" + LIMITE + \"--\";\n\nreturn { json: { ...factura, cuerpoMultipart } };\n"
+      }
+    }
+  ],
+  "connections": {
+    "Cada hora": {
+      "main": [
+        [
+          {
+            "node": "Buscar correos con factura PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar correos con factura PDF": {
+      "main": [
+        [
+          {
+            "node": "Preparar facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar facturas": {
+      "main": [
+        [
+          {
+            "node": "Meses a revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meses a revisar": {
+      "main": [
+        [
+          {
+            "node": "Recorrer meses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar carpeta del mes": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe el mes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe el mes?": {
+      "main": [
+        [
+          {
+            "node": "Buscar No Domiciliados del mes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear carpeta del mes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar No Domiciliados del mes": {
+      "main": [
+        [
+          {
+            "node": "¿Existe No Domiciliados?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe No Domiciliados?": {
+      "main": [
+        [
+          {
+            "node": "Guardar carpeta destino",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crear No Domiciliados faltante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recorrer meses": {
+      "main": [
+        [
+          {
+            "node": "Asignar carpeta a cada PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar carpeta del mes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear No Domiciliados faltante": {
+      "main": [
+        [
+          {
+            "node": "Guardar carpeta destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta del mes": {
+      "main": [
+        [
+          {
+            "node": "Crear subcarpeta RH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear subcarpeta RH": {
+      "main": [
+        [
+          {
+            "node": "Crear subcarpeta Facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear subcarpeta Facturas": {
+      "main": [
+        [
+          {
+            "node": "Crear subcarpeta No Domiciliados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear subcarpeta No Domiciliados": {
+      "main": [
+        [
+          {
+            "node": "Guardar carpeta destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar carpeta destino": {
+      "main": [
+        [
+          {
+            "node": "Listar PDFs ya subidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar PDFs ya subidos": {
+      "main": [
+        [
+          {
+            "node": "Resumir carpeta del mes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumir carpeta del mes": {
+      "main": [
+        [
+          {
+            "node": "Recorrer meses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asignar carpeta a cada PDF": {
+      "main": [
+        [
+          {
+            "node": "¿Ya está en Drive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya está en Drive?": {
+      "main": [
+        [
+          {
+            "node": "¿Correo de Gmail?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Factura de Paddle?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Recibo sin PDF?": {
+      "main": [
+        [
+          {
+            "node": "Crear Doc temporal del recibo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Subir PDF a No Domiciliados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Doc temporal del recibo": {
+      "main": [
+        [
+          {
+            "node": "Convertir recibo a PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir recibo a PDF": {
+      "main": [
+        [
+          {
+            "node": "Subir PDF a No Domiciliados",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Borrar Doc temporal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir PDF a No Domiciliados": {
+      "main": [
+        [
+          {
+            "node": "¿Correo de Gmail?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Correo de Gmail?": {
+      "main": [
+        [
+          {
+            "node": "Etiquetar correo Facturas en Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Factura de Google en el webmail": {
+      "main": [
+        [
+          {
+            "node": "Preparar facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Factura de Paddle?": {
+      "main": [
+        [
+          {
+            "node": "Descargar factura de Paddle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Recibo sin PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar factura de Paddle": {
+      "main": [
+        [
+          {
+            "node": "Armar factura de Paddle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar factura de Paddle": {
+      "main": [
+        [
+          {
+            "node": "Crear Doc temporal del recibo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

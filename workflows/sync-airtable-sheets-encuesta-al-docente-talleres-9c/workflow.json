@@ -1,0 +1,357 @@
+{
+  "name": "Sync Airtable-Sheets - Encuesta al Docente - Talleres (9c)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableOAuth2Api",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "triggerField": "Creado",
+        "additionalFields": {}
+      },
+      "id": "5a822f17YOUR_ID",
+      "name": "Nuevo registro Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        304
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "id": "={{ $json.id }}",
+        "options": {}
+      },
+      "id": "6d44e168YOUR_ID",
+      "name": "Traer registro completo",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        304
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json.fields || $json;\nconst af = [\"Marca temporal\", \"Alumno\", \"¿Qué tan probable es que recomiendes este Taller a un colega contador, auditor o profesional financiero? Escala: 0 – Nada probable 5 – Totalmente probable\", \"¿Qué fue lo más valioso del taller, para tu desarrollo profesional?\", \"¿Cómo calificarías al docente  por su dominio técnico, claridad y enfoque práctico del taller? Escala: 0 – Bajo desempeño 5 – Excelente desempeño\", \"¿Qué tan claro y comprensible te resultó el contenido teórico y práctico del taller (normativa, casos, ejemplos)? Escala: 0 – No cumplió mis expectativas 5 – Superó mis expectativas\", \"¿Qué tan aplicable es lo aprendido en este taller a tu trabajo actual (empresa, estudio contable o consultoría)? Escala: 0 – Nada aplicable 5 – Totalmente aplicable\", \"¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA?\", \"¿Qué sugerencias o comentarios nos ayudarían a mejorar este taller o los siguientes? (Respuesta abierta)\"];\nconst qh = [\"Marca temporal\", \"Ingrese su N° de DNI\", \"¿Qué tan probable es que recomiendes este Taller a un colega contador, auditor o profesional financiero? \\nEscala: \\n0 – Nada probable\\n5 – Totalmente probable  \", \"¿Qué fue lo más valioso del taller, para tu desarrollo profesional?\", \"¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico del taller?\\nEscala: \\n0 – Bajo desempeño\\n5 –  Excelente desempeño   \", \"¿Qué tan claro y comprensible te resultó el contenido teórico y práctico del taller (normativa, casos, ejemplos)? \\nEscala: \\n0 – No cumplió mis expectativas\\n5 – Superó mis expectativas\", \"¿Qué tan aplicable es lo aprendido en este taller a tu trabajo actual (empresa, estudio contable o consultoría)?\\nEscala: \\n0 – Nada aplicable\\n5 – Totalmente aplicable\", \"¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA? \", \"¿Qué sugerencias o comentarios nos ayudarían a mejorar este taller o los siguientes? \\n\\n(Respuesta abierta) \"];\nconst out = {};\nout['categoria'] = \"Encuesta al Docente - Talleres\";\nout['cuenta'] = '';\nout['docente'] = (r['Docente'] !== undefined ? r['Docente'] : '');\nout['curso'] = (r['Curso'] !== undefined ? r['Curso'] : (r['Taller'] !== undefined ? r['Taller'] : ''));\nout['tipo de curso'] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '' ? r['tipo de curso'] : 'Taller');\nout['formulario'] = \"Encuesta al Docente - Talleres (9c) (Airtable)\";\nout['formId'] = '';\nfor (let i=0;i<af.length;i++){ out[qh[i]] = (r[af[i]] !== undefined ? r[af[i]] : ''); }\nconst _c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ($json.createdTime || '');\nif (!out['Marca temporal'] && _c) { try { out['Marca temporal'] = DateTime.fromISO(_c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { out['Marca temporal'] = _c; } }\nout['airtable_id'] = $json.id || '';\nreturn [{ json: out }];"
+      },
+      "id": "af0ce060YOUR_ID",
+      "name": "Mapear a Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Encuesta al Docente - Talleres (9c)"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cuenta",
+              "displayName": "cuenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "docente",
+              "displayName": "docente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "curso",
+              "displayName": "curso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tipo de curso",
+              "displayName": "tipo de curso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "formulario",
+              "displayName": "formulario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "formId",
+              "displayName": "formId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Marca temporal",
+              "displayName": "Marca temporal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ingrese su N° de DNI",
+              "displayName": "Ingrese su N° de DNI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Qué tan probable es que recomiendes este Taller a un colega contador, auditor o profesional financiero? \nEscala: \n0 – Nada probable\n5 – Totalmente probable  ",
+              "displayName": "¿Qué tan probable es que recomiendes este Taller a un colega contador, auditor o profesional financiero? \nEscala: \n0 – Nada probable\n5 – Totalmente probable  ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Qué fue lo más valioso del taller, para tu desarrollo profesional?",
+              "displayName": "¿Qué fue lo más valioso del taller, para tu desarrollo profesional?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico del taller?\nEscala: \n0 – Bajo desempeño\n5 –  Excelente desempeño   ",
+              "displayName": "¿Cómo calificarías al docente por su dominio técnico, claridad y enfoque práctico del taller?\nEscala: \n0 – Bajo desempeño\n5 –  Excelente desempeño   ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Qué tan claro y comprensible te resultó el contenido teórico y práctico del taller (normativa, casos, ejemplos)? \nEscala: \n0 – No cumplió mis expectativas\n5 – Superó mis expectativas",
+              "displayName": "¿Qué tan claro y comprensible te resultó el contenido teórico y práctico del taller (normativa, casos, ejemplos)? \nEscala: \n0 – No cumplió mis expectativas\n5 – Superó mis expectativas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Qué tan aplicable es lo aprendido en este taller a tu trabajo actual (empresa, estudio contable o consultoría)?\nEscala: \n0 – Nada aplicable\n5 – Totalmente aplicable",
+              "displayName": "¿Qué tan aplicable es lo aprendido en este taller a tu trabajo actual (empresa, estudio contable o consultoría)?\nEscala: \n0 – Nada aplicable\n5 – Totalmente aplicable",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA? ",
+              "displayName": "¿Te gustaría que te contactemos para participar en iniciativas académicas, contenido técnico o visibilizar tus logros profesionales en la comunidad ACADEMIA? ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "¿Qué sugerencias o comentarios nos ayudarían a mejorar este taller o los siguientes? \n\n(Respuesta abierta) ",
+              "displayName": "¿Qué sugerencias o comentarios nos ayudarían a mejorar este taller o los siguientes? \n\n(Respuesta abierta) ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "airtable_id",
+              "displayName": "airtable_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "id": "db30dae7YOUR_ID",
+      "name": "Escribir en pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        304
+      ],
+      "id": "cad6d2aaYOUR_ID",
+      "name": "Wait"
+    }
+  ],
+  "connections": {
+    "Nuevo registro Airtable": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer registro completo": {
+      "main": [
+        [
+          {
+            "node": "Mapear a Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapear a Sheet": {
+      "main": [
+        [
+          {
+            "node": "Escribir en pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Traer registro completo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

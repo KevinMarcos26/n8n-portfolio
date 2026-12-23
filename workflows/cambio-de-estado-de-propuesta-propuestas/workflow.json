@@ -1,0 +1,629 @@
+{
+  "name": "🔄 Cambio de estado de propuesta - Propuestas",
+  "nodes": [
+    {
+      "id": "9c5c8b6aYOUR_ID",
+      "name": "Formulario cambio de estado",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        272
+      ],
+      "parameters": {
+        "formTitle": "Cambio de estado de propuesta",
+        "formDescription": "Actualiza el estado de una propuesta en la hoja «Propuestas». Si la marcas como <b>Ganada</b>, se crea automáticamente su N.° de engagement (ENG) en «Maestro Servicios» y aparece en «Proyectos». Si la marcas como <b>Perdida</b>, se pide el motivo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nuevo estado",
+              "fieldName": "estado",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Por revisar"
+                  },
+                  {
+                    "option": "Enviada"
+                  },
+                  {
+                    "option": "Ganada"
+                  },
+                  {
+                    "option": "Perdida"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Fecha del estado",
+              "fieldName": "fecha",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "your-webhook-path",
+          "buttonLabel": "Continuar",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "247a65a8YOUR_ID",
+      "name": "Leer propuestas abiertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        272
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Propuestas!A1%3AL&ranges=%27Maestro%20Servicios%27!A1%3AT&ranges=Form1!A1%3AX",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "34036061YOUR_ID",
+      "name": "Armar página 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Página 2: propuestas abiertas + campos según el nuevo estado elegido en la página 1\nconst p1 = $('Formulario cambio de estado').first().json;\nconst estado = String(p1.estado ?? p1['Nuevo estado'] ?? '').trim();\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst ABIERTOS = ['Borrador', 'Por revisar', 'Enviada'];\n\nconst propuestas = filas(0).slice(1).filter((x) => t(x[0]) && ABIERTOS.includes(t(x[7])))\n  .filter((x) => t(x[7]) !== estado)\n  .map((x) => t(x[0]) + ' · ' + (t(x[2]) || t(x[1]) || 'sin cliente') + ' · ' + (t(x[3]) || 'sin servicio') + ' · ' + t(x[7]));\n\n// Siguiente ENG disponible (Maestro Servicios, Propuestas y horas ya cargadas)\nlet max = 0;\nconst ver = (v) => { const m = /^ENG(\\d{6})/i.exec(t(v)); if (m) max = Math.max(max, Number(m[1])); };\nfilas(1).forEach((x) => ver(x[16]));\nfilas(0).forEach((x) => ver(x[11]));\nconst f1 = filas(2); const cab = f1[0] || [];\nf1.slice(1).forEach((x) => cab.forEach((h, i) => { if (/^Engagement/i.test(t(h))) ver(x[i]); }));\nconst siguiente = 'ENG' + String(max + 1).padStart(6, '0');\n\nconst op = (l) => ({ values: l.map((o) => ({ option: o })) });\nconst campos = [];\nif (!propuestas.length) {\n  campos.push({ fieldType: 'html', html: '<p><b>No hay propuestas abiertas que puedan pasar a «' + estado + '».</b> Solo se listan las que están en Borrador, Por revisar o Enviada.</p>' });\n  campos.push({ fieldLabel: 'Propuesta', fieldType: 'dropdown', fieldOptions: op(['(No hay propuestas disponibles)']), requiredField: true });\n} else {\n  campos.push({ fieldLabel: 'Propuesta', fieldType: 'dropdown', fieldOptions: op(propuestas), requiredField: true });\n}\nif (estado === 'Perdida') {\n  campos.push({ fieldLabel: 'Motivo de la pérdida', fieldType: 'textarea', placeholder: 'Ej.: Precio, eligió otra firma, se postergó el proyecto…', requiredField: true });\n}\nif (estado === 'Ganada') {\n  campos.push({ fieldType: 'html', html: '<p>Al ganar, se crea el engagement en «Maestro Servicios» y aparece solo en «Proyectos». Si la propuesta ya tenía un N.° de engagement, se usa ese; si no, el siguiente disponible es <b>' + siguiente + '</b>.</p>' });\n  campos.push({ fieldLabel: 'Tipo de engagement', fieldType: 'dropdown', fieldOptions: op(['Facturable', 'No Facturable']), defaultValue: 'Facturable', requiredField: true });\n  campos.push({ fieldLabel: 'Fecha fin (plan)', fieldType: 'date' });\n}\nreturn [{ json: { campos, estado, siguiente } }];\n"
+      }
+    },
+    {
+      "id": "b9425abeYOUR_ID",
+      "name": "Elegir propuesta",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        672,
+        272
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.campos) }}",
+        "options": {
+          "formTitle": "Elige la propuesta",
+          "buttonLabel": "Guardar cambio",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "b1c9950eYOUR_ID",
+      "name": "Validar cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        272
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Junta las dos páginas y valida\nconst p1 = $('Formulario cambio de estado').first().json;\nconst p2 = $input.first().json;\nconst t = (x) => String(x ?? '').trim();\nconst estado = t(p1.estado ?? p1['Nuevo estado']);\nconst fecha = t(p1.fecha ?? p1['Fecha del estado']);\nconst codigo = (t(p2['Propuesta']).match(/^([A-Z]+-\\d+)/i) || [])[1] || '';\nconst errores = [];\nif (!['Por revisar', 'Enviada', 'Ganada', 'Perdida'].includes(estado)) errores.push('Elige el nuevo estado.');\nif (!/^\\d{4}-\\d{2}-\\d{2}/.test(fecha)) errores.push('La fecha del estado no es válida.');\nif (!codigo) errores.push('No hay una propuesta válida seleccionada.');\nconst motivo = t(p2['Motivo de la pérdida']);\nif (estado === 'Perdida' && !motivo) errores.push('Indica el motivo de la pérdida.');\nconst finPlan = t(p2['Fecha fin (plan)']);\nif (finPlan && !/^\\d{4}-\\d{2}-\\d{2}/.test(finPlan)) errores.push('La fecha fin (plan) no es válida.');\nconst serial = (iso) => { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000; };\nreturn [{ json: {\n  ok: errores.length === 0, errores: errores.join(' '),\n  codigo, estado, motivo, tipoEng: t(p2['Tipo de engagement']) || 'Facturable',\n  fechaSerial: errores.length ? null : serial(fecha), anio: Number(fecha.slice(0, 4)) || null,\n  finSerial: finPlan ? serial(finPlan) : null,\n} }];\n"
+      }
+    },
+    {
+      "id": "7b875b79YOUR_ID",
+      "name": "¿Datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        272
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "557adaf3YOUR_ID",
+      "name": "Leer hoja actual",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        176
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Propuestas!A1%3AL&ranges=%27Maestro%20Servicios%27!A1%3AT&ranges=%27Clientes%20maestro%27!A1%3AO&ranges=Form1!A1%3AX",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "392cf50aYOUR_ID",
+      "name": "Preparar cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Arma la escritura: estado en Propuestas y, si es Ganada, el engagement en Maestro Servicios\nconst v = $('Validar cambio').first().json;\nconst r = $input.first().json.valueRanges || [];\nconst filas = (i) => (r[i] && r[i].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst intento = $runIndex + 1;\nlet msFilaPropia = null;\ntry { if ($('Verificar cambio').isExecuted) msFilaPropia = $('Verificar cambio').last().json.msFilaPropia || null; } catch (e) {}\nconst fin = (mensaje) => [{ json: { escribir: false, mensaje } }];\n\nconst SH_PROP = 1234567890, SH_MS = 1234567890;\nconst prop = filas(0), ms = filas(1), cli = filas(2), f1 = filas(3);\nconst idx = prop.findIndex((x, i) => i > 0 && t(x[0]).toUpperCase() === v.codigo.toUpperCase());\nif (idx < 0) return fin('No encontré la propuesta ' + v.codigo + ' en la hoja. Puede que la hayan renombrado o borrado.');\nconst P = prop[idx];\nconst fila = idx + 1;\nconst actual = t(P[7]);\nif (!['Borrador', 'Por revisar', 'Enviada'].includes(actual) && !(intento > 1 && actual === v.estado)) {\n  return fin('La propuesta ' + v.codigo + ' ya está en estado «' + actual + '». Solo se pueden cambiar las que están en Borrador, Por revisar o Enviada.');\n}\n\nconst txt = (s) => (s === '' || s == null ? {} : { userEnteredValue: { stringValue: String(s) } });\nconst num = (x) => (x == null ? {} : { userEnteredValue: { numberValue: x } });\nconst celda = (sheetId, fila0, col, valor) => ({ updateCells: { range: { sheetId, startRowIndex: fila0, endRowIndex: fila0 + 1, startColumnIndex: col, endColumnIndex: col + 1 }, rows: [{ values: [valor] }], fields: 'userEnteredValue' } });\nconst requests = [];\nlet eng = '', msFila = null, nuevoEng = false;\n\nif (v.estado === 'Ganada') {\n  const codCli = t(P[1]);\n  if (!codCli) return fin('La propuesta ' + v.codigo + ' no tiene código de cliente. Asígnalo primero (en el panel o en la hoja) y vuelve a intentarlo.');\n  if (!t(P[3])) return fin('La propuesta ' + v.codigo + ' no tiene tipo de servicio. Complétalo primero y vuelve a intentarlo.');\n  const enMs = (e) => ms.findIndex((x, i) => i > 0 && t(x[16]).toUpperCase() === e.toUpperCase());\n  const engActual = t(P[11]);\n  if (engActual && enMs(engActual) > 0 && intento === 1) {\n    eng = engActual; // ya existía: se reutiliza\n  } else {\n    // Siguiente ENG libre mirando Maestro Servicios, Propuestas y horas cargadas\n    let max = 0;\n    const ver = (val) => { const m = /^ENG(\\d{6})/i.exec(t(val)); if (m) max = Math.max(max, Number(m[1])); };\n    ms.forEach((x) => ver(x[16])); prop.forEach((x) => ver(x[11]));\n    const cab = f1[0] || []; f1.slice(1).forEach((x) => cab.forEach((h, i) => { if (/^Engagement/i.test(t(h))) ver(x[i]); }));\n    eng = 'ENG' + String(max + 1).padStart(6, '0');\n    nuevoEng = true;\n    msFila = msFilaPropia || ms.length + 1;\n    // Si Maestro Servicios se quedó sin filas, se agregan 50 al final (la API devuelve el rango recortado al tamaño de la pestaña)\n    const msGrid = Number((/:[A-Z]+(\\d+)$/.exec(String((r[1] && r[1].range) || '')) || [])[1]) || 0;\n    if (msGrid && msFila > msGrid) requests.push({ appendDimension: { sheetId: SH_MS, dimension: 'ROWS', length: 50 } });\n    const C = cli.find((x) => t(x[0]).toUpperCase() === codCli.toUpperCase()) || [];\n    let numero = 0; ms.forEach((x, i) => { if (i > 0 && !isNaN(Number(t(x[0])))) numero = Math.max(numero, Number(t(x[0]))); });\n    const filaMs = [num(msFilaPropia ? Number(t((ms[msFila - 1] || [])[0])) || numero + 1 : numero + 1), txt(codCli), txt(t(C[3])), txt(t(C[2])), txt(t(C[1])), txt(t(C[4])), txt(t(C[5])),\n      txt(t(C[6])), txt(t(C[7])), txt(t(C[8])), txt(t(C[9])), txt(t(C[10])), txt(t(C[11])), txt(t(C[12])), txt(t(C[13])),\n      txt(t(P[3])), txt(eng), txt(v.tipoEng), num(v.anio), txt(t(P[4]))];\n    if (msFila > 2) {\n      const src = { sheetId: SH_MS, startRowIndex: msFila - 2, endRowIndex: msFila - 1, startColumnIndex: 0, endColumnIndex: 20 };\n      const dst = { sheetId: SH_MS, startRowIndex: msFila - 1, endRowIndex: msFila, startColumnIndex: 0, endColumnIndex: 20 };\n      requests.push({ copyPaste: { source: src, destination: dst, pasteType: 'PASTE_FORMAT' } });\n    }\n    requests.push({ updateCells: { range: { sheetId: SH_MS, startRowIndex: msFila - 1, endRowIndex: msFila, startColumnIndex: 0, endColumnIndex: 20 }, rows: [{ values: filaMs }], fields: 'userEnteredValue' } });\n  }\n  requests.push(celda(SH_PROP, fila - 1, 11, txt(eng)));                       // L: N.° engagement\n  if (v.finSerial != null) requests.push(celda(SH_PROP, fila - 1, 35, num(v.finSerial))); // AJ: fecha fin plan\n}\nrequests.push(celda(SH_PROP, fila - 1, 7, txt(v.estado)));                       // H: estado\nrequests.push(celda(SH_PROP, fila - 1, 9, num(v.fechaSerial)));                  // J: fecha del estado\nif (v.estado === 'Perdida') requests.push(celda(SH_PROP, fila - 1, 10, txt(v.motivo))); // K: motivo\n\nreturn [{ json: { escribir: true, codigo: v.codigo, cliente: t(P[2]) || t(P[1]), estado: v.estado, fila, eng, nuevoEng, msFila, intento, cuerpo: { requests } } }];\n"
+      }
+    },
+    {
+      "id": "7bffafc8YOUR_ID",
+      "name": "¿Se puede guardar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.escribir }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "bf991024YOUR_ID",
+      "name": "Guardar cambio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "6872a1deYOUR_ID",
+      "name": "Esperar",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ Math.round((1.5 + Math.random() * 2) * 10) / 10 }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "c7eb5630YOUR_ID",
+      "name": "Releer hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Propuestas!A1%3AL&ranges=%27Maestro%20Servicios%27!A1%3AT",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "fba24a4dYOUR_ID",
+      "name": "Verificar cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Relee: la propuesta tiene el estado nuevo y el ENG creado es único y quedó en su fila\nconst p = $('Preparar cambio').last().json;\nconst r = $input.first().json.valueRanges || [];\nconst prop = (r[0] && r[0].values) || [];\nconst ms = (r[1] && r[1].values) || [];\nconst t = (x) => String(x ?? '').trim();\nconst P = prop[p.fila - 1] || [];\nlet estado = 'ok', msFilaPropia = null, motivo = '';\nif (t(P[0]).toUpperCase() !== p.codigo.toUpperCase() || t(P[7]) !== p.estado) { estado = 'fallo'; motivo = 'La propuesta cambió mientras se guardaba. Revisa la hoja.'; }\nif (estado === 'ok' && p.nuevoEng) {\n  const fila = ms[p.msFila - 1] || [];\n  const veces = ms.filter((x, i) => i > 0 && t(x[16]).toUpperCase() === p.eng).length;\n  if (t(fila[16]).toUpperCase() !== p.eng) estado = 'reintentar';          // otra alta ocupó la misma fila\n  else if (veces > 1) { estado = 'reintentar'; msFilaPropia = p.msFila; }   // ENG repetido: se renumera esa fila\n  if (estado === 'reintentar' && p.intento >= 4) { estado = 'fallo'; motivo = 'Se estaban creando otros engagements al mismo tiempo. Revisa la propuesta y vuelve a intentarlo.'; }\n}\nlet mensaje = 'La propuesta ' + p.codigo + ' (' + p.cliente + ') ahora está en estado «' + p.estado + '».';\nif (p.estado === 'Ganada') mensaje += p.nuevoEng\n  ? ' Se creó el engagement ' + p.eng + ' en Maestro Servicios (fila ' + p.msFila + ') y ya aparece en Proyectos.'\n  : ' Se usó el engagement que ya tenía (' + p.eng + ') y ya aparece en Proyectos.';\nif (p.estado === 'Perdida') mensaje += ' Se registró el motivo.';\nreturn [{ json: { estado, msFilaPropia, mensaje: estado === 'fallo' ? motivo : mensaje } }];\n"
+      }
+    },
+    {
+      "id": "1d1b75edYOUR_ID",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2912,
+        160
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Listo",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ok"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Reintentar",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reintentar"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Fallo",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "fallo"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6963587bYOUR_ID",
+      "name": "Estado actualizado",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3136,
+        80
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "✅ Estado actualizado",
+        "completionMessage": "={{ $json.mensaje }}"
+      }
+    },
+    {
+      "id": "f78f018aYOUR_ID",
+      "name": "No se pudo guardar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3136,
+        272
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No se pudo guardar",
+        "completionMessage": "={{ $json.mensaje }}"
+      }
+    },
+    {
+      "id": "2792b9c0YOUR_ID",
+      "name": "No se puede cambiar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2016,
+        192
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No se pudo cambiar el estado",
+        "completionMessage": "={{ $json.mensaje }}"
+      }
+    },
+    {
+      "id": "8ba18208YOUR_ID",
+      "name": "Datos por corregir",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1344,
+        368
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Revisa los datos",
+        "completionMessage": "={{ $json.errores }} Vuelve a abrir el formulario y envíalo de nuevo."
+      }
+    }
+  ],
+  "connections": {
+    "Formulario cambio de estado": {
+      "main": [
+        [
+          {
+            "node": "Leer propuestas abiertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer propuestas abiertas": {
+      "main": [
+        [
+          {
+            "node": "Armar página 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar página 2": {
+      "main": [
+        [
+          {
+            "node": "Elegir propuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir propuesta": {
+      "main": [
+        [
+          {
+            "node": "Validar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "Leer hoja actual",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datos por corregir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer hoja actual": {
+      "main": [
+        [
+          {
+            "node": "Preparar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Se puede guardar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se puede guardar?": {
+      "main": [
+        [
+          {
+            "node": "Guardar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se puede cambiar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar cambio": {
+      "main": [
+        [
+          {
+            "node": "Esperar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar": {
+      "main": [
+        [
+          {
+            "node": "Releer hoja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Releer hoja": {
+      "main": [
+        [
+          {
+            "node": "Verificar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar cambio": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Estado actualizado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer hoja actual",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

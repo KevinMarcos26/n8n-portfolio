@@ -1,0 +1,163 @@
+{
+  "name": "Sync Airtable-Sheets - Encuesta Inicial - IA Contable",
+  "nodes": [
+    {
+      "id": "a74237afYOUR_ID",
+      "name": "Nuevo registro Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "triggerField": "Creado",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "604614ecYOUR_ID",
+      "name": "Traer registro completo",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "id": "={{ $json.id }}",
+        "authentication": "airtableOAuth2Api"
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "f32e6654YOUR_ID",
+      "name": "Mapear a Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r = $json.fields || $json;\nconst af = [\"Marca temporal\", \"Alumno\", \"¿Qué fue lo que más te animó a elegir este programa?\", \"¿Cuál es tu principal objetivo al llevar esta especialización?\", \"¿Cuál es tu nivel actual de conocimiento en Inteligencia Artificial?\", \"De Academia, ¿qué es lo que más valoras o esperas durante tu formación en IA?\", \"Pensando en tu proyección profesional, ¿cómo visualizas que este programa impactará en tu carrera?\", \"Además de las NIIF, ¿qué otras áreas son de tu interés para tu desarrollo profesional?\"];\nconst qh = [\"Marca temporal\", \"Elige tus nombres y apellidos completos:\", \"¿Qué fue lo que más te animó a elegir este programa?\", \"¿Cuál es tu principal objetivo al llevar esta especialización?\", \"  ¿Cuál es tu nivel actual de conocimiento en Inteligencia Artificial?  \", \"  De Academia, ¿qué es lo que más valoras o esperas durante tu formación en IA?  \", \"  Pensando en tu proyección profesional, ¿cómo visualizas que este programa impactará en tu carrera?  \", \"Además de las NIIF, ¿qué otras áreas son de tu interés para tu desarrollo profesional?\"];\nconst out = {};\nout['categoria'] = \"Encuesta Inicial - IA Contable\";\nout['cuenta'] = '';\nout['curso'] = (r['Curso'] !== undefined ? r['Curso'] : (r['Taller'] !== undefined ? r['Taller'] : ''));\nout['tipo de curso'] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '' ? r['tipo de curso'] : 'Especialización');\nout['formulario'] = \"Encuesta Inicial - IA Contable (Airtable)\";\nout['formId'] = '';\nfor (let i=0;i<af.length;i++){ out[qh[i]] = (r[af[i]] !== undefined ? r[af[i]] : ''); }\nconst _c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ($json.createdTime || '');\nif (!out['Marca temporal'] && _c) { try { out['Marca temporal'] = DateTime.fromISO(_c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { out['Marca temporal'] = _c; } }\nout['airtable_id'] = $json.id || '';\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "72915905YOUR_ID",
+      "name": "Escribir en pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Encuesta Inicial - IA Contable"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Nuevo registro Airtable": {
+      "main": [
+        [
+          {
+            "node": "Traer registro completo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer registro completo": {
+      "main": [
+        [
+          {
+            "node": "Mapear a Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapear a Sheet": {
+      "main": [
+        [
+          {
+            "node": "Escribir en pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

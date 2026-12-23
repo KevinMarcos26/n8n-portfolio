@@ -1,0 +1,110 @@
+{
+  "name": "LI Agentes 5 · Entregar carrusel al PC (disco D)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {
+          "onlyRunIf": "={{ $json.query.token === \"YOUR_ID\" }}"
+        }
+      },
+      "id": "23bbb2a2YOUR_ID",
+      "name": "Pedido desde el PC",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $json.query.post_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "5bbe96faYOUR_ID",
+      "name": "Leer post",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ post_id: $json.post_id || null, cuenta: $json.cuenta || null, texto: $json.texto || \"\", slides: $json.slides_json ? JSON.parse($json.slides_json) : [] }) }}",
+        "options": {}
+      },
+      "id": "80e42e92YOUR_ID",
+      "name": "Enviar slides al PC",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Entregar carrusel al PC\nLo llama `armar_carrusel.py` con el ID del post. Devuelve las slides para generar el PDF en **D:\\Academia YouTube\\LinkedIn**. Solo responde con el token correcto.\n\n⚠️ Debe estar **publicado** para funcionar.",
+        "height": 224,
+        "width": 384,
+        "color": 7
+      },
+      "id": "c8891cceYOUR_ID",
+      "name": "Sticky Note 6bfa59c0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -256
+      ]
+    }
+  ],
+  "connections": {
+    "Pedido desde el PC": {
+      "main": [
+        [
+          {
+            "node": "Leer post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer post": {
+      "main": [
+        [
+          {
+            "node": "Enviar slides al PC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

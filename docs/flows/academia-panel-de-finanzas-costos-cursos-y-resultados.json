@@ -1,0 +1,917 @@
+{
+  "name": "📅 Academia - Panel de finanzas (costos, cursos y resultados)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9381faecYOUR_ID",
+      "name": "GET Panel de costos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"robots\" content=\"noindex\">\n<title>Panel de finanzas — Academia</title>\n<link href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n<style>\n*{box-sizing:border-box;margin:0;padding:0}\n:root{--acc:#d31b23;--acc-l:rgba(211,27,35,.08);--acc-b:rgba(211,27,35,.2);--tx:#0f172a;--tx2:#334155;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc}\nbody{font-family:\"IBM Plex Sans\",sans-serif;background:var(--bg);color:var(--tx2);min-height:100vh}\n.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 48px}\n.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:24px;box-shadow:0 1px 3px rgba(0,0,0,.04)}\n.top a{color:var(--mut);font-size:13px;font-weight:600;text-decoration:none}\n.top a:hover{color:var(--acc)}\n.user{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#1e293b}\n.dot{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.2)}\nh1{font-size:26px;font-weight:800;color:var(--tx);letter-spacing:-.4px}\n.sub{color:var(--mut);font-size:14px;margin:4px 0 22px}\n.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}\n.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}\n.tile .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mut)}\n.tile .v{font-size:22px;font-weight:800;color:var(--tx);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.tile .d{font-size:12px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.tile.acc{border-color:var(--acc-b);background:linear-gradient(180deg,#fff,#fff6f6)}\n.tile.acc .v{color:var(--acc)}\nsection{margin-bottom:28px}\nh2{font-size:17px;font-weight:700;color:var(--tx);margin-bottom:12px}\n.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}\n.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}\n.grupo{margin-bottom:16px}\n.grupo:last-child{margin-bottom:0}\n.grupo h3,.card h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}\n.aviso{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}\n.aviso .f{width:50px;flex-shrink:0;text-align:center;border-radius:8px;background:#f1f5f9;padding:5px 0}\n.aviso .f b{display:block;font-size:18px;color:var(--tx);line-height:1.1}\n.aviso .f span{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mut)}\n.aviso .c{flex:1;min-width:0}\n.aviso .c strong{display:block;font-size:14px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.aviso .c small{font-size:12px;color:var(--mut)}\n.aviso .m{font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}\n.aviso.hoy{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}\n.aviso.hoy .f{background:var(--acc)}\n.aviso.hoy .f b,.aviso.hoy .f span{color:#fff}\n.aviso.pasado{opacity:.55}\n.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--acc-l);color:var(--acc);margin-left:6px;vertical-align:middle;text-transform:uppercase;letter-spacing:.4px}\n.badge.gris{background:#f1f5f9;color:#64748b}\n.vacio{font-size:13px;color:var(--mut);padding:6px 2px 4px}\n.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}\n.cal .dn{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mut);text-align:center;padding:4px 0}\n.cal .dia{min-height:52px;border:1px solid var(--line);border-radius:8px;padding:4px 5px;font-size:11px;background:#fff;overflow:hidden}\n.cal .dia .n{font-weight:700;color:#475569}\n.cal .dia .t{display:block;margin-top:4px;font-weight:700;color:var(--acc);font-size:11px;white-space:nowrap}\n.cal .dia.fuera{background:transparent;border-color:transparent}\n.cal .dia.semana{background:#fff6f6}\n.cal .dia.hoy{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}\n.cal .dia.pasado .t{color:#94a3b8}\n.leyenda{font-size:11px;color:var(--mut);margin-top:10px}\n.cat{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}\n.cat-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#f8fafc;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}\n.cat-h b{font-size:14px;color:var(--tx)}\n.cat-h span{font-size:13px;font-weight:700;color:var(--tx2);font-variant-numeric:tabular-nums}\ntable{width:100%;border-collapse:collapse}\ntd,th{padding:10px 16px;font-size:13px;text-align:left;border-bottom:1px solid #f1f5f9;vertical-align:middle}\nth{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);font-weight:700}\ntd.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}\ntbody tr:last-child td{border-bottom:none}\n.dias{color:var(--mut);font-size:12px}\n.pie-cat{padding:10px 16px;border-top:1px solid #f1f5f9}\n.btn{font-family:inherit;font-size:12px;font-weight:600;border-radius:8px;padding:6px 12px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155;text-decoration:none;display:inline-block}\n.btn:hover{border-color:var(--acc);color:var(--acc)}\n.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}\n.btn.pri:hover{opacity:.92;color:#fff}\n.btn:disabled{opacity:.6;cursor:not-allowed}\n.btn.add{border-style:dashed}\n.msg{padding:12px 14px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:16px;display:none}\n.msg.err{display:block;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}\n.msg.warn{display:block;background:#fffbeb;border:1px solid #fde68a;color:#92400e}\n.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#065f46;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.2);display:none;z-index:20;max-width:92vw}\n.toast.ver{display:block}\n.carga{padding:40px;text-align:center;color:var(--mut)}\n.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}\n.modal-bg.ver{display:flex}\n.modal{background:#fff;border-radius:14px;width:100%;max-width:470px;padding:22px;box-shadow:0 25px 60px rgba(0,0,0,.25);max-height:92vh;overflow:auto}\n.modal h3{font-size:17px;color:var(--tx);margin-bottom:4px}\n.modal .cat-n{font-size:12px;color:var(--mut);margin-bottom:6px}\n.modal .msg{margin:10px 0 0}\nlabel{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#475569;margin:14px 0 6px}\ninput{font-family:inherit;font-size:14px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;width:100%;color:#1e293b;outline:none}\ninput:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}\n.pago{display:grid;grid-template-columns:96px 1fr 36px;gap:8px;margin-bottom:8px;align-items:center}\n.quitar{border:none;background:#f1f5f9;border-radius:8px;height:38px;cursor:pointer;color:#64748b;font-size:17px;font-family:inherit}\n.quitar:hover{background:#fee2e2;color:#b91c1c}\n.nota{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.5}\n.acciones{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}\n.pie{font-size:12px;color:#94a3b8;text-align:center;margin-top:30px;line-height:1.6}\n.pie a{color:var(--mut)}\n.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 22px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}\n.tab{font-family:inherit;font-size:14px;font-weight:700;color:var(--mut);background:none;border:none;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;white-space:nowrap}\n.tab:hover{color:var(--tx)}\n.tab.on{color:var(--acc);border-bottom-color:var(--acc)}\n.panel{display:none}\n.panel.ver{display:block}\nselect,textarea{font-family:inherit;font-size:14px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;width:100%;color:#1e293b;outline:none;background:#fff}\ntextarea{resize:vertical;min-height:64px}\nselect:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}\n.barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}\n.barra input,.barra select{width:auto;flex:1 1 160px;min-width:0}\n.barra .btn{flex:0 0 auto;padding:9px 14px;font-size:13px}\n.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}\n.scroll table{min-width:760px}\n.scroll td.nom{min-width:230px}\n.scroll.compacta td,.scroll.compacta th{padding:9px 10px}\n.scroll tr.det td{white-space:normal;line-height:1.6}\n.scroll tr.click{cursor:pointer}\n.scroll tr.click:hover td{background:#fafafa}\n.scroll tr.det td{background:#f8fafc;font-size:12px;color:var(--tx2)}\n.scroll tfoot td{font-weight:800;color:var(--tx);border-top:2px solid var(--line);background:#f8fafc}\ntd.neg{color:#b91c1c}\ntd.pos{color:#047857}\n.estado{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap}\n.estado.e-venta{background:#ecfdf5;color:#047857}\n.estado.e-curso{background:#eff6ff;color:#1d4ed8}\n.estado.e-fin{background:#f1f5f9;color:#64748b}\n.estado.e-plan{background:#fffbeb;color:#b45309}\n.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}\n.chip{font-family:inherit;font-size:12px;font-weight:600;border:1px dashed #cbd5e1;background:#fff;border-radius:999px;padding:5px 11px;cursor:pointer;color:#334155}\n.chip:hover{border-color:var(--acc);color:var(--acc)}\n.chip small{color:var(--mut);font-weight:500}\n.aviso-card{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#78350f;line-height:1.5}\n.aviso-card b{color:#713f12}\n.modal.ancho{max-width:820px}\n.campos{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}\n.campos .full{grid-column:1/-1}\n.sec{font-size:13px;font-weight:800;color:var(--tx);margin:22px 0 4px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:baseline}\n.sec span{font-size:12px;font-weight:600;color:var(--mut)}\n.ayuda{font-size:12px;color:var(--mut);margin-top:5px;line-height:1.45}\n.doc-h,.doc{display:grid;grid-template-columns:28px minmax(0,1fr) 84px 110px 96px 36px;gap:8px;align-items:center}\n.doc-h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:12px 0 6px}\n.doc{margin-bottom:8px}\n.doc .nro{font-size:12px;font-weight:700;color:var(--mut);text-align:center}\n.doc .sub{font-size:13px;font-weight:700;color:var(--tx);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}\n.total-doc{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font-size:13px;font-weight:700;color:var(--tx);flex-wrap:wrap}\n.meta-info{font-size:12px;color:var(--mut);margin-top:2px}\n.dias-clase{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}\nlabel.dia{display:inline-block;margin:0;position:relative;cursor:pointer;text-transform:none;letter-spacing:0}\nlabel.dia input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}\nlabel.dia span{display:inline-block;min-width:50px;text-align:center;padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;color:var(--tx2);background:#fff}\nlabel.dia input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}\nlabel.dia input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}\nlabel.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--tx);text-transform:none;letter-spacing:0;margin:12px 0 0;cursor:pointer}\nlabel.chk input{width:16px;height:16px;margin:0;accent-color:var(--acc);flex:none}\nlabel.chk.sub2{margin-left:24px;font-weight:500;color:var(--tx2)}\n.cal-res{font-size:12px;color:var(--tx2);background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px;line-height:1.45}\n.cal-ok{font-size:13px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.5}\n.cal-ok a{color:#047857;font-weight:700}\na.cal-ic{text-decoration:none;margin-left:6px;font-size:13px}\n@media(max-width:860px){.tiles{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}\n@media(max-width:640px){.campos{grid-template-columns:1fr}.doc-h{display:none}.doc{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:\"n d d q\" \"n h t q\" \"n s s q\";padding-bottom:8px;border-bottom:1px solid #f1f5f9}.doc .nro{grid-area:n}.doc .dNom{grid-area:d}.doc .dHoras{grid-area:h}.doc .dTarifa{grid-area:t}.doc .sub{grid-area:s;font-size:12px}.doc .quitar{grid-area:q}}\n@media(max-width:520px){td,th{padding:9px 10px}.oc{display:none}.wrap{padding:18px 12px 40px}}\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n<div class=\"top\">\n<div class=\"user\"><span class=\"dot\"></span><span id=\"usuario\">Verificando sesión…</span></div>\n<a id=\"volver\" href=\"/webhook/your-webhook-path\">← Volver al portal</a>\n</div>\n<h1>Panel de finanzas</h1>\n<p class=\"sub\" id=\"sub\">Presupuesto 2027 · montos en soles</p>\n<nav class=\"tabs\" role=\"tablist\">\n<button type=\"button\" class=\"tab on\" data-tab=\"costos\" role=\"tab\">🧾 Costos y vencimientos</button>\n<button type=\"button\" class=\"tab\" data-tab=\"cursos\" role=\"tab\">🎓 Cursos</button>\n<button type=\"button\" class=\"tab\" data-tab=\"estado\" role=\"tab\">📊 Estado de resultados</button>\n</nav>\n<div id=\"msg\" class=\"msg\"></div>\n<div class=\"panel ver\" id=\"pCostos\">\n<div id=\"app\"><div class=\"carga\">Cargando datos de la hoja…</div></div>\n<p class=\"pie\">Los cambios se guardan directamente en la hoja.<br>Para eliminar un costo o gasto, hazlo en la <a id=\"linkHoja\" href=\"https://docs.google.com/spreadsheets/d/YOUR_ID/edit\" target=\"_blank\" rel=\"noopener\">hoja de Google Sheets</a>.</p>\n</div>\n<div class=\"panel\" id=\"pCursos\">\n<div id=\"cursosApp\"><div class=\"carga\">Cargando cursos…</div></div>\n<p class=\"pie\">Los cursos se guardan en la hoja «Cursos». Primera venta, año y costo de docentes los calcula la hoja.<br>Para eliminar un curso, hazlo en la <a class=\"linkCursos\" href=\"https://docs.google.com/spreadsheets/d/YOUR_ID/edit#gid=1234567890\" target=\"_blank\" rel=\"noopener\">hoja de Google Sheets</a>.</p>\n</div>\n<div class=\"panel\" id=\"pEstado\">\n<div id=\"estadoApp\"><div class=\"carga\">Cargando estado de resultados…</div></div>\n<p class=\"pie\">Lo calcula la hoja «Estado de resultados»: ventas de Matrículas Academia, costos de Cursos y Meta Ads, y gastos fijos de Costos y Gastos Fijos.<br>El año, los meses de gastos fijos y las comisiones por método de pago se cambian en la <a href=\"https://docs.google.com/spreadsheets/d/YOUR_ID/edit#gid=375149503\" target=\"_blank\" rel=\"noopener\">hoja de Google Sheets</a>.</p>\n</div>\n</div>\n<datalist id=\"listaDocentes\"></datalist>\n<datalist id=\"listaNombres\"></datalist>\n<div class=\"modal-bg\" id=\"cursoBg\">\n<div class=\"modal ancho\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"cTitulo\">\n<h3 id=\"cTitulo\">Dar de alta un curso</h3>\n<div class=\"meta-info\" id=\"cInfo\"></div>\n<div id=\"cError\" class=\"msg\"></div>\n<div class=\"campos\">\n<div class=\"full\">\n<label for=\"cNombre\">Nombre del curso</label>\n<input id=\"cNombre\" maxlength=\"150\" autocomplete=\"off\" list=\"listaNombres\">\n<p class=\"ayuda\" id=\"cNombreAyuda\">Escríbelo igual que en Matrículas Academia: así se le cruzan las ventas. La lista sugiere los cursos que ya tienen ventas y aún no están dados de alta.</p>\n</div>\n<div><label for=\"cTipo\">Tipo</label><select id=\"cTipo\"></select></div>\n<div><label for=\"cEstado\">Estado</label><select id=\"cEstado\"></select></div>\n<div><label for=\"cInicio\">Fecha de inicio</label><input id=\"cInicio\" type=\"date\"></div>\n<div><label for=\"cFin\">Fecha de fin</label><input id=\"cFin\" type=\"date\"></div>\n<div><label for=\"cPrecio\">Precio de lista con IGV (S/)</label><input id=\"cPrecio\" type=\"number\" min=\"0\" step=\"0.01\" inputmode=\"decimal\"></div>\n<div><label for=\"cMeta\">Meta de alumnos</label><input id=\"cMeta\" type=\"number\" min=\"0\" step=\"1\" inputmode=\"numeric\"></div>\n<div class=\"full\">\n<label for=\"cPalabras\">Palabras clave Meta Ads</label>\n<input id=\"cPalabras\" maxlength=\"300\" autocomplete=\"off\" placeholder=\"Ej.: niif ix, a4\">\n<p class=\"ayuda\">Separadas por comas. Sirven para reconocer este curso en el nombre de las campañas y conjuntos de anuncios de Meta.</p>\n</div>\n<div><label for=\"cMensajes\">Mensajes masivos (S/)</label><input id=\"cMensajes\" type=\"number\" min=\"0\" step=\"0.01\" inputmode=\"decimal\"></div>\n<div><label for=\"cOtros\">Otros gastos directos (S/)</label><input id=\"cOtros\" type=\"number\" min=\"0\" step=\"0.01\" inputmode=\"decimal\"></div>\n<div class=\"full\"><label for=\"cNotas\">Notas</label><textarea id=\"cNotas\" maxlength=\"1000\"></textarea></div>\n</div>\n<div class=\"sec\">Clases en Google Calendar <span id=\"cCalCuenta\"></span></div>\n<p class=\"ayuda\">Días y horario de clase, en hora de Lima. Con las fechas de inicio y fin se arma un evento que se repite cada semana en el calendario «<span class=\"nomCal\">CLASES</span>». Si es una sola sesión, deja la fecha de fin vacía o igual a la de inicio.</p>\n<div class=\"dias-clase\" id=\"cDias\" role=\"group\" aria-label=\"Días de clase\">\n<label class=\"dia\"><input type=\"checkbox\" value=\"LU\"><span>Lun</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"MA\"><span>Mar</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"MI\"><span>Mié</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"JU\"><span>Jue</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"VI\"><span>Vie</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"SA\"><span>Sáb</span></label>\n<label class=\"dia\"><input type=\"checkbox\" value=\"DO\"><span>Dom</span></label>\n</div>\n<div class=\"campos\">\n<div><label for=\"cHoraIni\">Hora de inicio de clase</label><input id=\"cHoraIni\" type=\"time\" step=\"300\"></div>\n<div><label for=\"cHoraFin\">Hora de fin de clase</label><input id=\"cHoraFin\" type=\"time\" step=\"300\"></div>\n</div>\n<div id=\"cCalNuevo\">\n<label class=\"chk\"><input type=\"checkbox\" id=\"cCrearEvento\"><span>Crear el evento en Google Calendar al guardar</span></label>\n<label class=\"chk sub2\"><input type=\"checkbox\" id=\"cConMeet\" checked><span>Con link de Google Meet</span></label>\n<div class=\"cal-res\" id=\"cCalResumen\"></div>\n</div>\n<div class=\"cal-ok\" id=\"cCalExiste\" hidden></div>\n<div class=\"sec\">Docentes <span id=\"cDocCuenta\"></span></div>\n<p class=\"ayuda\">Al elegir un docente de la hoja «Valor Hora Docente» se completa su tarifa por hora sin IGV; puedes cambiarla para este curso.</p>\n<div class=\"doc-h\"><span></span><span>Docente</span><span>Horas</span><span>Tarifa x hora (S/)</span><span style=\"text-align:right\">Subtotal</span><span></span></div>\n<div id=\"cDocentes\"></div>\n<div class=\"total-doc\">\n<button type=\"button\" class=\"btn add\" id=\"cAgregarDoc\">+ Agregar docente</button>\n<span>Costo de docentes: <span id=\"cTotalDoc\">S/ 0.00</span></span>\n</div>\n<div class=\"acciones\">\n<button type=\"button\" class=\"btn\" id=\"cCancelar\">Cancelar</button>\n<button type=\"button\" class=\"btn pri\" id=\"cGuardar\">Guardar en la hoja</button>\n</div>\n</div>\n</div>\n<div class=\"modal-bg\" id=\"modalBg\">\n<div class=\"modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"mTitulo\">\n<h3 id=\"mTitulo\">Editar costo o gasto</h3>\n<div class=\"cat-n\" id=\"mCat\"></div>\n<div id=\"mError\" class=\"msg\"></div>\n<label for=\"mNombre\">Concepto</label>\n<input id=\"mNombre\" maxlength=\"100\" autocomplete=\"off\">\n<label>Día del mes y monto (S/)</label>\n<div id=\"mPagos\"></div>\n<button type=\"button\" class=\"btn add\" id=\"mAgregarDia\">+ Agregar otro día de pago</button>\n<p class=\"nota\" id=\"mNota\"></p>\n<div class=\"acciones\">\n<button type=\"button\" class=\"btn\" id=\"mCancelar\">Cancelar</button>\n<button type=\"button\" class=\"btn pri\" id=\"mGuardar\">Guardar en la hoja</button>\n</div>\n</div>\n</div>\n<div id=\"toast\" class=\"toast\"></div>\n<script>\n(function () {\nvar base = location.pathname;\nwhile (base.slice(-1) === '/') base = base.slice(0, -1);\nvar API = location.origin + base + '-api';\nvar PORTAL = location.origin + '/webhook/your-webhook-path';\nvar qs = new URLSearchParams(location.search);\nvar token = qs.get('token') || '';\ntry {\nif (token) localStorage.setItem('app_portal_token', token);\nelse token = localStorage.getItem('app_portal_token') || '';\n} catch (e) {}\nvar tabInicial = (location.hash || '').replace('#', '');\nif (qs.get('token')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }\ndocument.getElementById('volver').href = PORTAL + (token ? '?token=' + encodeURIComponent(token) : '');\nvar DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];\nvar MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];\nvar fmt = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2, maximumFractionDigits: 2 });\nvar fmt0 = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', maximumFractionDigits: 0 });\nvar DIA_MS = 86400000;\nvar datos = null;\nvar editando = null;\nvar toastTimer = null;\nvar sesionCaida = false;\nfunction soles(n) { return fmt.format(n || 0); }\nfunction esc(s) {\nreturn String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) {\nreturn { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c];\n});\n}\nfunction utc(y, m, d) { return Date.UTC(y, m, d); }\nfunction partes(t) { var f = new Date(t); return { y: f.getUTCFullYear(), m: f.getUTCMonth(), d: f.getUTCDate(), w: f.getUTCDay() }; }\nfunction diasDelMes(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }\nfunction fechaCorta(t) { var p = partes(t); return DIAS[p.w].toLowerCase() + ' ' + p.d + ' ' + MESES[p.m].slice(0, 3); }\nfunction rango(a, b) { return fechaCorta(a) + ' – ' + fechaCorta(b); }\nfunction suma(lista) { return lista.reduce(function (s, p) { return s + p.monto; }, 0); }\nfunction error(texto) {\nvar el = document.getElementById('msg');\nel.className = texto ? 'msg err' : 'msg';\nel.textContent = texto || '';\n}\nfunction toast(texto) {\nvar el = document.getElementById('toast');\nel.textContent = texto;\nel.className = 'toast ver';\nclearTimeout(toastTimer);\ntoastTimer = setTimeout(function () { el.className = 'toast'; }, 5000);\n}\nfunction api(cuerpo) {\ncuerpo.token = token;\nreturn fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })\n.then(function (r) {\nreturn r.json()\n.catch(function () { return { ok: false, error: 'El servidor respondió algo inesperado (código ' + r.status + ').' }; })\n.then(function (j) { j.estado = r.status; return j; });\n})\n.catch(function () { return { ok: false, estado: 0, error: 'No se pudo conectar. Revisa tu internet e intenta de nuevo.' }; });\n}\nfunction sinSesion(texto) {\ndocument.getElementById('usuario').textContent = 'Sin sesión';\nvar html = '<div class=\"card\" style=\"text-align:center;padding:36px\">' +\n'<p style=\"font-size:15px;color:#1e293b;font-weight:600;margin-bottom:16px\">' + esc(texto) + '</p>' +\n'<a class=\"btn pri\" href=\"' + PORTAL + '\">Ir al portal de Academia</a></div>';\n['app', 'cursosApp', 'estadoApp'].forEach(function (id) { document.getElementById(id).innerHTML = html; });\nsesionCaida = true;\n}\nfunction cargar(aviso) {\nif (!token) { sinSesion('Entra desde el portal de Academia para ver este panel.'); return; }\napi({ accion: 'listar' }).then(function (r) {\nif (r.estado === 401 || r.estado === 403) { sinSesion(r.error); return; }\nif (!r.ok) {\nerror(r.error || 'No se pudo cargar la hoja.');\nif (!datos) document.getElementById('app').innerHTML = '';\nreturn;\n}\ndatos = r;\ndocument.getElementById('usuario').textContent = r.usuario;\nif (r.hojaUrl) document.getElementById('linkHoja').href = r.hojaUrl;\nerror('');\npintar();\nif (aviso) toast(aviso);\n});\n}\n// Fechas de pago entre dos días (incluidos). Un día 31 en un mes más corto cae el último día del mes.\nfunction pagosEntre(desde, hasta) {\nvar lista = [];\nif (desde > hasta) return lista;\nvar a = partes(desde), b = partes(hasta);\nvar y = a.y, m = a.m;\nwhile (y < b.y || (y === b.y && m <= b.m)) {\nvar ult = diasDelMes(y, m);\ndatos.categorias.forEach(function (c) {\nc.items.forEach(function (it) {\nit.pagos.forEach(function (p) {\nvar t = utc(y, m, Math.min(p.dia, ult));\nif (t >= desde && t <= hasta) lista.push({ t: t, concepto: it.nombre, categoria: c.nombre, monto: p.monto, dia: p.dia });\n});\n});\n});\nm++;\nif (m > 11) { m = 0; y++; }\n}\nlista.sort(function (x, z) { return (x.t - z.t) || (z.monto - x.monto); });\nreturn lista;\n}\nfunction cuando(t, hoy) {\nvar n = Math.round((t - hoy) / DIA_MS);\nif (n === 0) return 'hoy';\nif (n === 1) return 'mañana';\nif (n === -1) return 'ayer';\nif (n < 0) return 'hace ' + (-n) + ' días';\nreturn 'en ' + n + ' días';\n}\nfunction avisos(lista, hoy) {\nif (!lista.length) return '<div class=\"vacio\">Sin pagos en este periodo.</div>';\nreturn lista.map(function (p) {\nvar f = partes(p.t);\nvar cls = p.t === hoy ? ' hoy' : (p.t < hoy ? ' pasado' : '');\nvar extra = p.dia !== f.d ? ' · día ' + p.dia + ' en la hoja' : '';\nreturn '<div class=\"aviso' + cls + '\"><div class=\"f\"><span>' + DIAS[f.w] + '</span><b>' + f.d + '</b></div>' +\n'<div class=\"c\"><strong title=\"' + esc(p.concepto) + '\">' + esc(p.concepto) + (p.t === hoy ? '<span class=\"badge\">hoy</span>' : '') + '</strong>' +\n'<small>' + esc(p.categoria) + ' · ' + cuando(p.t, hoy) + extra + '</small></div>' +\n'<div class=\"m\">' + soles(p.monto) + '</div></div>';\n}).join('');\n}\nfunction grupo(titulo, lista, hoy) {\nreturn '<div class=\"grupo\"><h3><span>' + esc(titulo) + '</span><span>' + soles(suma(lista)) + '</span></h3>' + avisos(lista, hoy) + '</div>';\n}\nfunction tile(k, v, d, acc) {\nreturn '<div class=\"tile' + (acc ? ' acc' : '') + '\"><div class=\"k\">' + esc(k) + '</div><div class=\"v\" title=\"' + esc(v) + '\">' + esc(v) + '</div><div class=\"d\" title=\"' + esc(d) + '\">' + esc(d) + '</div></div>';\n}\nfunction pintar() {\nvar h = datos.hoy.split('-');\nvar hoy = utc(Number(h[0]), Number(h[1]) - 1, Number(h[2]));\nvar ph = partes(hoy);\nvar lunes = hoy - ((ph.w + 6) % 7) * DIA_MS;\nvar domingo = lunes + 6 * DIA_MS;\nvar iniMes = utc(ph.y, ph.m, 1);\nvar finMes = utc(ph.y, ph.m, diasDelMes(ph.y, ph.m));\nvar semana = pagosEntre(lunes, domingo);\nvar proxima = pagosEntre(domingo + DIA_MS, domingo + 7 * DIA_MS);\nvar resto = pagosEntre(domingo + 8 * DIA_MS, finMes);\nvar mes = pagosEntre(iniMes, finMes);\nvar pasaron = mes.filter(function (p) { return p.t < lunes; });\nvar deHoy = semana.filter(function (p) { return p.t === hoy; });\nvar proximo = pagosEntre(hoy + DIA_MS, hoy + 70 * DIA_MS)[0];\nvar tiles = tile('Pagos de esta semana', soles(suma(semana)), semana.length + (semana.length === 1 ? ' pago · ' : ' pagos · ') + rango(lunes, domingo), true) +\ntile('Pagos de hoy', deHoy.length ? soles(suma(deHoy)) : 'Ninguno', deHoy.length ? deHoy.map(function (p) { return p.concepto; }).join(', ') : fechaCorta(hoy)) +\ntile('Próximo vencimiento', proximo ? soles(proximo.monto) : '—', proximo ? fechaCorta(proximo.t) + ' · ' + proximo.concepto : 'Sin pagos próximos') +\ntile('Total de ' + MESES[ph.m], soles(suma(mes)), mes.length + ' pagos en el mes');\nvar porDia = {};\nmes.forEach(function (p) {\nif (!porDia[p.t]) porDia[p.t] = { total: 0, nombres: [] };\nporDia[p.t].total += p.monto;\nporDia[p.t].nombres.push(p.concepto + ': ' + soles(p.monto));\n});\nvar cal = '';\n['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].forEach(function (d) { cal += '<div class=\"dn\">' + d + '</div>'; });\nvar hueco = (partes(iniMes).w + 6) % 7;\nfor (var i = 0; i < hueco; i++) cal += '<div class=\"dia fuera\"></div>';\nfor (var d = 1; d <= diasDelMes(ph.y, ph.m); d++) {\nvar t = utc(ph.y, ph.m, d);\nvar info = porDia[t];\nvar cls = 'dia' + (t === hoy ? ' hoy' : '') + (t >= lunes && t <= domingo ? ' semana' : '') + (t < hoy ? ' pasado' : '');\ncal += '<div class=\"' + cls + '\"' + (info ? ' title=\"' + esc(info.nombres.join(' · ')) + '\"' : '') + '><span class=\"n\">' + d + '</span>' +\n(info ? '<span class=\"t\">' + fmt0.format(info.total) + '</span>' : '') + '</div>';\n}\nvar tabla = datos.categorias.map(function (c, ci) {\nvar filas = c.items.map(function (it, ii) {\nvar dias = it.pagos.length ? it.pagos.map(function (p) { return 'día ' + p.dia; }).join(', ') : '<span style=\"color:#94a3b8\">sin día de pago</span>';\nvar marcas = (it.conFormula ? '<span class=\"badge gris\" title=\"En la hoja el monto se calcula con una fórmula\">fórmula</span>' : '') +\n(it.enSuma ? '' : '<span class=\"badge\" title=\"En la hoja esta fila no entra en la suma de la categoría\">fuera de la suma</span>');\nreturn '<tr><td>' + esc(it.nombre) + marcas + '</td><td class=\"dias oc\">' + dias + '</td>' +\n'<td class=\"num\">' + (it.total ? soles(it.total) : '—') + '</td>' +\n'<td class=\"num\"><button type=\"button\" class=\"btn\" data-editar=\"' + ci + '-' + ii + '\">Editar</button></td></tr>';\n}).join('');\nreturn '<div class=\"cat\"><div class=\"cat-h\"><b>' + esc(c.nombre) + '</b><span>' + soles(c.total) + ' al mes</span></div>' +\n'<table><thead><tr><th>Concepto</th><th class=\"oc\">Días de pago</th><th class=\"num\">Monto mensual</th><th></th></tr></thead>' +\n'<tbody>' + (filas || '<tr><td colspan=\"4\" class=\"vacio\">Sin costos o gastos.</td></tr>') + '</tbody></table>' +\n'<div class=\"pie-cat\"><button type=\"button\" class=\"btn add\" data-agregar=\"' + ci + '\">+ Agregar costo o gasto</button></div></div>';\n}).join('');\ndocument.getElementById('app').innerHTML =\n'<div class=\"tiles\">' + tiles + '</div>' +\n'<section><h2>📅 Vencimientos</h2><div class=\"grid2\"><div class=\"card\">' +\ngrupo('Esta semana · ' + rango(lunes, domingo), semana, hoy) +\ngrupo('Próxima semana · ' + rango(domingo + DIA_MS, domingo + 7 * DIA_MS), proxima, hoy) +\n(resto.length ? grupo('Lo que queda de ' + MESES[ph.m], resto, hoy) : '') +\n(pasaron.length ? grupo('Ya pasaron este mes', pasaron, hoy) : '') +\n'</div><div class=\"card\"><h3><span>' + MESES[ph.m] + ' ' + ph.y + '</span><span>' + soles(suma(mes)) + '</span></h3>' +\n'<div class=\"cal\">' + cal + '</div><p class=\"leyenda\">Fondo rosado: esta semana. Pasa el mouse sobre un día para ver el detalle.</p></div></div></section>' +\n'<section><h2>🧾 Costos y gastos mensuales · ' + soles(datos.totalMensual) + ' al mes</h2>' + tabla + '</section>';\n}\nfunction filaPago(dia, monto) {\nvar div = document.createElement('div');\ndiv.className = 'pago';\ndiv.innerHTML = '<input type=\"number\" min=\"1\" max=\"31\" step=\"1\" placeholder=\"Día\" class=\"pDia\" aria-label=\"Día del mes\">' +\n'<input type=\"number\" min=\"0.01\" step=\"0.01\" placeholder=\"Monto S/\" class=\"pMonto\" aria-label=\"Monto en soles\">' +\n'<button type=\"button\" class=\"quitar\" title=\"Quitar este día de pago\" aria-label=\"Quitar este día de pago\">×</button>';\ndiv.querySelector('.pDia').value = dia || '';\ndiv.querySelector('.pMonto').value = monto || '';\ndiv.querySelector('.quitar').onclick = function () { div.parentNode.removeChild(div); };\ndocument.getElementById('mPagos').appendChild(div);\n}\nfunction errorModal(texto) {\nvar el = document.getElementById('mError');\nel.className = texto ? 'msg err' : 'msg';\nel.textContent = texto || '';\n}\nfunction abrirEditor(modo, cat, item) {\neditando = { modo: modo, cat: cat, item: item };\ndocument.getElementById('mTitulo').textContent = modo === 'editar' ? 'Editar costo o gasto' : 'Agregar costo o gasto';\ndocument.getElementById('mCat').textContent = 'Categoría: ' + cat.nombre;\ndocument.getElementById('mNombre').value = item ? item.nombre : '';\ndocument.getElementById('mPagos').innerHTML = '';\nerrorModal('');\nvar pagos = item ? item.pagos : [];\nif (pagos.length) pagos.forEach(function (p) { filaPago(p.dia, p.monto); });\nelse filaPago('', '');\nvar nota = 'El día es el día del mes en que se paga (1 a 31; si el mes es más corto, cae el último día). Para un pago semanal agrega un día por semana. Quitar todos los días deja el gasto sin fecha de pago. Para eliminar el gasto, hazlo en la hoja.';\nif (item && item.conFormula) nota = 'En la hoja este monto se calcula con una fórmula. Si no cambias el monto, la fórmula se mantiene; si lo cambias, se reemplaza por el monto que escribas. ' + nota;\ndocument.getElementById('mNota').textContent = nota;\ndocument.getElementById('modalBg').className = 'modal-bg ver';\ndocument.getElementById('mNombre').focus();\n}\nfunction cerrar() {\ndocument.getElementById('modalBg').className = 'modal-bg';\neditando = null;\n}\ndocument.getElementById('app').addEventListener('click', function (e) {\nvar b = e.target.closest('button');\nif (!b || !datos) return;\nif (b.getAttribute('data-editar')) {\nvar ix = b.getAttribute('data-editar').split('-');\nvar c = datos.categorias[Number(ix[0])];\nabrirEditor('editar', c, c.items[Number(ix[1])]);\n} else if (b.getAttribute('data-agregar')) {\nabrirEditor('agregar', datos.categorias[Number(b.getAttribute('data-agregar'))], null);\n}\n});\ndocument.getElementById('mCancelar').onclick = cerrar;\ndocument.getElementById('modalBg').addEventListener('click', function (e) { if (e.target.id === 'modalBg') cerrar(); });\ndocument.addEventListener('keydown', function (e) { if (e.key === 'Escape' && editando) cerrar(); });\ndocument.getElementById('mAgregarDia').onclick = function () { filaPago('', ''); };\ndocument.getElementById('mGuardar').onclick = function () {\nif (!editando) return;\nvar nombre = document.getElementById('mNombre').value.trim();\nif (!nombre) { errorModal('Escribe el nombre del costo o gasto.'); return; }\nvar pagos = [];\nvar filas = document.querySelectorAll('#mPagos .pago');\nfor (var i = 0; i < filas.length; i++) {\nvar d = filas[i].querySelector('.pDia').value.trim();\nvar m = filas[i].querySelector('.pMonto').value.trim();\nif (!d && !m) continue;\nif (!d || !m) { errorModal('Completa el día y el monto en cada fila, o quita la fila.'); return; }\npagos.push({ dia: Number(d), monto: Number(m) });\n}\nvar cuerpo = { accion: editando.modo, nombre: nombre, pagos: pagos };\nif (editando.modo === 'editar') { cuerpo.fila = editando.item.fila; cuerpo.nombreOriginal = editando.item.nombre; }\nelse cuerpo.categoriaFila = editando.cat.fila;\nvar btn = document.getElementById('mGuardar');\nbtn.disabled = true;\nbtn.textContent = 'Guardando…';\nerrorModal('');\napi(cuerpo).then(function (r) {\nbtn.disabled = false;\nbtn.textContent = 'Guardar en la hoja';\nif (r.estado === 401 || r.estado === 403) { cerrar(); sinSesion(r.error); return; }\nif (!r.ok) { errorModal(r.error || 'No se pudo guardar.'); return; }\ncerrar();\ncargar(r.mensaje || 'Guardado en la hoja.');\n});\n};\n// ===================== Cursos y estado de resultados =====================\nvar cursosDatos = null;\nvar cursosCargando = false;\nvar cursoEditando = null;\nvar filtro = { texto: '', estado: '', tipo: '' };\nvar ordenEstado = 'inicio';\nvar abiertos = {};\nvar MAXD = 20;\nvar pct = new Intl.NumberFormat('es-PE', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });\nvar SUBS = {\ncostos: 'Hoja «Costos y Gastos Fijos» · Presupuesto 2027 · montos en soles',\ncursos: 'Hoja «Cursos» · alta y edición de los cursos de Academia',\nestado: 'Hoja «Estado de resultados» · resultado por curso en soles'\n};\nfunction $id(id) { return document.getElementById(id); }\nfunction nada(n) { return n === null || n === undefined; }\nfunction solesO(n) { return nada(n) ? '—' : soles(n); }\nfunction pctO(n) { return nada(n) ? '—' : pct.format(n); }\nfunction fechaL(iso) {\nif (!iso) return '—';\nvar p = iso.split('-');\nreturn Number(p[2]) + ' ' + MESES[Number(p[1]) - 1].slice(0, 3) + ' ' + p[0];\n}\nfunction clsEstado(e) {\nreturn e === 'En venta' ? 'e-venta' : e === 'En curso' ? 'e-curso' : e === 'Finalizado' ? 'e-fin' : e === 'Planificado' ? 'e-plan' : '';\n}\nfunction signo(n) { return nada(n) ? '' : (n < 0 ? ' neg' : ''); }\nfunction mostrarTab(tab) {\nif (['costos', 'cursos', 'estado'].indexOf(tab) === -1) tab = 'costos';\ndocument.querySelectorAll('.tab').forEach(function (b) {\nvar on = b.getAttribute('data-tab') === tab;\nb.className = 'tab' + (on ? ' on' : '');\nb.setAttribute('aria-selected', on ? 'true' : 'false');\n});\n$id('pCostos').className = 'panel' + (tab === 'costos' ? ' ver' : '');\n$id('pCursos').className = 'panel' + (tab === 'cursos' ? ' ver' : '');\n$id('pEstado').className = 'panel' + (tab === 'estado' ? ' ver' : '');\n$id('sub').textContent = SUBS[tab];\ntry { history.replaceState(null, '', location.pathname + (tab === 'costos' ? '' : '#' + tab)); } catch (e) {}\nerror('');\nif (tab !== 'costos' && !cursosDatos && !cursosCargando && !sesionCaida) cargarCursos();\n}\ndocument.querySelectorAll('.tab').forEach(function (b) {\nb.onclick = function () { mostrarTab(b.getAttribute('data-tab')); };\n});\nfunction cargarCursos(aviso, alerta) {\nif (!token) { sinSesion('Entra desde el portal de Academia para ver este panel.'); return; }\ncursosCargando = true;\napi({ modulo: 'cursos', op: 'listar' }).then(function (r) {\ncursosCargando = false;\nif (r.estado === 401 || r.estado === 403) { sinSesion(r.error); return; }\nif (!r.ok) {\nerror(r.error || 'No se pudieron cargar los cursos.');\nif (!cursosDatos) { $id('cursosApp').innerHTML = ''; $id('estadoApp').innerHTML = ''; }\nreturn;\n}\ncursosDatos = r;\nMAXD = r.maxDocentes || 20;\n$id('usuario').textContent = r.usuario;\nerror('');\nllenarListas();\npintarCursos();\npintarEstado();\nif (aviso) toast(aviso);\nif (alerta) { var m = $id('msg'); m.className = 'msg warn'; m.textContent = alerta; }\n});\n}\nfunction opciones(lista, vacia) {\nreturn (vacia !== undefined ? '<option value=\"\">' + esc(vacia) + '</option>' : '') +\nlista.map(function (x) { return '<option value=\"' + esc(x) + '\">' + esc(x) + '</option>'; }).join('');\n}\nfunction llenarListas() {\nvar d = cursosDatos;\n$id('listaDocentes').innerHTML = d.docentes.map(function (x) {\nreturn '<option value=\"' + esc(x.nombre) + '\">' + (nada(x.tarifa) ? '' : esc(soles(x.tarifa) + ' por hora sin IGV')) + '</option>';\n}).join('');\n$id('listaNombres').innerHTML = d.sinRegistrar.map(function (x) {\nreturn '<option value=\"' + esc(x.nombre) + '\">' + esc(x.ventas + (x.ventas === 1 ? ' venta' : ' ventas')) + '</option>';\n}).join('');\n$id('cTipo').innerHTML = opciones(d.tipos, 'Sin tipo');\n$id('cEstado').innerHTML = opciones(d.estados, 'Sin estado');\n}\nfunction buscarDocente(nombre) {\nvar k = String(nombre || '').trim().toLowerCase();\nif (!k || !cursosDatos) return null;\nfor (var i = 0; i < cursosDatos.docentes.length; i++) {\nif (cursosDatos.docentes[i].nombre.toLowerCase() === k) return cursosDatos.docentes[i];\n}\nreturn null;\n}\nfunction pintarCursos() {\nvar d = cursosDatos;\nvar activos = d.cursos.filter(function (c) { return c.estado === 'En venta' || c.estado === 'En curso'; }).length;\nvar planif = d.cursos.filter(function (c) { return c.estado === 'Planificado'; }).length;\nvar conDoc = d.cursos.filter(function (c) { return c.costoDocentes > 0; });\nvar ventasSin = d.sinRegistrar.reduce(function (s, x) { return s + x.ventas; }, 0);\nvar tiles = tile('Cursos en la hoja', String(d.cursos.length), 'Leído ' + d.leidoEn) +\ntile('En venta o en curso', String(activos), planif + (planif === 1 ? ' planificado' : ' planificados')) +\ntile('Costo de docentes cargado', soles(conDoc.reduce(function (s, c) { return s + c.costoDocentes; }, 0)), conDoc.length + (conDoc.length === 1 ? ' curso con docentes' : ' cursos con docentes')) +\ntile('Ventas sin curso dado de alta', d.sinRegistrar.length ? d.sinRegistrar.length + (d.sinRegistrar.length === 1 ? ' curso' : ' cursos') : 'Ninguna', ventasSin ? ventasSin + ' ventas en Matrículas Academia' : 'Todo lo vendido está en Cursos', d.sinRegistrar.length > 0);\nvar aviso = '';\nif (d.sinRegistrar.length) {\nvar muestra = d.sinRegistrar.slice(0, 12);\naviso = '<div class=\"aviso-card\"><b>Hay cursos con ventas en Matrículas Academia que no están en la hoja Cursos.</b> Sus ventas no entran en el estado de resultados por curso. Haz clic para darlos de alta:' +\n'<div class=\"chips\">' + muestra.map(function (x, i) {\nreturn '<button type=\"button\" class=\"chip\" data-alta=\"' + i + '\">' + esc(x.nombre) + ' <small>· ' + x.ventas + (x.ventas === 1 ? ' venta' : ' ventas') + '</small></button>';\n}).join('') + '</div>' +\n(d.sinRegistrar.length > muestra.length ? '<p class=\"ayuda\">Y ' + (d.sinRegistrar.length - muestra.length) + ' más: aparecen como sugerencia al escribir el nombre en el alta.</p>' : '') + '</div>';\n}\nif (d.noSonCursos && d.noSonCursos.length) {\naviso += '<p class=\"ayuda\" style=\"margin:-4px 0 16px\">En Matrículas Academia hay ventas con ' + d.noSonCursos.map(function (x) { return '«' + esc(x.nombre.trim()) + '» (' + x.ventas + ')'; }).join(' y ') +\n' en la columna Curso. No son cursos, así que no entran en el estado de resultados por curso; corrígelas en el origen si corresponde.</p>';\n}\n$id('cursosApp').innerHTML = '<div class=\"tiles\">' + tiles + '</div>' + aviso +\n'<div class=\"barra\">' +\n'<input id=\"fTexto\" type=\"search\" placeholder=\"Buscar por curso, ID o docente\" autocomplete=\"off\">' +\n'<select id=\"fEstado\" aria-label=\"Filtrar por estado\">' + opciones(d.estados, 'Todos los estados') + '<option value=\"-\">Sin estado</option></select>' +\n'<select id=\"fTipo\" aria-label=\"Filtrar por tipo\">' + opciones(d.tipos, 'Todos los tipos') + '<option value=\"-\">Sin tipo</option></select>' +\n'<button type=\"button\" class=\"btn pri\" id=\"btnAlta\">+ Dar de alta un curso</button>' +\n'</div>' +\n'<div class=\"scroll\"><table><thead><tr><th>ID</th><th>Curso</th><th>Tipo</th><th>Estado</th><th>Inicio</th><th class=\"num\">Docentes</th><th class=\"num\">Costo docentes</th><th class=\"num\">Precio de lista</th><th></th></tr></thead>' +\n'<tbody id=\"tCursos\"></tbody></table></div>';\n$id('fTexto').value = filtro.texto;\n$id('fEstado').value = filtro.estado;\n$id('fTipo').value = filtro.tipo;\npintarTablaCursos();\n}\nfunction pintarTablaCursos() {\nvar t = filtro.texto.trim().toLowerCase();\nvar lista = cursosDatos.cursos.filter(function (c) {\nif (filtro.estado && (filtro.estado === '-' ? c.estado : c.estado !== filtro.estado)) return false;\nif (filtro.tipo && (filtro.tipo === '-' ? c.tipo : c.tipo !== filtro.tipo)) return false;\nif (!t) return true;\nvar texto = (c.id + ' ' + c.nombre + ' ' + c.docentes.map(function (x) { return x.nombre; }).join(' ')).toLowerCase();\nreturn texto.indexOf(t) !== -1;\n});\nlista.sort(function (a, b) {\nvar fa = a.inicio || a.primeraVenta || '9999';\nvar fb = b.inicio || b.primeraVenta || '9999';\nreturn fa < fb ? 1 : fa > fb ? -1 : b.fila - a.fila;\n});\nvar html = lista.map(function (c) {\nvar i = cursosDatos.cursos.indexOf(c);\nvar fecha = c.inicio ? fechaL(c.inicio) : (c.primeraVenta ? fechaL(c.primeraVenta) + ' <small style=\"color:#94a3b8\">(1.ª venta)</small>' : '—');\nvar nombresDoc = c.docentes.map(function (x) { return x.nombre; }).filter(Boolean).join(', ');\nreturn '<tr><td style=\"color:var(--mut);white-space:nowrap\">' + esc(c.id || '—') + '</td>' +\n'<td class=\"nom\"' + (c.notas ? ' title=\"' + esc(c.notas) + '\"' : '') + '><b style=\"color:#1e293b;font-weight:600\">' + esc(c.nombre) + '</b>' +\n(c.evento && c.evento.link ? '<a class=\"cal-ic\" href=\"' + esc(c.evento.link) + '\" target=\"_blank\" rel=\"noopener\" title=\"Ver las clases en Google Calendar\" aria-label=\"Ver las clases en Google Calendar\">📅</a>' : '') + '</td>' +\n'<td>' + esc(c.tipo || '—') + '</td>' +\n'<td>' + (c.estado ? '<span class=\"estado ' + clsEstado(c.estado) + '\">' + esc(c.estado) + '</span>' : '<span style=\"color:#94a3b8\">—</span>') + '</td>' +\n'<td style=\"white-space:nowrap\">' + fecha + '</td>' +\n'<td class=\"num\"' + (nombresDoc ? ' title=\"' + esc(nombresDoc) + '\"' : '') + '>' + (c.docentes.length || '—') + '</td>' +\n'<td class=\"num\">' + (c.costoDocentes ? soles(c.costoDocentes) : '—') + '</td>' +\n'<td class=\"num\">' + solesO(c.precio) + '</td>' +\n'<td class=\"num\"><button type=\"button\" class=\"btn\" data-curso=\"' + i + '\">Editar</button></td></tr>';\n}).join('');\n$id('tCursos').innerHTML = html || '<tr><td colspan=\"9\" class=\"vacio\">No hay cursos con estos filtros.</td></tr>';\n}\n$id('cursosApp').addEventListener('input', function (e) {\nif (e.target.id === 'fTexto') { filtro.texto = e.target.value; pintarTablaCursos(); }\n});\n$id('cursosApp').addEventListener('change', function (e) {\nif (e.target.id === 'fEstado') { filtro.estado = e.target.value; pintarTablaCursos(); }\nif (e.target.id === 'fTipo') { filtro.tipo = e.target.value; pintarTablaCursos(); }\n});\n$id('cursosApp').addEventListener('click', function (e) {\nvar b = e.target.closest('button');\nif (!b || !cursosDatos) return;\nif (b.id === 'btnAlta') abrirCurso('agregar', null, '');\nelse if (b.getAttribute('data-alta') !== null) abrirCurso('agregar', null, cursosDatos.sinRegistrar[Number(b.getAttribute('data-alta'))].nombre);\nelse if (b.getAttribute('data-curso') !== null) abrirCurso('editar', cursosDatos.cursos[Number(b.getAttribute('data-curso'))], '');\n});\nfunction errorCurso(texto) {\nvar el = $id('cError');\nel.className = texto ? 'msg err' : 'msg';\nel.textContent = texto || '';\nif (texto) el.scrollIntoView({ block: 'nearest' });\n}\nfunction valor(id, v) { $id(id).value = nada(v) ? '' : v; }\nfunction abrirCurso(modo, c, nombre) {\ncursoEditando = { modo: modo, curso: c };\n$id('cTitulo').textContent = modo === 'editar' ? 'Editar curso ' + (c.id || '') : 'Dar de alta un curso';\nvar info = 'El ID (CUR-…) se asigna al guardar.';\nif (c) {\nvar partesInfo = [];\nif (c.registradoPor) partesInfo.push('Registrado por ' + c.registradoPor);\nif (c.actualizado) partesInfo.push('última actualización ' + c.actualizado);\nif (c.primeraVenta) partesInfo.push('primera venta ' + fechaL(c.primeraVenta));\ninfo = partesInfo.join(' · ') || 'Fila ' + c.fila + ' de la hoja Cursos';\n}\n$id('cInfo').textContent = info;\n$id('cNombreAyuda').textContent = c\n? 'Si cambias el nombre, debe seguir igual al de Matrículas Academia para que se le crucen las ventas.'\n: 'Escríbelo igual que en Matrículas Academia: así se le cruzan las ventas. La lista sugiere los cursos que ya tienen ventas y aún no están dados de alta.';\nvalor('cNombre', c ? c.nombre.trim() : nombre.trim());\n$id('cTipo').value = c ? (c.tipo || '') : '';\n$id('cEstado').value = c ? (c.estado || '') : 'Planificado';\nvalor('cInicio', c ? c.inicio : '');\nvalor('cFin', c ? c.fin : '');\nvalor('cPrecio', c ? c.precio : '');\nvalor('cMeta', c ? c.meta : '');\nvalor('cPalabras', c ? c.palabras : '');\nvalor('cMensajes', c ? c.mensajes : '');\nvalor('cOtros', c ? c.otros : '');\nvalor('cNotas', c ? c.notas : '');\n$id('cDocentes').innerHTML = '';\nvar docs = c ? c.docentes : [];\nif (docs.length) docs.forEach(function (x) { filaDocente(x); });\nelse filaDocente(null);\n// Horario de clases y evento de Google Calendar\nvar dias = c ? (c.dias || []) : [];\n$id('cDias').querySelectorAll('input').forEach(function (x) { x.checked = dias.indexOf(x.value) !== -1; });\nvalor('cHoraIni', c ? c.horaInicio : '');\nvalor('cHoraFin', c ? c.horaFin : '');\nvar nomCal = (cursosDatos && cursosDatos.calendario) || 'CLASES';\ndocument.querySelectorAll('.nomCal').forEach(function (x) { x.textContent = nomCal; });\nvar ev = c && c.evento;\n$id('cCalNuevo').hidden = !!ev;\n$id('cCalExiste').hidden = !ev;\nif (ev) {\n$id('cCalExiste').innerHTML = '📅 Este curso ya tiene su evento en el calendario «' + esc(nomCal) + '»' +\n(ev.link ? ': <a href=\"' + esc(ev.link) + '\" target=\"_blank\" rel=\"noopener\">ver en Google Calendar</a>' : '.') +\n(ev.meet ? ' · <a href=\"' + esc(ev.meet) + '\" target=\"_blank\" rel=\"noopener\">link de Meet</a>' : '') +\n'<br><small>Si cambias fechas u horario aquí, cámbialos también en Google Calendar: el evento no se actualiza solo.</small>';\n}\n// En un alta el evento se crea por defecto; en un curso que ya existía, solo si lo marcas.\n$id('cCrearEvento').checked = !c;\n$id('cConMeet').checked = true;\nresumenCal();\nerrorCurso('');\n$id('cursoBg').className = 'modal-bg ver';\n$id('cNombre').focus();\n}\nvar DIAS_JS = { DO: 0, LU: 1, MA: 2, MI: 3, JU: 4, VI: 5, SA: 6 };\nvar DIAS_N = { LU: 'lun', MA: 'mar', MI: 'mié', JU: 'jue', VI: 'vie', SA: 'sáb', DO: 'dom' };\nfunction diasElegidos() {\nvar r = [];\n$id('cDias').querySelectorAll('input').forEach(function (x) { if (x.checked) r.push(x.value); });\nreturn r;\n}\n// Misma regla que el servidor: sin fin (o fin = inicio) es una sola sesión; si no, cada semana en los días elegidos.\nfunction planCal() {\nvar ini = $id('cInicio').value, fin = $id('cFin').value;\nvar hi = $id('cHoraIni').value, hf = $id('cHoraFin').value, dias = diasElegidos();\nif (!ini) return { error: 'falta la fecha de inicio' };\nif (!hi || !hf) return { error: 'falta el horario de la clase' };\nif (hf <= hi) return { error: 'la hora de fin debe ser posterior a la de inicio' };\nvar horario = hi + ' a ' + hf;\nif (!fin || fin === ini) return { sesiones: 1, texto: '1 sesión el ' + fechaL(ini) + ', de ' + horario };\nif (fin < ini) return { error: 'la fecha de fin es anterior a la de inicio' };\nif (!dias.length) return { error: 'elige los días de clase' };\nvar js = dias.map(function (d) { return DIAS_JS[d]; });\nvar d = new Date(ini + 'T00:00:00Z'), hasta = new Date(fin + 'T00:00:00Z'), n = 0, primera = null;\nfor (; d <= hasta && n <= 400; d.setUTCDate(d.getUTCDate() + 1)) {\nif (js.indexOf(d.getUTCDay()) === -1) continue;\nif (!primera) primera = d.toISOString().slice(0, 10);\nn++;\n}\nif (!n) return { error: 'entre inicio y fin no cae ningún día de clase elegido' };\nreturn { sesiones: n, texto: n + (n === 1 ? ' sesión' : ' sesiones') + ': ' + dias.map(function (x) { return DIAS_N[x]; }).join(', ') +\n' de ' + horario + ', del ' + fechaL(primera) + ' al ' + fechaL(fin) };\n}\nfunction resumenCal() {\nvar p = planCal(), crear = $id('cCrearEvento').checked;\n$id('cConMeet').disabled = !crear;\n$id('cCalCuenta').textContent = p.sesiones ? p.sesiones + (p.sesiones === 1 ? ' sesión' : ' sesiones') : '';\nvar el = $id('cCalResumen');\nel.hidden = !crear;\nif (!crear) return;\nel.textContent = p.error ? 'Para crear el evento ' + p.error + '.' : 'Se creará: ' + p.texto + (($id('cConMeet').checked) ? ', con link de Meet.' : '.');\n}\n['cDias', 'cHoraIni', 'cHoraFin', 'cInicio', 'cFin', 'cCrearEvento', 'cConMeet'].forEach(function (id) {\n$id(id).addEventListener('change', resumenCal);\n$id(id).addEventListener('input', resumenCal);\n});\nfunction cerrarCurso() {\n$id('cursoBg').className = 'modal-bg';\ncursoEditando = null;\n}\nfunction filaDocente(x) {\nvar cont = $id('cDocentes');\nif (cont.children.length >= MAXD) return;\nvar div = document.createElement('div');\ndiv.className = 'doc';\ndiv.innerHTML = '<span class=\"nro\"></span>' +\n'<input class=\"dNom\" list=\"listaDocentes\" maxlength=\"100\" placeholder=\"Nombre del docente\" autocomplete=\"off\" aria-label=\"Docente\">' +\n'<input class=\"dHoras\" type=\"number\" min=\"0\" step=\"0.5\" placeholder=\"Horas\" inputmode=\"decimal\" aria-label=\"Horas\">' +\n'<input class=\"dTarifa\" type=\"number\" min=\"0\" step=\"0.01\" placeholder=\"S/ sin IGV\" inputmode=\"decimal\" aria-label=\"Tarifa por hora sin IGV\">' +\n'<span class=\"sub\"></span>' +\n'<button type=\"button\" class=\"quitar\" title=\"Quitar este docente\" aria-label=\"Quitar este docente\">×</button>';\nvar nom = div.querySelector('.dNom');\nvar horas = div.querySelector('.dHoras');\nvar tarifa = div.querySelector('.dTarifa');\nif (x) { nom.value = x.nombre || ''; horas.value = nada(x.horas) ? '' : x.horas; tarifa.value = nada(x.tarifa) ? '' : x.tarifa; }\nfunction completarTarifa() {\nvar cat = buscarDocente(nom.value);\nif (cat && !nada(cat.tarifa) && (tarifa.value === '' || tarifa.getAttribute('data-auto') === '1')) {\ntarifa.value = cat.tarifa;\ntarifa.setAttribute('data-auto', '1');\n}\nrecalcular();\n}\nnom.addEventListener('input', completarTarifa);\nnom.addEventListener('change', completarTarifa);\nhoras.addEventListener('input', recalcular);\ntarifa.addEventListener('input', function () { tarifa.removeAttribute('data-auto'); recalcular(); });\ndiv.querySelector('.quitar').onclick = function () {\ndiv.parentNode.removeChild(div);\nif (!cont.children.length) filaDocente(null);\nrecalcular();\n};\ncont.appendChild(div);\nrecalcular();\n}\nfunction recalcular() {\nvar filas = $id('cDocentes').querySelectorAll('.doc');\nvar total = 0;\nvar cargados = 0;\nfor (var i = 0; i < filas.length; i++) {\nvar f = filas[i];\nf.querySelector('.nro').textContent = i + 1;\nvar h = Number(f.querySelector('.dHoras').value) || 0;\nvar t = Number(f.querySelector('.dTarifa').value) || 0;\nvar sub = h * t;\ntotal += sub;\nf.querySelector('.sub').textContent = sub ? soles(sub) : '—';\nif (f.querySelector('.dNom').value.trim()) cargados++;\n}\n$id('cTotalDoc').textContent = soles(total);\n$id('cDocCuenta').textContent = cargados + ' de ' + MAXD;\nvar lleno = filas.length >= MAXD;\n$id('cAgregarDoc').disabled = lleno;\n$id('cAgregarDoc').textContent = lleno ? 'Máximo ' + MAXD + ' docentes' : '+ Agregar docente';\n}\n$id('cAgregarDoc').onclick = function () {\nfilaDocente(null);\nvar filas = $id('cDocentes').querySelectorAll('.dNom');\nif (filas.length) filas[filas.length - 1].focus();\n};\n$id('cCancelar').onclick = cerrarCurso;\n$id('cursoBg').addEventListener('click', function (e) { if (e.target.id === 'cursoBg') cerrarCurso(); });\ndocument.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cursoEditando) cerrarCurso(); });\n$id('cGuardar').onclick = function () {\nif (!cursoEditando) return;\nvar curso = {\nnombre: $id('cNombre').value.trim(),\ntipo: $id('cTipo').value,\nestado: $id('cEstado').value,\ninicio: $id('cInicio').value,\nfin: $id('cFin').value,\nprecio: $id('cPrecio').value.trim(),\nmeta: $id('cMeta').value.trim(),\npalabras: $id('cPalabras').value.trim(),\nmensajes: $id('cMensajes').value.trim(),\notros: $id('cOtros').value.trim(),\nnotas: $id('cNotas').value.trim(),\ndocentes: []\n};\nif (!curso.nombre) { errorCurso('Escribe el nombre del curso.'); return; }\nif (curso.inicio && curso.fin && curso.fin < curso.inicio) { errorCurso('La fecha de fin no puede ser anterior a la de inicio.'); return; }\nvar filas = $id('cDocentes').querySelectorAll('.doc');\nfor (var i = 0; i < filas.length; i++) {\nvar dn = filas[i].querySelector('.dNom').value.trim();\nvar dh = filas[i].querySelector('.dHoras').value.trim();\nvar dt = filas[i].querySelector('.dTarifa').value.trim();\nif (!dn && !dh && !dt) continue;\nif (!dn) { errorCurso('Falta el nombre del docente de la fila ' + (i + 1) + ', o quita la fila.'); return; }\ncurso.docentes.push({ nombre: dn, horas: dh, tarifa: dt });\n}\ncurso.dias = diasElegidos();\ncurso.horaInicio = $id('cHoraIni').value;\ncurso.horaFin = $id('cHoraFin').value;\nif (!!curso.horaInicio !== !!curso.horaFin) { errorCurso('Completa la hora de inicio y la de fin de la clase, o deja las dos vacías.'); return; }\nif (curso.horaInicio && curso.horaFin <= curso.horaInicio) { errorCurso('La hora de fin de la clase debe ser posterior a la de inicio.'); return; }\nvar tieneEvento = !!(cursoEditando.curso && cursoEditando.curso.evento);\ncurso.crearEvento = !tieneEvento && $id('cCrearEvento').checked;\ncurso.conMeet = $id('cConMeet').checked;\nif (curso.crearEvento) {\nvar plan = planCal();\nif (plan.error) { errorCurso('Para crear el evento en Google Calendar ' + plan.error + ', o desmarca «Crear el evento».'); return; }\n}\nvar cuerpo = { modulo: 'cursos', op: cursoEditando.modo, curso: curso };\nif (cursoEditando.modo === 'editar') {\ncuerpo.fila = cursoEditando.curso.fila;\ncuerpo.id = cursoEditando.curso.id;\ncuerpo.nombreOriginal = cursoEditando.curso.nombre;\n}\nvar btn = $id('cGuardar');\nbtn.disabled = true;\nbtn.textContent = curso.crearEvento ? 'Guardando y creando el evento…' : 'Guardando…';\nerrorCurso('');\napi(cuerpo).then(function (r) {\nbtn.disabled = false;\nbtn.textContent = 'Guardar en la hoja';\nif (r.estado === 401 || r.estado === 403) { cerrarCurso(); sinSesion(r.error); return; }\nif (!r.ok) { errorCurso(r.error || 'No se pudo guardar.'); return; }\ncerrarCurso();\ncargarCursos(r.mensaje || 'Guardado en la hoja.', r.aviso);\n});\n};\nfunction pintarEstado() {\nvar e = cursosDatos.estadoResultados;\nvar anio = nada(e.anio) ? '' : String(e.anio);\nvar tiles = tile('Ingresos sin IGV ' + anio, solesO(e.ingresos), e.filas.length + (e.filas.length === 1 ? ' curso' : ' cursos') + ' con inicio en ' + anio) +\ntile('Margen de contribución', solesO(e.margen), 'Costos directos: ' + solesO(e.costos)) +\ntile('Gastos fijos del período', solesO(e.fijos), (nada(e.mesesFijos) ? '' : e.mesesFijos + ' meses × ') + solesO(e.fijosMensuales)) +\ntile('Resultado del año', solesO(e.resultado), pctO(e.resultadoPct) + ' de los ingresos', e.resultado < 0);\nvar avisos = [];\nif (e.errores) avisos.push('<b>La hoja tiene ' + e.errores + ' celdas con error</b> en el estado de resultados. Revísala antes de usar estos números.');\nvar sinPct = e.comisiones.filter(function (x) { return nada(x.pct); }).map(function (x) { return x.metodo; });\nif (sinPct.length) avisos.push('<b>Falta la comisión (%) de ' + esc(sinPct.join(', ')) + '.</b> Complétala en la hoja (Estado de resultados, columna E); mientras tanto la comisión de plataformas de esos pagos sale en 0.');\nif (e.metaSinCurso > 0) avisos.push('<b>' + soles(e.metaSinCurso) + ' de Meta Ads de ' + anio + ' no tiene curso asignado.</b> Se resta del resultado del año, pero no de ningún curso. Asígnalo en la hoja «Meta Ads», columna «Curso (manual)».');\nif (e.ingresosSinCurso > 0) avisos.push('<b>' + soles(e.ingresosSinCurso) + ' de ventas (todos los años) llevan un nombre de curso que no está en la hoja Cursos</b> y no entran aquí. En la pestaña Cursos verás cuáles son.');\nvar filas = e.filas.map(function (f, i) { return { f: f, i: i }; });\nvar claves = { resultado: 'resultado', ingresos: 'ingresos', margenPct: 'margenPct' };\nif (claves[ordenEstado]) {\nvar k = claves[ordenEstado];\nfilas.sort(function (a, b) { return (b.f[k] || 0) - (a.f[k] || 0); });\n}\nvar cuerpo = filas.map(function (x) {\nvar f = x.f;\nvar fila = '<tr class=\"click\" data-fila=\"' + x.i + '\" title=\"Clic para ver el detalle de costos\">' +\n'<td class=\"nom\"><b style=\"color:#1e293b;font-weight:600\">' + esc(f.curso) + '</b><div class=\"meta-info\">' + esc(f.tipo || '') + '</div></td>' +\n'<td style=\"white-space:nowrap\">' + fechaL(f.inicio) + '</td>' +\n'<td class=\"num\">' + (nada(f.alumnos) ? '—' : f.alumnos) + '</td>' +\n'<td class=\"num\">' + solesO(f.ingresos) + '</td>' +\n'<td class=\"num\">' + solesO(f.costos) + '</td>' +\n'<td class=\"num' + signo(f.margen) + '\">' + solesO(f.margen) + '</td>' +\n'<td class=\"num\">' + pctO(f.margenPct) + '</td>' +\n'<td class=\"num\">' + solesO(f.fijos) + '</td>' +\n'<td class=\"num' + signo(f.resultado) + '\"><b>' + solesO(f.resultado) + '</b></td>' +\n'<td class=\"num' + signo(f.resultadoPct) + '\">' + pctO(f.resultadoPct) + '</td></tr>';\nif (abiertos[f.curso]) {\nfila += '<tr class=\"det\"><td colspan=\"10\">Ventas con IGV ' + solesO(f.ventas) + ' · Docentes ' + solesO(f.docentes) + ' · Meta Ads ' + solesO(f.meta) +\n' · Mensajes masivos ' + solesO(f.mensajes) + ' · Comisión vendedor ' + solesO(f.comVendedor) + ' · Comisión plataformas ' + solesO(f.comPlataformas) +\n' · Otros gastos directos ' + solesO(f.otros) + '</td></tr>';\n}\nreturn fila;\n}).join('');\nvar s = function (k) { return e.filas.reduce(function (t, f) { return t + (f[k] || 0); }, 0); };\nvar ing = s('ingresos'), mar = s('margen'), res = s('resultado');\nvar pie = '<tr><td>Total de los cursos</td><td></td><td class=\"num\">' + s('alumnos') + '</td><td class=\"num\">' + soles(ing) + '</td><td class=\"num\">' + soles(s('costos')) + '</td>' +\n'<td class=\"num' + signo(mar) + '\">' + soles(mar) + '</td><td class=\"num\">' + (ing ? pct.format(mar / ing) : '—') + '</td><td class=\"num\">' + soles(s('fijos')) + '</td>' +\n'<td class=\"num' + signo(res) + '\">' + soles(res) + '</td><td class=\"num\">' + (ing ? pct.format(res / ing) : '—') + '</td></tr>';\nif (e.metaSinCurso > 0) {\npie += '<tr><td colspan=\"8\">Meta Ads sin curso asignado</td><td class=\"num neg\">' + soles(-e.metaSinCurso) + '</td><td></td></tr>' +\n'<tr><td colspan=\"8\">Resultado del año</td><td class=\"num' + signo(e.resultado) + '\">' + solesO(e.resultado) + '</td><td class=\"num\">' + pctO(e.resultadoPct) + '</td></tr>';\n}\n$id('estadoApp').innerHTML = '<div class=\"tiles\">' + tiles + '</div>' +\navisos.map(function (a) { return '<div class=\"aviso-card\">' + a + '</div>'; }).join('') +\n'<div class=\"barra\"><span style=\"font-size:13px;color:var(--mut);flex:1 1 220px\">Año ' + esc(anio) + ' · cursos que empiezan ese año (o con su primera venta, si no tienen fecha de inicio). Gastos fijos repartidos según los ingresos de cada curso.</span>' +\n'<select id=\"fOrden\" aria-label=\"Ordenar\" style=\"flex:0 1 230px\"><option value=\"inicio\">Ordenar por fecha de inicio</option><option value=\"resultado\">Ordenar por resultado</option><option value=\"ingresos\">Ordenar por ingresos</option><option value=\"margenPct\">Ordenar por margen %</option></select></div>' +\n(e.filas.length\n? '<div class=\"scroll compacta\"><table><thead><tr><th>Curso</th><th>Inicio</th><th class=\"num\">Alumnos</th><th class=\"num\">Ingresos sin IGV</th><th class=\"num\">Costos directos</th><th class=\"num\">Margen</th><th class=\"num\">Margen %</th><th class=\"num\">Gastos fijos</th><th class=\"num\">Resultado</th><th class=\"num\">Resultado %</th></tr></thead>' +\n'<tbody>' + cuerpo + '</tbody><tfoot>' + pie + '</tfoot></table></div>'\n: '<div class=\"card vacio\">No hay cursos con inicio en ' + esc(anio) + '. Cambia el año en la hoja (Estado de resultados, celda B5).</div>');\n$id('fOrden').value = ordenEstado;\n}\n$id('estadoApp').addEventListener('change', function (e) {\nif (e.target.id === 'fOrden') { ordenEstado = e.target.value; pintarEstado(); }\n});\n$id('estadoApp').addEventListener('click', function (e) {\nvar tr = e.target.closest('tr[data-fila]');\nif (!tr || !cursosDatos) return;\nvar f = cursosDatos.estadoResultados.filas[Number(tr.getAttribute('data-fila'))];\nabiertos[f.curso] = !abiertos[f.curso];\npintarEstado();\n});\ncargar();\nmostrarTab(tabInicial);\n})();\n</script>\n</body>\n</html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Robots-Tag",
+                "value": "noindex"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9098a2c7YOUR_ID",
+      "name": "Enviar página del panel",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e06ff3ddYOUR_ID",
+      "name": "POST API de costos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Revisa la sesión del portal Academia (mismo token firmado que emite el portal) y la acción pedida.\nconst crypto = require('crypto');\n\n// Mismo secreto que el nodo «Code: Check Token» del flujo «Academia - Portal & Auth 2.0».\nconst SECRET = 'CHANGE_ME';\n\n// Quién puede ver y editar el panel. La hoja incluye la planilla (sueldos): agrega aquí solo a quien deba verla.\nconst PUEDEN_ENTRAR = [\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n];\n\nfunction emailDelToken(token) {\n  try {\n    const partes = String(token || '').split('.');\n    if (partes.length !== 2 || !partes[0] || !partes[1]) return null;\n    const esperada = crypto.createHmac('sha256', SECRET).update(partes[0]).digest('hex');\n    const a = Buffer.from(partes[1]);\n    const b = Buffer.from(esperada);\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;\n    const datos = JSON.parse(Buffer.from(partes[0], 'base64url').toString('utf8'));\n    if (!datos.exp || Date.now() > datos.exp) return null;\n    return String(datos.e || '').toLowerCase();\n  } catch (e) {\n    return null;\n  }\n}\n\nfunction rechazar(status, error) {\n  return [{ json: { valido: false, status: status, respuesta: { ok: false, error: error } } }];\n}\n\nlet body = $input.first().json.body;\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch (e) { body = {}; }\n}\nbody = body || {};\n\nconst email = emailDelToken(body.token);\nif (!email) return rechazar(401, 'Tu sesión venció o no es válida. Vuelve a entrar desde el portal de Academia.');\nif (PUEDEN_ENTRAR.indexOf(email) === -1) return rechazar(403, 'Tu usuario no tiene acceso al panel de costos y gastos.');\n\nconst accion = String(body.accion || 'listar');\nif (['listar', 'editar', 'agregar'].indexOf(accion) === -1) return rechazar(400, 'Acción no válida.');\nif (accion === 'listar') return [{ json: { valido: true, email: email, accion: accion } }];\n\nconst nombre = String(body.nombre || '').split(' ').filter(Boolean).join(' ').trim();\nif (!nombre) return rechazar(400, 'Escribe el nombre del costo o gasto.');\nif (nombre.length > 100) return rechazar(400, 'El nombre es muy largo (máximo 100 caracteres).');\n\nif (!Array.isArray(body.pagos)) return rechazar(400, 'Faltan los días de pago.');\nif (body.pagos.length > 31) return rechazar(400, 'Puede haber como máximo 31 días de pago.');\nconst pagos = [];\nconst vistos = {};\nfor (const p of body.pagos) {\n  const dia = Number(p && p.dia);\n  const monto = Math.round(Number(p && p.monto) * 100) / 100;\n  if (!Number.isInteger(dia) || dia < 1 || dia > 31) return rechazar(400, 'Cada día de pago debe ser un número del 1 al 31.');\n  if (!Number.isFinite(monto) || monto <= 0 || monto > 10000000) return rechazar(400, 'El monto del día ' + dia + ' debe ser mayor que 0.');\n  if (vistos[dia]) return rechazar(400, 'El día ' + dia + ' está repetido.');\n  vistos[dia] = true;\n  pagos.push({ dia: dia, monto: monto });\n}\npagos.sort((x, y) => x.dia - y.dia);\n\nconst salida = { valido: true, email: email, accion: accion, nombre: nombre, pagos: pagos };\nif (accion === 'editar') {\n  salida.fila = Number(body.fila);\n  salida.nombreOriginal = String(body.nombreOriginal || '');\n  if (!Number.isInteger(salida.fila) || salida.fila < 3) return rechazar(400, 'Falta indicar qué costo o gasto editar.');\n} else {\n  salida.categoriaFila = Number(body.categoriaFila);\n  if (!Number.isInteger(salida.categoriaFila) || salida.categoriaFila < 3) return rechazar(400, 'Falta indicar la categoría.');\n}\nreturn [{ json: salida }];"
+      },
+      "id": "f647dc8bYOUR_ID",
+      "name": "Validar solicitud",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valido",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4c82a5acYOUR_ID",
+      "name": "¿Sesión y datos válidos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "xXMUx9J5g3mZ6vWN"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "spreadsheet_id": "",
+            "hoja": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "spreadsheet_id",
+              "displayName": "spreadsheet_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "hoja",
+              "displayName": "hoja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "57263acdYOUR_ID",
+      "name": "Leer costos y gastos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        688
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Con la hoja recién leída: arma la respuesta (listar) o los cambios para la API de Sheets (editar / agregar).\n// No borra filas: eliminar solo se hace desde la hoja.\nconst sol = $('Validar solicitud').first().json;\nconst hoja = $input.first().json;\nconst r2 = (n) => Math.round(n * 100) / 100;\nfunction responder(status, respuesta) {\n  return [{ json: { escribir: false, status: status, respuesta: respuesta } }];\n}\nconst CAMBIO = 'La hoja cambió desde que abriste el panel. Recarga la página e intenta de nuevo.';\n\nif (!hoja.ok) return responder(502, { ok: false, error: hoja.error || 'No se pudo leer la hoja de costos.' });\n\nif (sol.accion === 'listar') {\n  return responder(200, {\n    ok: true,\n    usuario: sol.email,\n    hoy: $now.setZone('America/Lima').toFormat('yyyy-MM-dd'),\n    categorias: hoja.categorias,\n    totalMensual: hoja.totalMensual,\n    leidoEn: hoja.leidoEn,\n    hojaUrl: 'https://docs.google.com/spreadsheets/d/' + hoja.spreadsheetId + '/edit#gid=' + hoja.sheetId,\n  });\n}\n\nconst sheetId = hoja.sheetId;\nfunction letra(indice) {\n  let n = indice + 1;\n  let s = '';\n  while (n > 0) {\n    const m = (n - 1) % 26;\n    s = String.fromCharCode(65 + m) + s;\n    n = Math.floor((n - 1) / 26);\n  }\n  return s;\n}\nfunction celda(fila, col, valor) {\n  return { updateCells: {\n    range: { sheetId: sheetId, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: col, endColumnIndex: col + 1 },\n    rows: [{ values: [valor] }],\n    fields: 'userEnteredValue',\n  } };\n}\nconst texto = (s) => ({ userEnteredValue: { stringValue: s } });\nconst numero = (n) => ({ userEnteredValue: { numberValue: n } });\nconst formula = (f) => ({ userEnteredValue: { formulaValue: f } });\nconst vacia = () => ({});\nconst mismoNombre = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();\nconst resumen = sol.pagos.length\n  ? sol.pagos.map((p) => 'día ' + p.dia + ': S/ ' + p.monto.toFixed(2)).join(', ')\n  : 'sin día de pago';\n\nif (sol.accion === 'editar') {\n  let item = null;\n  let cat = null;\n  hoja.categorias.forEach((c) => c.items.forEach((i) => { if (i.fila === sol.fila) { item = i; cat = c; } }));\n  if (!item || item.nombre !== sol.nombreOriginal) return responder(409, { ok: false, error: CAMBIO });\n  if (cat.items.some((i) => i.fila !== item.fila && mismoNombre(i.nombre, sol.nombre))) {\n    return responder(400, { ok: false, error: 'Ya existe «' + sol.nombre + '» en ' + cat.nombre + '.' });\n  }\n  const requests = [];\n  if (sol.nombre !== item.nombre) requests.push(celda(item.fila, 0, texto(sol.nombre)));\n  for (let d = 1; d <= 31; d++) {\n    const antes = item.pagos.find((p) => p.dia === d);\n    const ahora = sol.pagos.find((p) => p.dia === d);\n    if (!antes && !ahora) continue;\n    // Si el monto de ese día no cambió, la celda no se toca (así se conserva una fórmula, si la hay).\n    if (antes && ahora && r2(antes.monto) === r2(ahora.monto)) continue;\n    requests.push(celda(item.fila, d, ahora ? numero(ahora.monto) : vacia()));\n  }\n  if (!requests.length) return responder(200, { ok: true, sinCambios: true, mensaje: 'No había cambios que guardar.' });\n  return [{ json: { escribir: true, requests: requests, respuesta: {\n    ok: true, mensaje: 'Guardado «' + sol.nombre + '» (' + resumen + ').',\n  } } }];\n}\n\n// agregar: inserta una fila al final de la categoría y amplía la suma de la categoría para incluirla.\nconst cat = hoja.categorias.find((c) => c.fila === sol.categoriaFila);\nif (!cat) return responder(409, { ok: false, error: CAMBIO });\nif (cat.items.some((i) => mismoNombre(i.nombre, sol.nombre))) {\n  return responder(400, { ok: false, error: 'Ya existe «' + sol.nombre + '» en ' + cat.nombre + '. Edítalo en lugar de agregarlo otra vez.' });\n}\nif (!cat.sumaDesde) {\n  return responder(409, { ok: false, error: 'No reconozco la fórmula de suma de «' + cat.nombre + '». Agrega este gasto directamente en la hoja.' });\n}\nconst nueva = cat.ultimaFila + 1;\nconst desde = Math.min(cat.sumaDesde, nueva);\nconst hasta = cat.sumaHasta >= nueva ? cat.sumaHasta + 1 : nueva;\n\nconst filaNueva = [texto(sol.nombre)];\nfor (let d = 1; d <= 31; d++) {\n  const p = sol.pagos.find((x) => x.dia === d);\n  filaNueva.push(p ? numero(p.monto) : vacia());\n}\n// La columna TOTAL (AG) no se escribe: la calcula una sola fórmula en la fila de títulos (AG2) y un valor aquí la bloquearía.\n\nconst sumas = [];\nfor (let c = 1; c <= 31; c++) {\n  const L = letra(c);\n  sumas.push(formula('=SUM(' + L + desde + ':' + L + hasta + ')'));\n}\n\nconst requests = [\n  { insertDimension: { range: { sheetId: sheetId, dimension: 'ROWS', startIndex: nueva - 1, endIndex: nueva }, inheritFromBefore: true } },\n  { updateCells: {\n    range: { sheetId: sheetId, startRowIndex: nueva - 1, endRowIndex: nueva, startColumnIndex: 0, endColumnIndex: 32 },\n    rows: [{ values: filaNueva }],\n    fields: 'userEnteredValue',\n  } },\n  { updateCells: {\n    range: { sheetId: sheetId, startRowIndex: cat.fila - 1, endRowIndex: cat.fila, startColumnIndex: 1, endColumnIndex: 32 },\n    rows: [{ values: sumas }],\n    fields: 'userEnteredValue',\n  } },\n];\nreturn [{ json: { escribir: true, requests: requests, respuesta: {\n  ok: true, mensaje: 'Agregado «' + sol.nombre + '» a ' + cat.nombre + ' (' + resumen + ').',\n} } }];"
+      },
+      "id": "74f791e3YOUR_ID",
+      "name": "Preparar cambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "escribir",
+              "leftValue": "={{ $json.escribir }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "02915c2fYOUR_ID",
+      "name": "¿Hay que escribir en la hoja?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"https://sheets.googleapis.com/v4/spreadsheets/\" + $(\"Leer costos y gastos\").first().json.spreadsheetId + \":batchUpdate\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
+      "id": "595192c0YOUR_ID",
+      "name": "Guardar en la hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $(\"Preparar cambio\").first().json.respuesta }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "b3639d53YOUR_ID",
+      "name": "Responder guardado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.respuesta }}",
+        "options": {
+          "responseCode": "={{ $json.status || 200 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "2ab78860YOUR_ID",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ ok: false, error: \"No se pudo completar la operación en la hoja (\" + (($json.error && $json.error.message) || \"error técnico\") + \"). Intenta de nuevo en unos minutos.\" }) }}",
+        "options": {
+          "responseCode": 502,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "962046fdYOUR_ID",
+      "name": "Responder error técnico",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Panel de finanzas (costos, cursos y resultados)\n**Página:** `/webhook/your-webhook-path` (se abre desde el portal de Academia con la sesión del portal). Pestañas: Costos y vencimientos, Cursos (`#cursos`) y Estado de resultados (`#estado`).\n\n**API:** `/webhook/your-webhook-path`. Revisa el token del portal y la lista **PUEDEN_ENTRAR** en «Validar solicitud».\n- Costos: `accion` = `listar`, `editar` o `agregar` (hoja Costos y Gastos Fijos).\n- Cursos: `modulo` = `cursos` y `op` = `listar`, `agregar` o `editar` (hoja Cursos, hasta 20 docentes por curso). `listar` también trae el estado de resultados que calcula la hoja.\n- **Google Calendar:** si el form marca «Crear el evento», después de guardar se crea un evento semanal (días y horario de Cursos!BZ:CB) en el calendario **CLASES** con link de Meet, sin invitados ni correos. Se crea una sola vez por curso: su ID queda en Cursos!CC (link en CD, Meet en CE). Si Calendar falla, el curso igual queda guardado y el panel muestra un aviso.\n\nNo elimina filas ni toca las fórmulas de la hoja Cursos (O, P, Q): eliminar solo desde la hoja.",
+        "height": 560,
+        "width": 400,
+        "color": 4
+      },
+      "id": "4c1d681aYOUR_ID",
+      "name": "Sticky Note d4f6cdf7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cursos",
+              "leftValue": "={{ ($('POST API de costos').first().json.body || {}).modulo === 'cursos' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "24a293a4YOUR_ID",
+      "name": "¿Costos o cursos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        736
+      ],
+      "notes": "La pestaña Cursos y la de Estado de resultados mandan modulo: cursos. Lo demás es el panel de costos."
+    },
+    {
+      "parameters": {
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID/values:batchGet?ranges=Cursos!A1%3ACE3000&ranges='Valor%20Hora%20Docente'!A1%3AD500&ranges='Matr%C3%ADculas%20Academia'!B2%3AB6000&ranges='Estado%20de%20Resultados'!A1%3AR400&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "id": "380bf12aYOUR_ID",
+      "name": "Leer cursos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        992
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Lee Cursos, Valor Hora Docente, los nombres de curso de Matrículas Academia y el Estado de Resultados."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cursos de Academia (hoja «Cursos» de Presupuesto 2027).\n// Con la hoja recién leída arma la respuesta (listar) o los cambios para la API de Sheets (agregar / editar).\n// No borra cursos: eso solo se hace desde la hoja. Nunca escribe en O, P y Q: son las fórmulas de la fila 2\n// (primera venta, año y costo de docentes) y se calculan solas para cada fila.\n// Horario de clases en BZ:CB. Si se pide, arma el evento semanal para el calendario «CLASES» de Google Calendar\n// (solo cuando el curso todavía no tiene uno: su ID queda en CC, el link en CD y el de Meet en CE).\nconst sesion = $('Validar solicitud').first().json;\nlet body = $('POST API de costos').first().json.body;\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch (e) { body = {}; }\n}\nbody = body || {};\nconst lectura = $input.first().json;\nconst rangos = lectura.valueRanges || [];\nconst valores = (i) => (rangos[i] && rangos[i].values) || [];\n\nconst SPREADSHEET_ID = 'YOUR_ID';\nconst SHEET_CURSOS = 1234567890;\nconst TIPOS = ['Programa', 'Taller', 'Webinar', 'Clase modelo', 'Membresía', 'Suscripción', 'Curso grabado', 'Examen', 'Módulo', 'In Company', 'Otro'];\nconst ESTADOS = ['Planificado', 'En venta', 'En curso', 'Finalizado'];\nconst MAX_DOCENTES = 20;\nconst COL_DOCENTES = 17; // columna R: Docente 1, Horas 1, Tarifa hora 1, Docente 2…\nconst CAMBIO = 'La hoja Cursos cambió desde que abriste el panel. Recarga la página e intenta de nuevo.';\nconst BASE = Date.UTC(1899, 11, 30);\nconst DIA_MS = 86400000;\nconst COL_HORARIO = 77; // BZ días de clase, CA hora de inicio, CB hora de fin\nconst COL_EVENTO = 80; // CC ID del evento, CD link del evento, CE link de Meet\nconst CALENDARIO = { id: 'user@example.com', nombre: 'CLASES' };\n// Orden de la semana: lunes primero. js = getUTCDay(); rr = código de la regla de repetición (RRULE).\nconst DIAS = [\n  { c: 'LU', n: 'Lun', js: 1, rr: 'MO' }, { c: 'MA', n: 'Mar', js: 2, rr: 'TU' }, { c: 'MI', n: 'Mié', js: 3, rr: 'WE' },\n  { c: 'JU', n: 'Jue', js: 4, rr: 'TH' }, { c: 'VI', n: 'Vie', js: 5, rr: 'FR' }, { c: 'SA', n: 'Sáb', js: 6, rr: 'SA' },\n  { c: 'DO', n: 'Dom', js: 0, rr: 'SU' },\n];\nconst MAX_SESIONES = 400;\n\nfunction responder(status, respuesta) {\n  return [{ json: { escribir: false, status: status, respuesta: respuesta } }];\n}\nconst txt = (v) => (v === null || v === undefined ? '' : String(v));\nconst limpio = (v) => txt(v).replace(/\\s+/g, ' ').trim();\nconst mismo = (a, b) => limpio(a).toLowerCase() === limpio(b).toLowerCase();\nfunction num(v) {\n  if (typeof v === 'number' && isFinite(v)) return v;\n  const s = txt(v).trim();\n  if (!s || s.charAt(0) === '#') return null;\n  const n = Number(s.replace(/,/g, ''));\n  return isFinite(n) ? n : null;\n}\nconst conError = (v) => typeof v === 'string' && v.charAt(0) === '#';\nfunction serialAFecha(v) {\n  if (typeof v !== 'number' || !(v > 0)) return '';\n  return new Date(BASE + Math.round(v * DIA_MS)).toISOString().slice(0, 10);\n}\nfunction serialAFechaHora(v) {\n  if (typeof v !== 'number' || !(v > 0)) return '';\n  return new Date(BASE + Math.round(v * DIA_MS)).toISOString().slice(0, 16).replace('T', ' ');\n}\nfunction fechaASerial(s) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(txt(s).trim());\n  if (!m) return null;\n  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n  const f = new Date(t);\n  if (f.getUTCFullYear() !== Number(m[1]) || f.getUTCMonth() !== Number(m[2]) - 1 || f.getUTCDate() !== Number(m[3])) return null;\n  return Math.round((t - BASE) / DIA_MS);\n}\n// Hora de Lima (UTC-5, sin horario de verano) como número de serie de Sheets.\nconst ahoraSerial = () => (Date.now() - 5 * 3600000 - BASE) / DIA_MS;\n\n// ---------- Horario de clases ----------\n// Días: en la hoja como «Mar, Jue»; en el panel como ['MA', 'JU']. Acepta también «martes», «MA» o «mie».\nfunction diasDeTexto(v) {\n  const vistos = {};\n  txt(v).split(/[,;/\\s]+/).forEach((p) => {\n    const k = p.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().slice(0, 2);\n    const d = DIAS.find((x) => x.c.toLowerCase() === k);\n    if (d) vistos[d.c] = true;\n  });\n  return DIAS.filter((d) => vistos[d.c]).map((d) => d.c);\n}\nconst diasATexto = (codigos) => DIAS.filter((d) => codigos.indexOf(d.c) !== -1).map((d) => d.n).join(', ');\n// Hora: texto «19:00» o, si alguien la escribió a mano en la hoja, fracción de día (0.7916…).\nfunction horaDeCelda(v) {\n  if (typeof v === 'number' && v >= 0 && v < 1) {\n    const min = Math.round(v * 1440);\n    return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');\n  }\n  const m = /^(\\d{1,2}):(\\d{2})/.exec(txt(v).trim());\n  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[1].padStart(2, '0') + ':' + m[2] : '';\n}\nconst diaSemana = (serial) => new Date(BASE + serial * DIA_MS).getUTCDay();\nconst fechaCompacta = (serial) => serialAFecha(serial).replace(/-/g, '');\n\n// ---------- Lectura ----------\nconst filasCursos = valores(0);\nconst cursos = [];\nlet ultimaFila = 1;\nlet mayorId = 0;\nfor (let i = 1; i < filasCursos.length; i++) {\n  const r = filasCursos[i] || [];\n  const id = limpio(r[0]);\n  const nombre = txt(r[1]);\n  const m = /^CUR-(\\d+)$/i.exec(id);\n  if (m) mayorId = Math.max(mayorId, Number(m[1]));\n  if (!id && !limpio(nombre)) continue;\n  ultimaFila = i + 1;\n  const docentes = [];\n  for (let k = 0; k < MAX_DOCENTES; k++) {\n    const c = COL_DOCENTES + k * 3;\n    const d = { nombre: limpio(r[c]), horas: num(r[c + 1]), tarifa: num(r[c + 2]) };\n    if (d.nombre || d.horas !== null || d.tarifa !== null) docentes.push(Object.assign({ n: k + 1 }, d));\n  }\n  cursos.push({\n    fila: i + 1,\n    id: id,\n    nombre: nombre,\n    tipo: limpio(r[2]),\n    estado: limpio(r[3]),\n    inicio: serialAFecha(r[4]),\n    fin: serialAFecha(r[5]),\n    precio: num(r[6]),\n    meta: num(r[7]),\n    palabras: txt(r[8]),\n    mensajes: num(r[9]),\n    otros: num(r[10]),\n    notas: txt(r[11]),\n    registradoPor: limpio(r[12]),\n    actualizado: serialAFechaHora(r[13]),\n    primeraVenta: serialAFecha(r[14]),\n    anio: num(r[15]),\n    costoDocentes: num(r[16]) || 0,\n    docentes: docentes,\n    dias: diasDeTexto(r[COL_HORARIO]),\n    horaInicio: horaDeCelda(r[COL_HORARIO + 1]),\n    horaFin: horaDeCelda(r[COL_HORARIO + 2]),\n    evento: limpio(r[COL_EVENTO]) ? { id: limpio(r[COL_EVENTO]), link: limpio(r[COL_EVENTO + 1]), meet: limpio(r[COL_EVENTO + 2]) } : null,\n  });\n}\n\nconst catalogo = [];\nvalores(1).slice(1).forEach((r) => {\n  const nombre = limpio(r && r[0]);\n  if (nombre) catalogo.push({ nombre: nombre, tarifa: num(r[1]), igv: num(r[2]), total: num(r[3]) });\n});\n\n// Nombres de curso que tienen ventas en «Matrículas Academia» y todavía no están en «Cursos».\nconst ventasPorNombre = {};\nvalores(2).forEach((r) => {\n  const n = txt(r && r[0]);\n  if (!limpio(n)) return;\n  const k = n.toLowerCase();\n  if (!ventasPorNombre[k]) ventasPorNombre[k] = { nombre: n, ventas: 0 };\n  ventasPorNombre[k].ventas++;\n});\nconst registrados = {};\ncursos.forEach((c) => { registrados[txt(c.nombre).toLowerCase()] = true; });\n// «Reservado» y «Finalizado» aparecen en la columna Curso de Matrículas Academia pero son estados, no cursos.\nconst NO_SON_CURSOS = ['reservado', 'finalizado'];\nconst noSonCursos = NO_SON_CURSOS.filter((k) => ventasPorNombre[k]).map((k) => ventasPorNombre[k]);\nconst sinRegistrar = Object.keys(ventasPorNombre)\n  .filter((k) => !registrados[k] && NO_SON_CURSOS.indexOf(k.trim()) === -1)\n  .map((k) => ventasPorNombre[k])\n  .sort((a, b) => b.ventas - a.ventas);\n// SUMIFS no distingue mayúsculas pero sí espacios: si el nombre escrito coincide con uno de Matrículas, se usa tal cual.\nfunction nombreDeMatriculas(nombre) {\n  const k = Object.keys(ventasPorNombre).find((x) => mismo(x, nombre));\n  return k ? ventasPorNombre[k].nombre : null;\n}\n\n// ---------- Estado de resultados (lo calcula la hoja) ----------\nfunction leerEstado() {\n  const v = valores(3);\n  const celda = (fila, col) => ((v[fila - 1] || [])[col]);\n  const errores = [];\n  const n = (fila, col) => {\n    const x = celda(fila, col);\n    if (conError(x)) errores.push(x);\n    return num(x);\n  };\n  const filas = [];\n  for (let f = 15; f <= v.length; f++) {\n    const r = v[f - 1] || [];\n    const curso = txt(r[0]);\n    if (!limpio(curso)) break;\n    if (/^No hay cursos/i.test(curso)) break;\n    const g = (i) => { if (conError(r[i])) errores.push(r[i]); return num(r[i]); };\n    filas.push({\n      curso: curso, tipo: txt(r[1]), inicio: serialAFecha(r[2]), alumnos: g(3), ventas: g(4), ingresos: g(5),\n      docentes: g(6), meta: g(7), mensajes: g(8), comVendedor: g(9), comPlataformas: g(10), otros: g(11),\n      costos: g(12), margen: g(13), margenPct: g(14), fijos: g(15), resultado: g(16), resultadoPct: g(17),\n    });\n  }\n  const comisiones = [];\n  for (let f = 6; f <= 11; f++) {\n    const metodo = limpio(celda(f, 3));\n    if (metodo) comisiones.push({ metodo: metodo, pct: num(celda(f, 4)) });\n  }\n  return {\n    anio: n(5, 1), mesesFijos: n(6, 1), fijosMensuales: n(7, 1), fijosPeriodo: n(8, 1),\n    ingresos: n(5, 7), costos: n(6, 7), margen: n(7, 7), metaSinCurso: n(8, 7), fijos: n(9, 7),\n    resultado: n(10, 7), resultadoPct: n(11, 7), ingresosSinCurso: n(12, 7),\n    comisiones: comisiones, filas: filas, errores: errores.length,\n  };\n}\n\nconst op = txt(body.op || 'listar');\nif (op === 'listar') {\n  return responder(200, {\n    ok: true,\n    usuario: sesion.email,\n    cursos: cursos,\n    docentes: catalogo,\n    sinRegistrar: sinRegistrar,\n    noSonCursos: noSonCursos,\n    tipos: TIPOS,\n    estados: ESTADOS,\n    maxDocentes: MAX_DOCENTES,\n    calendario: CALENDARIO.nombre,\n    estadoResultados: leerEstado(),\n    hojaUrl: 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID + '/edit#gid=' + SHEET_CURSOS,\n    leidoEn: $now.setZone('America/Lima').toFormat('yyyy-MM-dd HH:mm'),\n  });\n}\nif (op !== 'agregar' && op !== 'editar') return responder(400, { ok: false, error: 'Acción no válida.' });\n\n// ---------- Validación de lo que llega del formulario ----------\nconst c = body.curso || {};\nconst malo = (texto) => responder(400, { ok: false, error: texto });\n\nlet nombre = limpio(c.nombre);\nif (!nombre) return malo('Escribe el nombre del curso.');\nif (nombre.length > 150) return malo('El nombre es muy largo (máximo 150 caracteres).');\nconst tipo = limpio(c.tipo);\nif (tipo && TIPOS.indexOf(tipo) === -1) return malo('Elige un tipo de la lista.');\nconst estado = limpio(c.estado);\nif (estado && ESTADOS.indexOf(estado) === -1) return malo('Elige un estado de la lista.');\n\nconst fechas = {};\nfor (const [campo, etiqueta] of [['inicio', 'de inicio'], ['fin', 'de fin']]) {\n  const s = txt(c[campo]).trim();\n  if (!s) { fechas[campo] = null; continue; }\n  const serial = fechaASerial(s);\n  if (serial === null) return malo('La fecha ' + etiqueta + ' no es válida.');\n  fechas[campo] = serial;\n}\nif (fechas.inicio !== null && fechas.fin !== null && fechas.fin < fechas.inicio) return malo('La fecha de fin no puede ser anterior a la de inicio.');\n\nconst montos = {};\nfor (const [campo, etiqueta, max, entero] of [\n  ['precio', 'El precio de lista', 10000000, false],\n  ['meta', 'La meta de alumnos', 100000, true],\n  ['mensajes', 'El gasto en mensajes masivos', 10000000, false],\n  ['otros', 'Los otros gastos directos', 10000000, false],\n]) {\n  const s = txt(c[campo]).trim();\n  if (!s) { montos[campo] = null; continue; }\n  const n = Number(s);\n  if (!isFinite(n) || n < 0 || n > max) return malo(etiqueta + ' debe ser un número entre 0 y ' + max.toLocaleString('es-PE') + '.');\n  if (entero && !Number.isInteger(n)) return malo(etiqueta + ' debe ser un número entero.');\n  montos[campo] = Math.round(n * 100) / 100;\n}\nconst palabras = limpio(c.palabras);\nif (palabras.length > 300) return malo('Las palabras clave de Meta Ads son muy largas (máximo 300 caracteres).');\nconst notas = txt(c.notas).trim();\nif (notas.length > 1000) return malo('Las notas son muy largas (máximo 1000 caracteres).');\n\nif (c.docentes !== undefined && !Array.isArray(c.docentes)) return malo('La lista de docentes no es válida.');\nconst listaDocentes = c.docentes || [];\nconst docentes = [];\nfor (let i = 0; i < listaDocentes.length; i++) {\n  const d = listaDocentes[i] || {};\n  const dn = limpio(d.nombre);\n  const hs = txt(d.horas).trim();\n  const ts = txt(d.tarifa).trim();\n  if (!dn && !hs && !ts) continue;\n  const pos = docentes.length + 1;\n  if (!dn) return malo('Falta el nombre del docente ' + pos + '.');\n  if (dn.length > 100) return malo('El nombre del docente ' + pos + ' es muy largo.');\n  const horas = hs ? Number(hs) : null;\n  const tarifa = ts ? Number(ts) : null;\n  if (horas !== null && (!isFinite(horas) || horas < 0 || horas > 2000)) return malo('Las horas de ' + dn + ' deben ser un número entre 0 y 2000.');\n  if (tarifa !== null && (!isFinite(tarifa) || tarifa < 0 || tarifa > 100000)) return malo('La tarifa por hora de ' + dn + ' debe ser un número entre 0 y 100,000.');\n  docentes.push({ nombre: dn, horas: horas === null ? null : Math.round(horas * 100) / 100, tarifa: tarifa === null ? null : Math.round(tarifa * 100) / 100 });\n}\nif (docentes.length > MAX_DOCENTES) return malo('Puedes cargar como máximo ' + MAX_DOCENTES + ' docentes por curso.');\n\n// Horario de clases\nif (c.dias !== undefined && !Array.isArray(c.dias)) return malo('Los días de clase no son válidos.');\nconst dias = diasDeTexto((c.dias || []).join(','));\nconst horaInicio = txt(c.horaInicio).trim() ? horaDeCelda(c.horaInicio) : '';\nconst horaFin = txt(c.horaFin).trim() ? horaDeCelda(c.horaFin) : '';\nif (txt(c.horaInicio).trim() && !horaInicio) return malo('La hora de inicio de clase no es válida.');\nif (txt(c.horaFin).trim() && !horaFin) return malo('La hora de fin de clase no es válida.');\nif (!!horaInicio !== !!horaFin) return malo('Completa la hora de inicio y la de fin de la clase, o deja las dos vacías.');\nif (horaInicio && horaFin <= horaInicio) return malo('La hora de fin de la clase debe ser posterior a la de inicio.');\nconst pideEvento = c.crearEvento === true;\nconst conMeet = c.conMeet !== false;\n\n// Sesiones que caen entre inicio y fin. Sin fecha de fin (o igual a la de inicio) es una sola sesión.\nfunction planDeSesiones() {\n  if (fechas.inicio === null) return { error: 'Para crear el evento en Google Calendar falta la fecha de inicio.' };\n  if (!horaInicio) return { error: 'Para crear el evento en Google Calendar falta el horario de la clase.' };\n  if (fechas.fin === null || fechas.fin === fechas.inicio) return { primera: fechas.inicio, sesiones: 1, repite: false };\n  if (!dias.length) return { error: 'Para crear el evento en Google Calendar elige los días de clase (o deja la fecha de fin vacía si es una sola sesión).' };\n  const js = DIAS.filter((d) => dias.indexOf(d.c) !== -1).map((d) => d.js);\n  let primera = null;\n  let sesiones = 0;\n  for (let s = fechas.inicio; s <= fechas.fin; s++) {\n    if (js.indexOf(diaSemana(s)) === -1) continue;\n    if (primera === null) primera = s;\n    sesiones++;\n  }\n  if (!sesiones) return { error: 'Entre la fecha de inicio y la de fin no cae ningún día de clase de los elegidos.' };\n  if (sesiones > MAX_SESIONES) return { error: 'Son ' + sesiones + ' sesiones; revisa las fechas (máximo ' + MAX_SESIONES + ').' };\n  return { primera: primera, sesiones: sesiones, repite: true };\n}\n\n// Evento para la API de Google Calendar (hora de Lima). Se repite cada semana en los días elegidos hasta el\n// último minuto del día de fin; sendUpdates=none en la llamada: no se envía ningún correo.\nfunction armarEvento(id, nombreCurso, plan) {\n  const fecha = serialAFecha(plan.primera);\n  const evento = {\n    summary: nombreCurso,\n    description: [\n      'Curso ' + id + (tipo ? ' · ' + tipo : ''),\n      docentes.length ? 'Docentes: ' + docentes.map((d) => d.nombre).join(', ') : '',\n      'Creado desde el Panel de finanzas de Academia por ' + sesion.email + '.',\n    ].filter(Boolean).join('\\n'),\n    start: { dateTime: fecha + 'T' + horaInicio + ':00', timeZone: 'America/Lima' },\n    end: { dateTime: fecha + 'T' + horaFin + ':00', timeZone: 'America/Lima' },\n    reminders: { useDefault: true },\n    extendedProperties: { private: { cursoId: id, origen: 'panel-finanzas' } },\n  };\n  if (plan.repite) {\n    const byday = DIAS.filter((d) => dias.indexOf(d.c) !== -1).map((d) => d.rr).join(',');\n    // 23:59:59 de Lima del día de fin = 04:59:59 UTC del día siguiente.\n    evento.recurrence = ['RRULE:FREQ=WEEKLY;BYDAY=' + byday + ';UNTIL=' + fechaCompacta(fechas.fin + 1) + 'T045959Z'];\n  }\n  if (conMeet) evento.conferenceData = { createRequest: { requestId: (id + '-' + Date.now()).toLowerCase(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };\n  const horario = horaInicio + ' a ' + horaFin;\n  const resumen = plan.repite\n    ? plan.sesiones + ' sesiones (' + diasATexto(dias).toLowerCase() + ', ' + horario + ')'\n    : '1 sesión el ' + fecha.split('-').reverse().join('/') + ' de ' + horario;\n  return { calendarId: CALENDARIO.id, calendarioNombre: CALENDARIO.nombre, evento: evento, sesiones: plan.sesiones, resumen: resumen };\n}\n\n// ---------- Celdas a escribir ----------\nconst S = (s) => (s ? { userEnteredValue: { stringValue: s } } : {});\nconst N = (n) => (n === null || n === undefined ? {} : { userEnteredValue: { numberValue: n } });\nfunction celda(fila, col, valor) {\n  return { updateCells: {\n    range: { sheetId: SHEET_CURSOS, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: col, endColumnIndex: col + 1 },\n    rows: [{ values: [valor] }],\n    fields: 'userEnteredValue',\n  } };\n}\nfunction tramo(fila, col, celdas) {\n  return { updateCells: {\n    range: { sheetId: SHEET_CURSOS, startRowIndex: fila - 1, endRowIndex: fila, startColumnIndex: col, endColumnIndex: col + celdas.length },\n    rows: [{ values: celdas }],\n    fields: 'userEnteredValue',\n  } };\n}\nconst resumenDocentes = docentes.length\n  ? docentes.length + (docentes.length === 1 ? ' docente' : ' docentes') + ', S/ ' +\n    docentes.reduce((s, d) => s + (d.horas || 0) * (d.tarifa || 0), 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })\n  : 'sin docentes';\n\nif (op === 'agregar') {\n  const repetido = cursos.find((x) => mismo(x.nombre, nombre));\n  if (repetido) return malo('Ya existe el curso «' + limpio(repetido.nombre) + '» (' + (repetido.id || 'fila ' + repetido.fila) + '). Edítalo en lugar de darlo de alta otra vez.');\n  nombre = nombreDeMatriculas(nombre) || nombre;\n  const fila = ultimaFila + 1;\n  const id = 'CUR-' + String(mayorId + 1).padStart(3, '0');\n  const datos = [\n    S(id), S(nombre), S(tipo), S(estado || 'Planificado'), N(fechas.inicio), N(fechas.fin), N(montos.precio), N(montos.meta),\n    S(palabras), N(montos.mensajes), N(montos.otros), S(notas), S(sesion.email), N(ahoraSerial()),\n  ];\n  const celdasDocentes = [];\n  for (let k = 0; k < MAX_DOCENTES; k++) {\n    const d = docentes[k];\n    celdasDocentes.push(d ? S(d.nombre) : {}, d ? N(d.horas) : {}, d ? N(d.tarifa) : {});\n  }\n  let calendario = null;\n  if (pideEvento) {\n    const plan = planDeSesiones();\n    if (plan.error) return malo(plan.error);\n    calendario = Object.assign({ fila: fila }, armarEvento(id, nombre, plan));\n  }\n  const requests = [tramo(fila, 0, datos), tramo(fila, COL_DOCENTES, celdasDocentes)];\n  if (dias.length || horaInicio) requests.push(tramo(fila, COL_HORARIO, [S(diasATexto(dias)), S(horaInicio), S(horaFin)]));\n  return [{ json: { escribir: true, requests: requests, calendario: calendario, respuesta: {\n    ok: true, id: id, fila: fila,\n    mensaje: 'Curso dado de alta: ' + id + ' «' + nombre + '» (' + resumenDocentes + ').',\n  } } }];\n}\n\n// editar: solo se escriben las celdas que cambiaron (así se conserva una fórmula que alguien haya puesto a mano).\nconst fila = Number(body.fila);\nconst actual = cursos.find((x) => x.fila === fila);\nif (!actual || actual.id !== limpio(body.id) || actual.nombre !== txt(body.nombreOriginal)) return responder(409, { ok: false, error: CAMBIO });\nconst otro = cursos.find((x) => x.fila !== fila && mismo(x.nombre, nombre));\nif (otro) return malo('Ya existe otro curso con el nombre «' + limpio(otro.nombre) + '» (' + (otro.id || 'fila ' + otro.fila) + ').');\n\nconst r = filasCursos[fila - 1] || [];\nconst requests = [];\nconst igualTexto = (a, b) => txt(a).trim() === txt(b).trim();\nconst igualNumero = (a, b) => {\n  const x = num(a);\n  return (x === null && (b === null || b === undefined)) || (x !== null && b !== null && b !== undefined && Math.abs(x - b) < 0.005);\n};\nfunction siCambiaTexto(col, nuevo) { if (!igualTexto(r[col], nuevo)) requests.push(celda(fila, col, S(nuevo))); }\nfunction siCambiaNumero(col, nuevo) { if (!igualNumero(r[col], nuevo)) requests.push(celda(fila, col, N(nuevo))); }\n\nif (!mismo(actual.nombre, nombre)) siCambiaTexto(1, nombreDeMatriculas(nombre) || nombre);\nsiCambiaTexto(2, tipo);\nsiCambiaTexto(3, estado);\nsiCambiaNumero(4, fechas.inicio);\nsiCambiaNumero(5, fechas.fin);\nsiCambiaNumero(6, montos.precio);\nsiCambiaNumero(7, montos.meta);\nsiCambiaTexto(8, palabras);\nsiCambiaNumero(9, montos.mensajes);\nsiCambiaNumero(10, montos.otros);\nsiCambiaTexto(11, notas);\nfor (let k = 0; k < MAX_DOCENTES; k++) {\n  const d = docentes[k] || { nombre: '', horas: null, tarifa: null };\n  const col = COL_DOCENTES + k * 3;\n  siCambiaTexto(col, d.nombre);\n  siCambiaNumero(col + 1, d.horas);\n  siCambiaNumero(col + 2, d.tarifa);\n}\nsiCambiaTexto(COL_HORARIO, diasATexto(dias));\nif (horaDeCelda(r[COL_HORARIO + 1]) !== horaInicio) requests.push(celda(fila, COL_HORARIO + 1, S(horaInicio)));\nif (horaDeCelda(r[COL_HORARIO + 2]) !== horaFin) requests.push(celda(fila, COL_HORARIO + 2, S(horaFin)));\n// El evento se crea una sola vez: si el curso ya tiene uno, no se crea otro (los cambios se hacen en Calendar).\nlet calendario = null;\nif (pideEvento && !actual.evento) {\n  const plan = planDeSesiones();\n  if (plan.error) return malo(plan.error);\n  calendario = Object.assign({ fila: fila }, armarEvento(actual.id, nombreDeMatriculas(nombre) || nombre, plan));\n}\nif (!requests.length && !calendario) return responder(200, { ok: true, sinCambios: true, mensaje: 'No había cambios que guardar.' });\nrequests.push(celda(fila, 13, N(ahoraSerial())));\nconst renombrado = !mismo(actual.nombre, nombre);\nreturn [{ json: { escribir: true, requests: requests, calendario: calendario, respuesta: {\n  ok: true, id: actual.id, fila: fila,\n  mensaje: 'Guardado ' + actual.id + ' «' + nombre + '» (' + resumenDocentes + ').' +\n    (renombrado && !nombreDeMatriculas(nombre) ? ' Ojo: el nuevo nombre no aparece en Matrículas Academia, así que no se le cruzarán ventas hasta que coincida.' : ''),\n} } }];\n"
+      },
+      "id": "0b4a0cfeYOUR_ID",
+      "name": "Preparar cursos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        1040
+      ],
+      "notes": "Las fórmulas de Cursos O, P y Q están en la fila de títulos (fila 1) y llenan toda la columna. No escribir nada en O, P ni Q: bloquearía la fórmula."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "escribir",
+              "leftValue": "={{ $json.escribir }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ae6312f5YOUR_ID",
+      "name": "¿Guardar el curso?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: $json.requests }) }}",
+        "options": {}
+      },
+      "id": "0576b084YOUR_ID",
+      "name": "Guardar curso en la hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        944
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $('Preparar cursos').first().json.respuesta }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "f573d7fbYOUR_ID",
+      "name": "Responder curso guardado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        2128,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "calendario",
+              "leftValue": "={{ !!$('Preparar cursos').first().json.calendario }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4f29f576YOUR_ID",
+      "name": "¿Crear evento en Calendar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1904,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent($('Preparar cursos').first().json.calendario.calendarId) + '/events?conferenceDataVersion=1&sendUpdates=none' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Preparar cursos').first().json.calendario.evento) }}",
+        "options": {}
+      },
+      "id": "10e5a2a0YOUR_ID",
+      "name": "Crear evento en Calendar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2128,
+        896
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "name": "Tu credencial (googleCalendarOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Calendario CLASES (cuenta de fgarcia). sendUpdates=none: no envía correos. Con Meet si el form lo pide."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_ID:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ requests: [{ updateCells: { range: { sheetId: 1234567890, startRowIndex: $('Preparar cursos').first().json.calendario.fila - 1, endRowIndex: $('Preparar cursos').first().json.calendario.fila, startColumnIndex: 80, endColumnIndex: 83 }, rows: [{ values: [{ userEnteredValue: { stringValue: String($json.id || '') } }, { userEnteredValue: { stringValue: String($json.htmlLink || '') } }, { userEnteredValue: { stringValue: String($json.hangoutLink || '') } }] }], fields: 'userEnteredValue' } }] }) }}",
+        "options": {}
+      },
+      "id": "1554cad4YOUR_ID",
+      "name": "Anotar evento en la hoja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2352,
+        800
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Cursos!CC:CE de la fila del curso: ID del evento, link y link de Meet."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $('Preparar cursos').first().json.respuesta, { mensaje: $('Preparar cursos').first().json.respuesta.mensaje + ' Evento creado en Google Calendar («' + $('Preparar cursos').first().json.calendario.calendarioNombre + '»): ' + $('Preparar cursos').first().json.calendario.resumen + ($('Crear evento en Calendar').first().json.hangoutLink ? ', con link de Meet.' : '.'), evento: { link: $('Crear evento en Calendar').first().json.htmlLink || '', meet: $('Crear evento en Calendar').first().json.hangoutLink || '' } }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "82e496eaYOUR_ID",
+      "name": "Responder curso y evento",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $('Preparar cursos').first().json.respuesta, { aviso: 'El curso se guardó y el evento se creó en Google Calendar, pero no se pudo anotar en la hoja. Para que no se cree otro, copia en la hoja Cursos el ID del evento (columna CC: ' + ($('Crear evento en Calendar').first().json.id || '') + ') y su link (columna CD: ' + ($('Crear evento en Calendar').first().json.htmlLink || '') + ').' }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "86354704YOUR_ID",
+      "name": "Responder evento sin anotar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ Object.assign({}, $('Preparar cursos').first().json.respuesta, { aviso: 'El curso se guardó, pero Google Calendar no aceptó el evento (' + ((typeof $json.error === 'string' ? $json.error : ($json.error && $json.error.message)) || $json.message || 'error técnico') + '). Para intentarlo otra vez, edita el curso y marca «Crear el evento en Google Calendar al guardar».' }) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "acf4de67YOUR_ID",
+      "name": "Responder curso sin evento",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [
+        2352,
+        992
+      ]
+    }
+  ],
+  "connections": {
+    "GET Panel de costos": {
+      "main": [
+        [
+          {
+            "node": "Enviar página del panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST API de costos": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar solicitud": {
+      "main": [
+        [
+          {
+            "node": "¿Sesión y datos válidos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Sesión y datos válidos?": {
+      "main": [
+        [
+          {
+            "node": "¿Costos o cursos?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer costos y gastos": {
+      "main": [
+        [
+          {
+            "node": "Preparar cambio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error técnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar cambio": {
+      "main": [
+        [
+          {
+            "node": "¿Hay que escribir en la hoja?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay que escribir en la hoja?": {
+      "main": [
+        [
+          {
+            "node": "Guardar en la hoja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en la hoja": {
+      "main": [
+        [
+          {
+            "node": "Responder guardado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error técnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Costos o cursos?": {
+      "main": [
+        [
+          {
+            "node": "Leer cursos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer costos y gastos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer cursos": {
+      "main": [
+        [
+          {
+            "node": "Preparar cursos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error técnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar cursos": {
+      "main": [
+        [
+          {
+            "node": "¿Guardar el curso?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Guardar el curso?": {
+      "main": [
+        [
+          {
+            "node": "Guardar curso en la hoja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar curso en la hoja": {
+      "main": [
+        [
+          {
+            "node": "¿Crear evento en Calendar?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error técnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear evento en Calendar?": {
+      "main": [
+        [
+          {
+            "node": "Crear evento en Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder curso guardado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear evento en Calendar": {
+      "main": [
+        [
+          {
+            "node": "Anotar evento en la hoja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder curso sin evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar evento en la hoja": {
+      "main": [
+        [
+          {
+            "node": "Responder curso y evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder evento sin anotar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Lima",
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

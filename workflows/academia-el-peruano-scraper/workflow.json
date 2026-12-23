@@ -1,0 +1,793 @@
+{
+  "name": "Academia - El peruano scraper",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/kmanera-sudo/peruano_scrape/dispatches",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.v3+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "n8n-workflow"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"event_type\": \"scrape_normas\",\n  \"client_payload\": {\n    \"keyword\": \"ECONOMÍA Y FINANZAS\",\n    \"target_date\": \"TODAY\",\n    \"dias_atras\": {{ $now.setZone('America/Lima').weekday === 1 ? 3 : 1 }},\n    \"webhook_url\": \"https://your-instance.app.n8n.cloud/webhook/your-webhook-path\"\n  }\n}",
+        "options": {}
+      },
+      "id": "2c4d35beYOUR_ID",
+      "name": "Trigger GitHub Actions (Dispatch)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -176,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Tu credencial (httpHeaderAuth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        624
+      ],
+      "id": "5cb46f0eYOUR_ID",
+      "name": "Webhook Receptor Normas Legales"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        48,
+        304
+      ],
+      "id": "8d6bd759YOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "hay-norma-status",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "FOUND",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "hay-norma-html",
+              "leftValue": "={{ String($json.email_html || '').replace(/<[^>]+>/g, '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "014acf68YOUR_ID",
+      "name": "Filtro: ¿Hay Norma Válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        48,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1658371979,
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "a189d4d8YOUR_ID",
+      "name": "Leer Suscriptores (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2288,
+        400
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.asunto }}",
+        "message": "={{ $json.email_html }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Academia"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2736,
+        400
+      ],
+      "id": "f1a5da4eYOUR_ID",
+      "name": "Send a message",
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        272,
+        720
+      ],
+      "id": "3380307cYOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -400,
+        304
+      ],
+      "id": "7e052fa6YOUR_ID",
+      "name": "Schedule Trigger",
+      "notes": "Lunes a viernes 9:00 (Lima). Los lunes el robot revisa desde el viernes (dias_atras = 3) para incluir sábado y domingo.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un correo por suscriptor (hoja «Credenciales de Suscripción»: columnas Email y Nombre), con su nombre en el saludo.\n// Correos repetidos o sin «@» se omiten.\nconst correo = $('Armar correo').first().json;\nconst campo = (fila, nombre) => { const k = Object.keys(fila).find((x) => x.trim().toLowerCase() === nombre); return k ? String(fila[k] ?? '').trim() : ''; };\nconst nombrePropio = (s) => s.toLowerCase().replace(/(^|\\s)(\\S)/g, (m, a, b) => a + b.toUpperCase());\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst vistos = new Set();\nconst envios = [];\nfor (const it of $input.all()) {\n  const fila = it.json || {};\n  const email = campo(fila, 'email').toLowerCase();\n  if (!email.includes('@') || vistos.has(email)) continue;\n  vistos.add(email);\n  const primer = nombrePropio(campo(fila, 'nombre').split(/\\s+/)[0] || '');\n  const saludo = primer ? 'Hola, <b>' + esc(primer) + '</b>.' : 'Hola.';\n  envios.push({ json: { email, nombre: primer, asunto: correo.asunto, email_html: String(correo.email_html || '').split('%%SALUDO%%').join(saludo), diseno: correo.diseno } });\n}\nreturn envios;\n"
+      },
+      "id": "2b153248YOUR_ID",
+      "name": "Preparar envíos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        400
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3408,
+        400
+      ],
+      "id": "f71f6a64YOUR_ID",
+      "name": "No Operation, do nothing2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extraer datos del boletín consolidado por palabra clave\nconst body = $input.item.json.body || $input.item.json;\n\n// Fallos del robot (listado ilegible, captcha, error en GitHub Actions):\n// se lanza un error para que el flujo \"Error WF\" avise por correo al responsable.\nif (body.status === 'ERROR' || body.status === 'CAPTCHA') {\n  throw new Error(`Alerta Normativa El Peruano (${body.status}) - ${body.fecha || ''}: ${body.message || 'sin detalle'}`);\n}\n\nconst total = parseInt(body.total_normas || '0', 10);\n\nif (total === 0 || body.status === 'EMPTY') {\n  return [{\n    json: {\n      status: 'EMPTY',\n      message: body.message || 'No se encontraron normas para el criterio',\n      fecha: body.fecha\n    }\n  }];\n}\n\n// 1. Parsear el array de normas de 'normas_json'\nlet normas = [];\nif (body.normas_json) {\n  try {\n    normas = typeof body.normas_json === 'string' ? JSON.parse(body.normas_json) : (body.normas_json || []);\n  } catch (e) {\n    normas = [];\n  }\n}\n\n// 2. Extraer los datos y enlaces de la primera norma\nconst primeraNorma = normas.length > 0 ? normas[0] : {};\nconst linkNormaIndividual = primeraNorma.url_dispositivo || body.url_dispositivo || '';\nconst linkDescargaIndividual = primeraNorma.url_descarga_individual || body.url_descarga_individual || '';\nconst linkCuadernillo = primeraNorma.url_cuadernillo || body.url_cuadernillo || '';\n\nconst binaryData = $input.item.binary;\n\nreturn [{\n  json: {\n    status: 'FOUND',\n    sector: body.sector || body.keyword,\n    keyword: body.keyword || body.sector,\n    total_normas: total,\n    fecha: body.fecha,\n    asunto: body.asunto || `⚖️ [El Peruano] Boletín de Normas: ${body.sector || body.keyword} (${total} normas) - ${body.fecha}`,\n    \n    // 🔗 NUEVOS CAMPOS INDIVIDUALES:\n    titulo_norma: primeraNorma.titulo || body.titulo || '',\n    link_norma_individual: linkNormaIndividual,        // Ej: https://busquedas.elperuano.pe/dispositivo/NL/2562641-1\n    link_descarga_individual: linkDescargaIndividual, // Ej: https://busquedas.elperuano.pe/dispositivo/NL/2562641-1/pdf\n    link_cuadernillo: linkCuadernillo,                 // Ej: https://busquedas.elperuano.pe/cuadernillo/NL/20261008\n    \n    // 📚 En caso haya más de 1 norma en el día, también tienes las listas completas:\n    links_normas: normas.map(n => n.url_dispositivo).filter(Boolean),\n    links_descarga_pdf: normas.map(n => n.url_descarga_individual).filter(Boolean),\n    normas: normas,                                   // Array completo de objetos ya parseado\n    \n    email_markdown: body.email_markdown,\n    email_html: body.email_html,\n    normas_json: body.normas_json\n  },\n  binary: binaryData\n}];"
+      },
+      "id": "8b41cba4YOUR_ID",
+      "name": "Validar y Preparar Boletín",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        624
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "{\n  \"name\": \"buscar_normas_vector_store\",\n  \"description\": \"Busca dentro de la base de datos vectorial de PDFs de normas legales oficiales de El Peruano (sector Economía y Finanzas) descargadas e indexadas en Academia. Devuelve artículos y fragmentos oficiales de decretos supremos y resoluciones archivadas.\",\n  \"defer_loading\": false,\n  \"parameters\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"consulta\": {\n        \"type\": \"string\",\n        \"description\": \"Número de norma, término legal o materia tributaria a buscar en los documentos de Academia (ej: 'Decreto Supremo N° 210-2026-EF' o 'tasas retención IGV').\"\n      }\n    },\n    \"additionalProperties\": false,\n    \"required\": [\n      \"consulta\"\n    ]\n  }\n}",
+        "height": 480,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1184,
+        208
+      ],
+      "typeVersion": 1,
+      "id": "0be7e659YOUR_ID",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// No deja pasar el boletín si todas sus normas ya se enviaron antes (recibe solo las normas que pasaron «Filtrar por materia»).\n// Las normas enviadas están en la tabla de n8n «normas_enviadas»: la lee «Leer normas enviadas» (últimas 1000)\n// y la llena «Registrar normas enviadas» después de enviar el correo.\nconst it = $('Filtrar por materia').first();\nconst b = it.json || {};\nconst t = (s) => String(s ?? '').trim();\nconst texto = t(String(b.email_html || '').replace(/<[^>]+>/g, ''));\nif (b.status !== 'FOUND' || !texto) return []; // nada útil: no se envía nada\n\n// Normas ya enviadas, por código, enlace o nombre\nconst ya = { codigo: new Set(), url: new Set(), norma: new Set() };\nfor (const r of $input.all()) {\n  const f = r.json || {};\n  if (t(f.codigo)) ya.codigo.add(t(f.codigo));\n  if (t(f.url)) ya.url.add(t(f.url));\n  if (t(f.norma)) ya.norma.add(t(f.norma));\n}\nconst urlDe = (n) => t(n.url_dispositivo || n.url_descarga_individual);\nconst yaEnviada = (n) => {\n  if (t(n.codigo) && ya.codigo.has(t(n.codigo))) return true;\n  if (urlDe(n) && ya.url.has(urlDe(n))) return true;\n  return !t(n.codigo) && !urlDe(n) && t(n.titulo) !== '' && ya.norma.has(t(n.titulo));\n};\n\nconst normas = Array.isArray(b.normas) ? b.normas : [];\nlet nuevas;\nif (normas.length) {\n  nuevas = normas.filter((n) => !yaEnviada(n));\n} else {\n  // El boletín no trae la lista de normas: se usa una huella del correo como código\n  let h = 5381;\n  for (const ch of texto) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;\n  const huella = 'correo:' + h.toString(36);\n  nuevas = ya.codigo.has(huella) ? [] : [{ codigo: huella, titulo: '(boletín sin lista de normas)', fecha: b.fecha }];\n}\nif (!nuevas.length) return []; // todas ya se notificaron: no se repite el correo\n\nreturn [{ json: { ...b, normas_nuevas: nuevas }, binary: it.binary }];\n"
+      },
+      "id": "b0fe4f5fYOUR_ID",
+      "name": "¿Hay normas nuevas?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Después de enviar el correo: una fila por norma nueva para la tabla «normas_enviadas»\n// (con el titular de la IA y a cuántas personas se envió).\nconst b = $('¿Hay normas nuevas?').first().json;\nconst t = (s) => String(s ?? '').trim();\n\nconst ia = {};\ntry {\n  const j = JSON.parse($('Redactar con IA').first().json.choices[0].message.content);\n  (j.normas || []).forEach((n) => { ia[t(n.codigo)] = t(n.titular); });\n} catch (e) { /* sin IA: titular vacío */ }\n\nconst fechaIso = (s) => {\n  const m = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(t(s));\n  return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])).toISOString() : null;\n};\nconst destinatarios = $input.all().filter((i) => i.json && i.json.id).length;\nconst ahora = new Date().toISOString();\n\nreturn (b.normas_nuevas || []).map((n) => ({\n  json: {\n    codigo: t(n.codigo) || null,\n    norma: t(n.titulo) || null,\n    entidad: t(n.entidad || n.sector) || null,\n    grupo: t(n.grupo || (n.etiquetas || [])[0]) || null,\n    sumilla: t(n.sumilla) || null,\n    titular_ia: ia[t(n.codigo || n.url_dispositivo)] || null,\n    fecha_publicacion: fechaIso(n.fecha || b.fecha),\n    url: t(n.url_dispositivo || n.url_descarga_individual) || null,\n    fecha_envio: ahora,\n    destinatarios,\n  },\n}));\n"
+      },
+      "id": "ba095051YOUR_ID",
+      "name": "Preparar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2960,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://example.com/blog",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "93a0a947YOUR_ID",
+      "name": "Leer blog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1392,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el pedido a OpenAI: para cada norma, un titular claro, un resumen y «¿A quién le importa?».\n// Si algo falla después, «Armar correo» usa la sumilla del robot (el correo sale igual).\nconst b = $('¿Hay normas nuevas?').first().json;\nconst normas = (Array.isArray(b.normas) ? b.normas : []).slice(0, 25).map((n, i) => ({\n  codigo: String(n.codigo || n.url_dispositivo || i),\n  entidad: n.entidad || n.sector || '',\n  titulo: n.titulo || '',\n  sumilla: n.sumilla || '',\n  grupo: n.grupo || ((n.etiquetas || [])[0]) || '',\n  fecha: n.fecha || '',\n}));\nconst instrucciones = [\n  'Eres editor del boletín diario de normas legales peruanas de Academia, dirigido a contadores, auditores y responsables tributarios y laborales de empresas.',\n  'Para cada norma recibida devuelve:',\n  '- codigo: el mismo código recibido, sin cambios.',\n  '- entidad_corta: nombre corto o sigla de la entidad (p. ej. SUNAT, MEF, SUNAFIL, Municipalidad de Carabayllo).',\n  '- titular: frase clara en lenguaje sencillo, de máximo 110 caracteres, que diga qué cambia (p. ej. «Cambian los procedimientos de restitución simplificada de derechos y de exportación definitiva», «Carabayllo aprueba sus arbitrios 2027»). Sin el número de la norma.',\n  '- resumen: una sola oración de máximo 180 caracteres con el contenido concreto, sin repetir el titular.',\n  '- a_quien_importa: una o dos oraciones de máximo 200 caracteres que empiecen con «A …» y digan a quiénes afecta y qué deberían revisar o hacer.',\n  'Usa solo la información del título y la sumilla: no inventes fechas, montos, tasas ni plazos. Español de Perú, tono profesional y directo.',\n  'Sé concreto. En el titular usa verbos en presente (Cambian, Aprueba, Fija, Prorrogan) y los términos que usa el mercado (p. ej. drawback). En «a_quien_importa» nombra al público específico (p. ej. «empresas exportadoras que solicitan el drawback», «empleadores del régimen MYPE», «empresas y personas con predios en Carabayllo») y una acción práctica. Evita frases genéricas como «contadores y responsables tributarios» o «deben conocer y cumplir».',\n  'Ejemplo de respuesta para la RESOLUCIÓN N° 000235-2026/SUNAT (sumilla: «Modifican los procedimientos generales Restitución simplificado de derechos arancelarios DESPA-PG.07 (versión 5) y Exportación definitiva DESPA-PG.02 (versión 7)»):',\n  '{\"entidad_corta\":\"SUNAT\",\"titular\":\"Cambian los procedimientos de restitución simplificada de derechos (drawback) y de exportación definitiva\",\"resumen\":\"Modifica los procedimientos DESPA-PG.07 (versión 5) y DESPA-PG.02 (versión 7).\",\"a_quien_importa\":\"A empresas exportadoras y a quienes solicitan el drawback. Revisa los cambios antes de tu próxima solicitud o exportación.\"}',\n].join('\\n');\nconst cuerpo = {\n  model: 'gpt-4.1',\n  temperature: 0.3,\n  max_tokens: 6000,\n  response_format: {\n    type: 'json_schema',\n    json_schema: {\n      name: 'normas_resumidas',\n      strict: true,\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        required: ['normas'],\n        properties: {\n          normas: {\n            type: 'array',\n            items: {\n              type: 'object',\n              additionalProperties: false,\n              required: ['codigo', 'entidad_corta', 'titular', 'resumen', 'a_quien_importa'],\n              properties: {\n                codigo: { type: 'string' },\n                entidad_corta: { type: 'string' },\n                titular: { type: 'string' },\n                resumen: { type: 'string' },\n                a_quien_importa: { type: 'string' },\n              },\n            },\n          },\n        },\n      },\n    },\n  },\n  messages: [\n    { role: 'system', content: instrucciones },\n    { role: 'user', content: JSON.stringify(normas) },\n  ],\n};\nreturn [{ json: { cuerpo, total: normas.length } }];\n"
+      },
+      "id": "d323ab53YOUR_ID",
+      "name": "Preparar pedido a la IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "d73ebf48YOUR_ID",
+      "name": "Redactar con IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "executeOnce": true,
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el correo del boletín con el diseño de Academia (una sola vez; el saludo con el nombre lo pone «Preparar envíos»).\n// Usa: normas del robot, titulares de la IA («Redactar con IA»), últimos artículos del blog («Leer blog»).\n// Si la IA o el blog fallan, el correo sale igual (con la sumilla del robot / sin artículos).\n// Si algo falla al armar el diseño, se envía el correo del robot con los enlaces como botones.\nconst LOGO = 'https://example.com/themes/webpage/images/Logo_app_blanco.png';\nconst BLOG = 'https://example.com/blog';\nconst CURSO = {\n  url: 'https://example.com/curso/especializacion-niif-contabilidad-certificacion-acca',\n  imagen: 'https://example.com/storage/uploads/courses/1795988344816.png',\n  titulo: 'IX Especialización en NIIF de Contabilidad · Ruta a la Certificación ACCA',\n  texto: 'Actualizada con NIIF 18. 160 horas en vivo, con preparación para el examen ACCA CertIFR. Inicio: martes 16 de febrero de 2027. Como suscriptor tienes <b>15 % de inversión preferencial</b>.',\n};\nconst AGENTES = 'Desde enero de 2027 tendrás a tu disposición <b>3 agentes expertos</b> para resolver tus dudas tributarias, contables y laborales.';\nconst PIE = [\n  'Selección de normas publicadas en el Diario Oficial El Peruano. Los resúmenes son orientativos y no reemplazan la lectura de la norma ni el análisis de un caso concreto.',\n  'Recibes este correo por tu Suscripción Academia.<br>Academia es el nombre comercial que utiliza FIRMA CONTABLE BUSINESS SCHOOL S.A.C. · RUC 1234567890 · Jr. Pedro Conde 514, Of. 204, Lince, Lima',\n];\nconst SALUDO = '%%SALUDO%%'; // «Preparar envíos» lo cambia por «Hola, .»\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst t = (s) => String(s ?? '').trim();\n\n// Respaldo: el correo del robot con la línea de enlaces convertida en botones\nconst conBotones = (html) => String(html || '').replace(/<div([^>]*)>\\s*Enlace:\\s*([\\s\\S]*?)<\\/div>/g, (todo, a, contenido) => {\n  const enlaces = [...contenido.matchAll(/<a\\s[^>]*href=\"([^\"]+)\"[^>]*>([\\s\\S]*?)<\\/a>/g)].map((m) => ({ url: m[1], texto: m[2].replace(/<[^>]+>/g, '').trim() }));\n  if (!enlaces.length) return todo;\n  const vistos = new Set();\n  const est = (fondo, color, borde) => 'display:inline-block;margin:0 8px 8px 0;padding:9px 16px;border-radius:6px;font-size:13px;font-weight:600;line-height:1.2;text-decoration:none;background-color:' + fondo + ';color:' + color + ';border:1px solid ' + borde + ';';\n  const bots = [];\n  enlaces.forEach((e, i) => {\n    if (vistos.has(e.url)) return; vistos.add(e.url);\n    if (/cuadernillo/i.test(e.texto)) bots.push('<a href=\"' + e.url + '\" target=\"_blank\" style=\"' + est('#ffffff', '#0f172a', '#cbd5e1') + '\">📰 Ver cuadernillo</a>');\n    else if (/pdf|descarga/i.test(e.texto)) bots.push('<a href=\"' + e.url + '\" target=\"_blank\" style=\"' + est('#0369a1', '#ffffff', '#0369a1') + '\">⬇️ Descargar PDF</a>');\n    else bots.push('<a href=\"' + e.url + '\" target=\"_blank\" style=\"' + est('#0f172a', '#ffffff', '#0f172a') + '\">📄 Ver norma</a>');\n  });\n  return '<div style=\"margin-top:12px;\">' + bots.join('') + '</div>';\n});\n\nconst base = $('¿Hay normas nuevas?').first().json;\nconst respaldo = (motivo) => [{ json: { asunto: base.asunto, email_html: conBotones(base.email_html), diseno: 'respaldo', motivo } }];\n\ntry {\n  const wb = (($('Webhook Receptor Normas Legales').first().json || {}).body) || {};\n  const normas = Array.isArray(base.normas) ? base.normas : [];\n  if (!normas.length) return respaldo('El robot no envió la lista de normas.');\n\n  // --- Textos de la IA (por código de norma) ---\n  const ia = {};\n  try {\n    const r = $('Redactar con IA').first().json;\n    const j = JSON.parse(r.choices[0].message.content);\n    (j.normas || []).forEach((n) => { ia[t(n.codigo)] = n; });\n  } catch (e) { /* sin IA: se usa la sumilla */ }\n\n  // --- Últimos artículos del blog ---\n  const decodificar = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&#(\\d+);/g, (m, n) => String.fromCharCode(+n))\n    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '\"').replace(/&#039;|&apos;/g, \"'\").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\n  const corto = (s, max) => { s = t(s).replace(/(\\.\\.\\.|…)$/, '').trim(); if (s.length <= max) return s; const c = s.slice(0, max); return c.slice(0, c.lastIndexOf(' ')).replace(/[,;:.\\s]+$/, '') + '…'; };\n  let articulos = [];\n  try {\n    const html = String($('Leer blog').first().json.data || '');\n    const vistos = new Set();\n    articulos = html.split('class=\"blog-card\"').slice(1).map((seg) => ({\n      url: (seg.match(/href=\"(https?:\\/\\/[^\"]+\\/article\\/[^\"]+)\"/) || [])[1],\n      titulo: decodificar((seg.match(/class=\"card-title\"[^>]*>\\s*<a[^>]*>([\\s\\S]*?)<\\/a>/) || [])[1]),\n      desc: decodificar((seg.match(/class=\"card-desc\"[^>]*>([\\s\\S]*?)<\\/p>/) || [])[1]),\n    })).filter((a) => a.url && a.titulo && !vistos.has(a.url) && vistos.add(a.url)).slice(0, 3);\n  } catch (e) { articulos = []; }\n\n  // --- Fecha («Lunes 14 de diciembre de 2026») ---\n  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];\n  const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];\n  const f = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/.exec(t(wb.fecha || base.fecha));\n  const fecha = f ? DIAS[new Date(Date.UTC(+f[3], +f[2] - 1, +f[1])).getUTCDay()] + ' ' + (+f[1]) + ' de ' + MESES[+f[2] - 1] + ' de ' + f[3] : t(wb.fecha || base.fecha);\n\n  // --- Grupos (orden, colores y textos) ---\n  const G = {\n    TRIBUTARIA: { color: '#E30613', boton: '#111111', chipFondo: '#FDE8E8', chipColor: '#B91C1C', uno: 'tributaria', varios: 'tributarias', extra: ' · prioridad alta' },\n    LABORAL: { color: '#B45309', boton: '#111111', chipFondo: '#FEF3C7', chipColor: '#92400E', uno: 'laboral', varios: 'laborales', extra: '' },\n    CONTABLE: { color: '#1D4ED8', boton: '#111111', chipFondo: '#DBEAFE', chipColor: '#1E40AF', uno: 'contable', varios: 'contables', extra: '' },\n    MUNICIPAL: { color: '#6B7280', boton: '#555555', chipFondo: '#F3F4F6', chipColor: '#374151', uno: 'municipal', varios: 'municipales', extra: '' },\n  };\n  const OTRO = { color: '#6B7280', boton: '#555555', chipFondo: '#F3F4F6', chipColor: '#374151', uno: 'otra', varios: 'otras', extra: '' };\n  const grupoDe = (n) => t(n.grupo || (n.etiquetas || [])[0] || 'OTRAS').toUpperCase();\n  const orden = ['TRIBUTARIA', 'LABORAL', 'CONTABLE', 'MUNICIPAL'];\n  const grupos = {};\n  normas.forEach((n) => { const g = grupoDe(n); (grupos[g] = grupos[g] || []).push(n); });\n  const claves = Object.keys(grupos).sort((a, b) => (orden.indexOf(a) < 0 ? 99 : orden.indexOf(a)) - (orden.indexOf(b) < 0 ? 99 : orden.indexOf(b)));\n\n  // --- Encabezado del cuerpo ---\n  const total = normas.length;\n  const revisadas = parseInt(wb.normas_revisadas || wb.total_normas || '0', 10);\n  const intro = SALUDO + ' Revisamos ' + (revisadas > total ? 'las <b>' + revisadas + ' normas</b> más recientes de El Peruano. ' : 'las normas más recientes de El Peruano. ')\n    + (total === 1 ? 'Esta es la <b>norma que puede afectar tu trabajo</b>:' : 'Estas son las <b>' + total + ' que pueden afectar tu trabajo</b>:');\n  const chips = claves.map((g) => { const c = G[g] || OTRO; const n = grupos[g].length;\n    return '<span style=\"display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:999px;background-color:' + c.chipFondo + ';color:' + c.chipColor + ';font-size:12px;font-weight:bold;\">' + n + ' ' + (n === 1 ? c.uno : c.varios) + c.extra + '</span>'; }).join('');\n\n  // --- Tarjetas de normas ---\n  const tarjeta = (n, c) => {\n    const x = ia[t(n.codigo || n.url_dispositivo)] || {};\n    const titular = t(x.titular) || t(n.sumilla) || t(n.titulo);\n    const resumen = t(x.titular) ? t(x.resumen) : '';\n    const meta = [t(x.entidad_corta) || t(n.entidad || n.sector), t(n.titulo), t(n.fecha)].filter(Boolean).join(' · ').toUpperCase();\n    const url = n.url_dispositivo || n.url_descarga_individual || n.url_cuadernillo || '';\n    return '<div style=\"border:1px solid #e5e7eb;border-left:4px solid ' + c.color + ';border-radius:8px;padding:16px 18px;margin:0 0 14px 0;background-color:#ffffff;\">'\n      + '<div style=\"font-size:11px;line-height:1.4;letter-spacing:0.4px;color:#6b7280;font-weight:bold;\">' + esc(meta) + '</div>'\n      + '<div style=\"font-size:17px;line-height:1.35;font-weight:bold;color:#111827;margin:6px 0 8px 0;\">' + esc(titular) + '</div>'\n      + (resumen ? '<div style=\"font-size:14px;line-height:1.55;color:#374151;\">' + esc(resumen) + '</div>' : '')\n      + (t(x.a_quien_importa) ? '<div style=\"background-color:#f3f4f6;border-radius:6px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.5;color:#374151;\"><b style=\"color:#111827;\">¿A quién le importa?</b> ' + esc(t(x.a_quien_importa).replace(/^¿?A quién le importa\\?\\s*/i, '')) + '</div>' : '')\n      + (url ? '<a href=\"' + esc(url) + '\" target=\"_blank\" style=\"display:inline-block;margin-top:14px;padding:10px 16px;border-radius:6px;background-color:' + c.boton + ';color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;\">Ver la norma</a>' : '')\n      + '</div>';\n  };\n  const secciones = claves.map((g) => { const c = G[g] || OTRO;\n    return '<div style=\"margin:22px 0 10px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:' + (g === 'TRIBUTARIA' ? c.color : '#4b5563') + ';\">' + esc(g) + '</div>'\n      + grupos[g].map((n) => tarjeta(n, c)).join(''); }).join('');\n\n  const titulo = (s) => '<div style=\"margin:28px 0 10px 0;font-size:12px;font-weight:bold;letter-spacing:1px;color:#4b5563;\">' + s + '</div>';\n  const agentes = '<div style=\"background-color:#1f1f1f;border-radius:10px;padding:18px 20px;margin:26px 0 0 0;\">'\n    + '<div style=\"font-size:12px;font-weight:bold;letter-spacing:0.6px;color:#f87171;\">¿UN CASO COMPLEJO CON ALGUNA DE ESTAS NORMAS?</div>'\n    + '<div style=\"font-size:14px;line-height:1.55;color:#ffffff;margin-top:6px;\">' + AGENTES + '</div></div>';\n  const blog = titulo('NO OLVIDES LEER NUESTRO BLOG ESPECIALIZADO')\n    + articulos.map((a) => '<div style=\"border-top:1px solid #e5e7eb;padding:12px 0;\">'\n      + '<div style=\"font-size:15px;line-height:1.4;font-weight:bold;color:#111827;\">' + esc(a.titulo) + '</div>'\n      + '<div style=\"font-size:13px;line-height:1.5;color:#4b5563;margin-top:3px;\">' + (a.desc ? esc(corto(a.desc, 110)) + ' ' : '')\n      + '<a href=\"' + esc(a.url) + '\" target=\"_blank\" style=\"color:#E30613;font-weight:bold;text-decoration:none;\">Leer →</a></div></div>').join('')\n    + '<div style=\"border-top:1px solid #e5e7eb;padding-top:12px;\"><a href=\"' + BLOG + '\" target=\"_blank\" style=\"color:#E30613;font-size:14px;font-weight:bold;text-decoration:none;\">Ver todos los artículos del blog →</a></div>';\n  const curso = titulo('PARA SEGUIR ESPECIALIZÁNDOTE')\n    + '<div style=\"border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;\">'\n    + '<a href=\"' + CURSO.url + '\" target=\"_blank\"><img src=\"' + CURSO.imagen + '\" width=\"744\" alt=\"' + esc(CURSO.titulo) + '\" style=\"display:block;width:100%;max-width:744px;height:auto;border:0;\"></a>'\n    + '<div style=\"padding:14px 16px 16px 16px;\">'\n    + '<div style=\"font-size:16px;line-height:1.35;font-weight:bold;color:#111827;\">' + esc(CURSO.titulo) + '</div>'\n    + '<div style=\"font-size:14px;line-height:1.55;color:#374151;margin-top:6px;\">' + CURSO.texto + '</div>'\n    + '<div style=\"margin-top:10px;\"><a href=\"' + CURSO.url + '\" target=\"_blank\" style=\"color:#E30613;font-size:14px;font-weight:bold;text-decoration:none;\">Ver programa →</a></div>'\n    + '</div></div>';\n\n  const html = '<div style=\"margin:0;padding:24px 12px;background-color:#f3f4f6;\">'\n    + '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:800px;margin:0 auto;background-color:#ffffff;border-radius:12px;border-collapse:separate;font-family:Arial,Helvetica,sans-serif;color:#111827;\">'\n    + '<tr><td style=\"background-color:#E30613;padding:22px 28px;border-radius:12px 12px 0 0;\">'\n    + '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>'\n    + '<td valign=\"middle\"><img src=\"' + LOGO + '\" width=\"160\" alt=\"Academia\" style=\"display:block;width:160px;height:auto;border:0;\"></td>'\n    + '<td valign=\"middle\" align=\"right\" style=\"color:#ffffff;font-family:Arial,Helvetica,sans-serif;\"><div style=\"font-size:15px;font-weight:bold;\">Normas legales del día</div><div style=\"font-size:12px;margin-top:3px;\">' + esc(fecha) + '</div></td>'\n    + '</tr></table></td></tr>'\n    + '<tr><td style=\"padding:26px 28px 28px 28px;\">'\n    + '<div style=\"font-size:15px;line-height:1.6;color:#111827;\">' + intro + '</div>'\n    + '<div style=\"margin-top:12px;\">' + chips + '</div>'\n    + secciones + agentes + blog + curso\n    + '</td></tr></table>'\n    + '<div style=\"max-width:800px;margin:18px auto 0 auto;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#6b7280;\">'\n    + PIE.map((p) => '<p style=\"margin:0 0 10px 0;\">' + p + '</p>').join('') + '</div></div>';\n\n  return [{ json: { asunto: base.asunto, email_html: html, diseno: 'nuevo', normas: total, textos_ia: Object.keys(ia).length, articulos_blog: articulos.length } }];\n} catch (e) {\n  return respaldo('Error al armar el diseño: ' + String(e && e.message || e));\n}\n"
+      },
+      "id": "2ef302f3YOUR_ID",
+      "name": "Armar correo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hq5zZf3aJmKtM6yk"
+        },
+        "limit": 1000,
+        "orderBy": true
+      },
+      "id": "f9d4ef14YOUR_ID",
+      "name": "Leer normas enviadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        528
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hq5zZf3aJmKtM6yk"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "codigo",
+              "displayName": "codigo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "norma",
+              "displayName": "norma",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "entidad",
+              "displayName": "entidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "grupo",
+              "displayName": "grupo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sumilla",
+              "displayName": "sumilla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titular_ia",
+              "displayName": "titular_ia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha_publicacion",
+              "displayName": "fecha_publicacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha_envio",
+              "displayName": "fecha_envio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "destinatarios",
+              "displayName": "destinatarios",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc9bbfeeYOUR_ID",
+      "name": "Registrar normas enviadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3184,
+        400
+      ]
+    },
+    {
+      "id": "d2e494e0YOUR_ID",
+      "name": "Preparar revisión de materia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        528
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Control de materia: arma el pedido a OpenAI para que clasifique cada norma del robot\n// como TRIBUTARIA, LABORAL, CONTABLE o NINGUNA. «Filtrar por materia» deja pasar solo las tres primeras.\n// El robot elige normas por palabras clave y a veces se equivoca (p. ej. «infracciones» en una norma penal).\nconst b = $('Filtro: ¿Hay Norma Válida?').first().json;\nconst normas = Array.isArray(b.normas) ? b.normas : [];\nif (!normas.length) {\n  // Sin la lista de normas no se puede revisar la materia: no se envía nada y avisa «Error WF».\n  throw new Error('Alerta Normativa ' + (b.fecha || '') + ': el robot no envió la lista de normas; no se puede revisar la materia y no se envió el boletín.');\n}\nconst lista = normas.map((n, i) => ({\n  codigo: String(n.codigo || n.url_dispositivo || i),\n  entidad: n.entidad || n.sector || '',\n  tipo: n.tipo_norma || '',\n  titulo: n.titulo || '',\n  sumilla: n.sumilla || '',\n}));\nconst instrucciones = [\n  'Eres el control de calidad del boletín diario de normas legales peruanas de Academia. Lo reciben contadores, auditores y responsables tributarios y laborales de empresas.',\n  'El boletín solo puede traer normas de materia TRIBUTARIA, LABORAL o CONTABLE. Un robot preseleccionó estas normas por palabras clave y se equivoca a veces: una palabra suelta no basta.',\n  'Clasifica cada norma según su materia principal, leyendo el título y la sumilla:',\n  '- TRIBUTARIA: tributos (impuestos, contribuciones, tasas, arbitrios, impuesto predial, alcabala y demás tributos municipales), Código Tributario, SUNAT, Tribunal Fiscal, aduanas y comercio exterior aduanero, drawback, RUC, comprobantes de pago, libros y registros electrónicos, declaraciones juradas tributarias, detracciones, retenciones y percepciones de impuestos, devoluciones y saldos a favor de impuestos, fraccionamiento de deudas tributarias, infracciones y sanciones tributarias o aduaneras, delitos tributarios o aduaneros, beneficios tributarios, UIT, precios de transferencia, beneficiario final, bancarización.',\n  '- LABORAL: relaciones de trabajo, remuneraciones, CTS, gratificaciones, planillas, jornada, feriados y días no laborables, seguridad y salud en el trabajo, SUNAFIL e inspección del trabajo, regímenes laborales, negociación colectiva, seguridad social y pensiones (EsSalud, ONP, AFP, SPP, SCTR).',\n  '- CONTABLE: normas contables y de información financiera: NIIF, Consejo Normativo de Contabilidad, Plan Contable, estados financieros, auditoría financiera, profesión contable.',\n  '- NINGUNA: todo lo demás, aunque use palabras como infracción, sanción, cronograma, plazo, retención, devolución, aporte, comisión, régimen especial o beneficio. Por ejemplo: derecho penal y procesal penal (responsabilidad penal de adolescentes, delitos comunes, sistema penitenciario), salvo delitos tributarios o aduaneros; seguridad ciudadana, salud, educación, minería, ambiente, transporte, elecciones, presupuesto público y transferencias, contrataciones del Estado, organización interna de entidades, designaciones y nombramientos.',\n  'Si la norma no trata de forma directa y principal una de las tres materias, o si tienes dudas, responde NINGUNA. Es preferible omitir una norma dudosa a enviar una que no corresponde.',\n  'Ejemplos: «Decreto Legislativo que modifica el Código de Responsabilidad Penal de Adolescentes para fortalecer el marco de respuesta frente a infracciones graves a la ley penal» → NINGUNA. «Ordenanza que aprueba las fechas de vencimiento del impuesto predial» → TRIBUTARIA. «Modifican la Política Nacional de Seguridad y Salud en el Trabajo» → LABORAL. «Oficializan la versión 2026 de las NIIF» → CONTABLE.',\n  'Para cada norma devuelve: codigo (el mismo recibido, sin cambios), materia y motivo (una frase corta que explique la decisión). Devuelve todas las normas recibidas.',\n].join('\\n');\nconst cuerpo = {\n  model: 'gpt-4.1',\n  temperature: 0,\n  max_tokens: 6000,\n  response_format: {\n    type: 'json_schema',\n    json_schema: {\n      name: 'materia_normas',\n      strict: true,\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        required: ['normas'],\n        properties: {\n          normas: {\n            type: 'array',\n            items: {\n              type: 'object',\n              additionalProperties: false,\n              required: ['codigo', 'materia', 'motivo'],\n              properties: {\n                codigo: { type: 'string' },\n                materia: { type: 'string', enum: ['TRIBUTARIA', 'LABORAL', 'CONTABLE', 'NINGUNA'] },\n                motivo: { type: 'string' },\n              },\n            },\n          },\n        },\n      },\n    },\n  },\n  messages: [\n    { role: 'system', content: instrucciones },\n    { role: 'user', content: JSON.stringify(lista) },\n  ],\n};\nreturn [{ json: { cuerpo, total: lista.length } }];\n"
+      }
+    },
+    {
+      "id": "e611fdd5YOUR_ID",
+      "name": "Revisar materia con IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        528
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "executeOnce": true
+    },
+    {
+      "id": "de59557bYOUR_ID",
+      "name": "Filtrar por materia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        528
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Deja en el boletín solo las normas que la IA («Revisar materia con IA») clasificó como\n// TRIBUTARIA, LABORAL o CONTABLE. Las demás se quitan (quedan en «normas_excluidas» para revisar).\n// Si la IA no responde, no se envía el boletín: se lanza un error y «Error WF» avisa por correo.\n// Si no queda ninguna norma, el flujo termina aquí y no se envía correo.\nconst it = $('Filtro: ¿Hay Norma Válida?').first();\nconst b = it.json || {};\nconst t = (s) => String(s ?? '').trim();\nconst fecha = t(b.fecha);\nconst normas = Array.isArray(b.normas) ? b.normas : [];\nconst PERMITIDAS = ['TRIBUTARIA', 'LABORAL', 'CONTABLE'];\nconst codigoDe = (n, i) => String(n.codigo || n.url_dispositivo || i);\n\n// --- Respuesta de la IA ---\nconst r = $input.first().json || {};\nlet clasif = null;\ntry {\n  const j = JSON.parse(r.choices[0].message.content);\n  clasif = {};\n  (j.normas || []).forEach((x) => { clasif[t(x.codigo)] = { materia: t(x.materia).toUpperCase(), motivo: t(x.motivo) }; });\n} catch (e) { clasif = null; }\nconst reintentar = ' No se envió el boletín. Para enviarlo, reintenta esta ejecución desde la lista de ejecuciones de n8n.';\nif (!clasif) {\n  const detalle = t((r.error && (r.error.message || r.error)) || r.message || 'respuesta vacía o inválida');\n  throw new Error('Alerta Normativa ' + fecha + ': no se pudo revisar la materia de las normas con la IA (' + detalle.slice(0, 300) + ').' + reintentar);\n}\nif (normas.length && !normas.some((n, i) => clasif[codigoDe(n, i)])) {\n  throw new Error('Alerta Normativa ' + fecha + ': la IA no devolvió la materia de ninguna norma.' + reintentar);\n}\n\n// --- Separar normas permitidas y excluidas ---\nconst quedan = [];\nconst excluidas = [];\nlet cambioGrupo = false;\nnormas.forEach((n, i) => {\n  const c = clasif[codigoDe(n, i)];\n  const grupoRobot = t(n.grupo || (n.etiquetas || [])[0]).toUpperCase();\n  if (c && PERMITIDAS.includes(c.materia)) {\n    // Las ordenanzas municipales de tributos siguen en el bloque MUNICIPAL\n    const grupo = grupoRobot === 'MUNICIPAL' && c.materia === 'TRIBUTARIA' ? 'MUNICIPAL' : c.materia;\n    if (grupo !== grupoRobot) cambioGrupo = true;\n    quedan.push({ ...n, grupo, etiquetas: [grupo], materia_ia: c.materia, motivo_materia: c.motivo });\n  } else {\n    excluidas.push({\n      codigo: codigoDe(n, i), titulo: t(n.titulo), entidad: t(n.entidad || n.sector), sumilla: t(n.sumilla),\n      grupo_robot: grupoRobot, motivos_robot: n.motivos || [],\n      materia_ia: c ? c.materia : '(sin respuesta de la IA)', motivo: c ? c.motivo : 'La IA no clasificó esta norma',\n    });\n  }\n});\nif (!quedan.length) return []; // ninguna norma tributaria, laboral o contable: no se envía correo\n\nif (!excluidas.length && !cambioGrupo) {\n  return [{ json: { ...b, normas: quedan, normas_excluidas: [] }, binary: it.binary }];\n}\n\n// --- Rehacer asunto, enlaces y correo de respaldo con las normas que quedan ---\nconst ORDEN = ['TRIBUTARIA', 'LABORAL', 'CONTABLE', 'MUNICIPAL'];\nconst grupos = {};\nquedan.forEach((n) => { (grupos[n.grupo] = grupos[n.grupo] || []).push(n); });\nconst claves = Object.keys(grupos).sort((a, c) => (ORDEN.indexOf(a) < 0 ? 99 : ORDEN.indexOf(a)) - (ORDEN.indexOf(c) < 0 ? 99 : ORDEN.indexOf(c)));\nconst total = quedan.length;\nconst asunto = '⚖️ Alerta Normativa El Peruano – ' + fecha + ' – ' + total + (total === 1 ? ' norma' : ' normas')\n  + ' (' + claves.map((g) => g + ' ' + grupos[g].length).join(' · ') + ')';\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst tarjeta = (n) => {\n  const url = t(n.url_dispositivo || n.url_descarga_individual);\n  const pdf = t(n.url_descarga_individual);\n  const cuad = t(n.url_cuadernillo);\n  const enlaces = url ? '<div style=\"margin-top:8px;font-size:12px;color:#64748b;\">Enlace: <a href=\"' + esc(url) + '\" target=\"_blank\" style=\"color:#0369a1;\">' + esc(url) + '</a>'\n    + (pdf && pdf !== url ? ' &nbsp;|&nbsp; <a href=\"' + esc(pdf) + '\" target=\"_blank\" style=\"color:#0369a1;\">Descarga individual (PDF)</a>' : '')\n    + (cuad ? ' &nbsp;|&nbsp; <a href=\"' + esc(cuad) + '\" target=\"_blank\" style=\"color:#0369a1;\">Todo el cuadernillo</a>' : '') + '</div>' : '';\n  return '<div style=\"margin:0 0 14px 0;padding:14px 16px;border:1px solid #e2e8f0;border-radius:6px;background-color:#f8fafc;\">'\n    + '<div style=\"font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;\">' + esc(n.entidad || n.sector) + '</div>'\n    + '<div style=\"margin:4px 0 6px 0;font-size:15px;font-weight:700;line-height:1.4;\">' + (url ? '<a href=\"' + esc(url) + '\" target=\"_blank\" style=\"color:#0f172a;text-decoration:none;\">' + esc(n.titulo) + '</a>' : esc(n.titulo)) + '</div>'\n    + '<div style=\"font-size:13px;line-height:1.6;color:#334155;\">' + esc(n.sumilla) + '</div>' + enlaces + '</div>';\n};\nconst email_html = '<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:20px auto;padding:24px;border:1px solid #e2e8f0;border-radius:10px;background-color:#ffffff;\">'\n  + '<div style=\"border-bottom:2px solid #0f172a;padding-bottom:12px;\"><div style=\"font-size:18px;font-weight:800;color:#0f172a;\">ALERTA NORMATIVA</div>'\n  + '<div style=\"margin-top:4px;font-size:14px;color:#475569;\">El Peruano – ' + esc(fecha) + '</div></div>'\n  + claves.map((g) => '<div style=\"margin:22px 0 10px 0;font-size:14px;font-weight:800;color:#b91c1c;\">' + esc(g) + '</div>' + grupos[g].map(tarjeta).join('')).join('')\n  + '<div style=\"margin-top:20px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:13px;color:#334155;font-weight:600;\">Normas relevantes: ' + total + '</div></div>';\n\nconst p = quedan[0];\nconst salida = {\n  ...b,\n  asunto,\n  total_normas: total,\n  titulo_norma: t(p.titulo),\n  link_norma_individual: t(p.url_dispositivo),\n  link_descarga_individual: t(p.url_descarga_individual),\n  link_cuadernillo: t(p.url_cuadernillo),\n  links_normas: quedan.map((n) => n.url_dispositivo).filter(Boolean),\n  links_descarga_pdf: quedan.map((n) => n.url_descarga_individual).filter(Boolean),\n  normas: quedan,\n  normas_json: JSON.stringify(quedan),\n  email_html,\n  normas_excluidas: excluidas,\n};\ndelete salida.email_markdown;\nreturn [{ json: salida, binary: it.binary }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Receptor Normas Legales": {
+      "main": [
+        [
+          {
+            "node": "Validar y Preparar Boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger GitHub Actions (Dispatch)": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro: ¿Hay Norma Válida?": {
+      "main": [
+        [
+          {
+            "node": "Preparar revisión de materia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Suscriptores (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Preparar envíos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Trigger GitHub Actions (Dispatch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar y Preparar Boletín": {
+      "main": [
+        [
+          {
+            "node": "Filtro: ¿Hay Norma Válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay normas nuevas?": {
+      "main": [
+        [
+          {
+            "node": "Leer blog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer blog": {
+      "main": [
+        [
+          {
+            "node": "Preparar pedido a la IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar pedido a la IA": {
+      "main": [
+        [
+          {
+            "node": "Redactar con IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar con IA": {
+      "main": [
+        [
+          {
+            "node": "Armar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar correo": {
+      "main": [
+        [
+          {
+            "node": "Leer Suscriptores (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar envíos": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer normas enviadas": {
+      "main": [
+        [
+          {
+            "node": "¿Hay normas nuevas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar registro": {
+      "main": [
+        [
+          {
+            "node": "Registrar normas enviadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar normas enviadas": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar revisión de materia": {
+      "main": [
+        [
+          {
+            "node": "Revisar materia con IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar materia con IA": {
+      "main": [
+        [
+          {
+            "node": "Filtrar por materia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar por materia": {
+      "main": [
+        [
+          {
+            "node": "Leer normas enviadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

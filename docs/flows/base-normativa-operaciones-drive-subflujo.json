@@ -1,0 +1,1373 @@
+{
+  "name": "Base Normativa · Operaciones Drive (subflujo)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "accion"
+            },
+            {
+              "name": "consulta"
+            },
+            {
+              "name": "file_id"
+            },
+            {
+              "name": "desde",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "3687715dYOUR_ID",
+      "name": "Entrada desde MCP",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "200"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "15641705YOUR_ID",
+      "name": "Listar carpetas nivel 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        1184
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=({{ (($json.files || []).length ? $json.files : [{ id: 'YOUR_ID' }]).map(f => \"'\" + f.id + \"' in parents\").join(' or ') }}) and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "200"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d74bdfcYOUR_ID",
+      "name": "Listar carpetas nivel 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        1104
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const RAIZ = 'YOUR_ID';\n// Colecciones grandes: no se listan y se buscan en consultas aparte.\nconst INFORMES = 'YOUR_ID'; // Tributario / Informes SUNAT\nconst RTF = 'YOUR_ID';      // Tributario / RTF Tribunal Fiscal\nconst CASACIONES = 'YOUR_ID';           // Laboral / Casaciones El Peruano - fallos de fondo\nconst RS = 'YOUR_ID';                   // Tributario / Resoluciones de Superintendencia SUNAT\nconst COLECCIONES = [INFORMES, RTF, CASACIONES, RS];\nconst MAX_TERMINOS = 6;\nconst entrada = $('Entrada desde MCP').first().json;\nconst nivel1 = $('Listar carpetas nivel 1').first().json.files || [];\nconst nivel2 = $input.first().json.files || [];\nconst carpetas = [{ id: RAIZ, nombre: 'Base Normativa - Agentes' }]\n  .concat(nivel1.map(f => ({ id: f.id, nombre: f.name })))\n  .concat(nivel2.map(f => ({ id: f.id, nombre: f.name })));\nconst ids = carpetas.map(c => c.id);\nconst idsBase = ids.filter(id => !COLECCIONES.includes(id));\nconst enCarpetas = lista => '(' + lista.map(id => \"'\" + id + \"' in parents\").join(' or ') + ')';\nconst consulta = String(entrada.consulta || '').replace(/['\"\\\\]/g, ' ').replace(/\\s+/g, ' ').trim();\n// Números: informes SUNAT y R.S. (51-2026 → 000051-2026; 191-2015-SUNAT/5D0000 o 228-2026/SUNAT → 191-2015 / 000228-2026) y RTF (549-Q-2024 → 00549-Q-2024).\nconst completar = w => w\n  .replace(/^0*(\\d{1,6})-(\\d{1,2}|[a-z])-((?:19|20)\\d\\d)$/, (m, n, s, a) => n.padStart(5, '0') + '-' + (/^\\d+$/.test(s) ? String(Number(s)) : s) + '-' + a)\n  .replace(/^0*(\\d{1,6})-(20\\d\\d)([-\\/]sunat\\S*)?$/, (m, n, a) => n.padStart(Number(a) >= 2023 ? 6 : 3, '0') + '-' + a);\nconst crudas = consulta.toLowerCase().split(' ').filter(w => w.length > 2 || /\\d/.test(w)).slice(0, MAX_TERMINOS);\nconst palabras = crudas.map(completar);\nconst terminos = palabras.length ? palabras : (consulta ? [consulta] : []);\nconst filtroTexto = terminos.map(w => \"fullText contains '\" + w + \"'\").join(' and ');\n// Casaciones: el número va tal cual (\"casación 1234-2023\"), sin los ceros de los informes; \"casación\" y \"cas.\" no filtran.\nconst terminosCas = crudas.map(w => w.replace(/^0+(\\d)/, '$1')).filter(w => !/^(?:casaci[oó]n(?:es)?|cas\\.?|laboral)$/.test(w));\nconst filtroCas = (terminosCas.length ? terminosCas : terminos).map(w => \"fullText contains '\" + w + \"'\").join(' and ');\n// R.S. de SUNAT: \"resolución\", \"superintendencia\", \"R.S.\", \"SUNAT\" y \"N.°\" no filtran (están en todas).\nconst terminosRs = palabras.filter(w => !/^(?:r\\.?s\\.?|resoluci[oó]n(?:es)?|superintendencia|sunat|n[°º.]*)$/.test(w));\nconst filtroRs = (terminosRs.length ? terminosRs : terminos).map(w => \"fullText contains '\" + w + \"'\").join(' and ');\nconst resto = \" and mimeType != 'application/vnd.google-apps.folder' and trashed = false\";\nconst base = enCarpetas(idsBase) + resto;\nconst idCrudo = String(entrada.file_id || '').trim();\nconst fileId = /^[A-Za-z0-9_-]+$/.test(idCrudo) ? idCrudo : '';\nlet accion = String(entrada.accion || '').trim().toLowerCase();\nif (accion === 'leer' && !fileId) accion = 'leer_sin_id';\nif (accion === 'buscar' && !filtroTexto) accion = 'buscar_sin_consulta';\nreturn [{\n  json: {\n    accion,\n    consulta,\n    file_id: fileId,\n    desde: Math.max(0, parseInt(entrada.desde, 10) || 0),\n    carpetas,\n    idsPermitidos: ids,\n    qListar: base,\n    qBuscar: base + ' and (' + filtroTexto + ')',\n    qBuscarInformes: enCarpetas([INFORMES]) + resto + ' and (' + filtroTexto + ')',\n    qBuscarRtf: enCarpetas([RTF]) + resto + ' and (' + filtroTexto + ')',\n    qBuscarRs: enCarpetas([RS]) + resto + ' and (' + filtroRs + ')',\n    qBuscarCasaciones: enCarpetas([CASACIONES]) + resto + ' and (' + filtroCas + ')'\n  }\n}];\n"
+      },
+      "id": "9b53aec7YOUR_ID",
+      "name": "Preparar consultas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "listar"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "buscar"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "leer"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Acción inválida"
+        }
+      },
+      "id": "03981841YOUR_ID",
+      "name": "Según acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.qListar }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType,modifiedTime,parents)"
+            },
+            {
+              "name": "orderBy",
+              "value": "name"
+            },
+            {
+              "name": "pageSize",
+              "value": "300"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fa25bc64YOUR_ID",
+      "name": "Listar documentos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        112
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "l-ok",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "l-total",
+              "name": "total",
+              "value": "={{ ($json.files || []).length }}",
+              "type": "number"
+            },
+            {
+              "id": "l-docs",
+              "name": "documentos",
+              "value": "={{ ($json.files || []).map(f => ({ id: f.id, nombre: f.name, carpeta: (($('Preparar consultas').first().json.carpetas.find(c => (f.parents || []).includes(c.id)) || {}).nombre) || '' })) }}",
+              "type": "array"
+            },
+            {
+              "id": "l-msg",
+              "name": "mensaje",
+              "value": "Usa leer_documento con el id de un documento para leer su contenido. Cuatro subcarpetas grandes no se listan aquí: Tributario / Informes SUNAT (informes, oficios y cartas SUNAT 2015-2026), Tributario / RTF Tribunal Fiscal (resoluciones completas citadas en los boletines), Tributario / Resoluciones de Superintendencia SUNAT (R.S. de alcance general 2015-2026: comprobantes, libros, declaraciones, retenciones, percepciones, detracciones, aduanas) y Laboral / Casaciones El Peruano - fallos de fondo (índices de los fallos de fondo de la Corte Suprema publicados en El Peruano 2015-2026, de todas las materias, uno por cuadernillo). Búscalas con buscar_en_base por tema o por número (por ejemplo 000051-2026, R.S. 000228-2026, 11458-9-2025 o casación 4671-2023); para una RTF que no esté, usa obtener_rtf.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "697bc984YOUR_ID",
+      "name": "Respuesta listar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.qBuscar }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType,modifiedTime,parents)"
+            },
+            {
+              "name": "pageSize",
+              "value": "10"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b2c0511YOUR_ID",
+      "name": "Buscar documentos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        400
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b-ok",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "b-consulta",
+              "name": "consulta",
+              "value": "={{ $('Preparar consultas').first().json.consulta }}",
+              "type": "string"
+            },
+            {
+              "id": "b-total",
+              "name": "total",
+              "value": "={{ ($('Buscar documentos').first().json.files || []).length + ($('Buscar informes SUNAT').first().json.files || []).length + ($('Buscar RTF del Tribunal Fiscal').first().json.files || []).length + ($('Buscar R.S. de SUNAT').first().json.files || []).length + ($json.files || []).length }}",
+              "type": "number"
+            },
+            {
+              "id": "b-res",
+              "name": "resultados",
+              "value": "={{ ($('Buscar documentos').first().json.files || []).map(f => ({ id: f.id, nombre: f.name.length > 180 ? f.name.slice(0, 177) + '…' : f.name, carpeta: (($('Preparar consultas').first().json.carpetas.find(c => (f.parents || []).includes(c.id)) || {}).nombre) || '' })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b-inf",
+              "name": "informes_sunat",
+              "value": "={{ ($('Buscar informes SUNAT').first().json.files || []).map(f => ({ id: f.id, nombre: f.name.length > 180 ? f.name.slice(0, 177) + '…' : f.name })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b-rtf",
+              "name": "rtf_tribunal_fiscal",
+              "value": "={{ ($('Buscar RTF del Tribunal Fiscal').first().json.files || []).map(f => ({ id: f.id, nombre: f.name.length > 180 ? f.name.slice(0, 177) + '…' : f.name })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b-rs",
+              "name": "resoluciones_superintendencia",
+              "value": "={{ ($('Buscar R.S. de SUNAT').first().json.files || []).map(f => ({ id: f.id, nombre: f.name.length > 180 ? f.name.slice(0, 177) + '…' : f.name })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b-cas",
+              "name": "casaciones_el_peruano",
+              "value": "={{ ($json.files || []).map(f => ({ id: f.id, nombre: f.name.length > 180 ? f.name.slice(0, 177) + '…' : f.name })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b-msg",
+              "name": "mensaje",
+              "value": "={{ (($('Buscar documentos').first().json.files || []).length + ($('Buscar informes SUNAT').first().json.files || []).length + ($('Buscar RTF del Tribunal Fiscal').first().json.files || []).length + ($('Buscar R.S. de SUNAT').first().json.files || []).length + ($json.files || []).length) ? 'Lee con leer_documento el id más pertinente, pasando consulta. informes_sunat: informes y oficios SUNAT; rtf_tribunal_fiscal: RTF completas (OCR); resoluciones_superintendencia: R.S. de SUNAT (revisa si otra posterior la modificó); casaciones_el_peruano: índices de fallos de fondo (pasa en consulta el número o el tema). Si falta una RTF, usa obtener_rtf.' : 'Sin resultados. Prueba con menos palabras, sinónimos o el número de la norma, informe (000051-2026), R.S. (000228-2026), RTF (11458-9-2025) o casación (4671-2023).' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "50ea3b36YOUR_ID",
+      "name": "Respuesta buscar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.file_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,parents,trashed,webViewLink"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3227e06YOUR_ID",
+      "name": "Obtener metadatos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        1136
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !$json.trashed && ($json.parents || []).some(p => $('Preparar consultas').first().json.idsPermitidos.includes(p)) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "58bbcc17YOUR_ID",
+      "name": "¿Está dentro de la base?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimeType }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "rightValue": "^application/vnd\\.google-apps\\.(document|spreadsheet|presentation)$"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimeType }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "application/pdf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimeType }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    },
+                    "rightValue": "text/"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "No soportado"
+        }
+      },
+      "id": "1b9d3573YOUR_ID",
+      "name": "Según tipo de archivo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}/export",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mimeType",
+              "value": "={{ $json.mimeType === 'application/vnd.google-apps.spreadsheet' ? 'text/csv' : 'text/plain' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "id": "8e2ce66dYOUR_ID",
+      "name": "Exportar Google Doc como texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        592
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "alt",
+              "value": "media"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "a1cdf967YOUR_ID",
+      "name": "Descargar PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1792,
+        864
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "id": "0992e8a7YOUR_ID",
+      "name": "Extraer texto del PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        784
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "alt",
+              "value": "media"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
+            }
+          }
+        }
+      },
+      "id": "ac32e088YOUR_ID",
+      "name": "Descargar archivo de texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        1120
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n-ok",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "n-msg",
+              "name": "mensaje",
+              "value": "={{ 'Formato no soportado (' + $json.mimeType + '). Pide al equipo convertir \"' + $json.name + '\" a Google Docs o a PDF con texto.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02539eb1YOUR_ID",
+      "name": "Respuesta formato no soportado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d-ok",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "d-msg",
+              "name": "mensaje",
+              "value": "Ese documento no pertenece a la base de conocimiento. Solo se pueden leer documentos de la carpeta Base Normativa - Agentes.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aff300eeYOUR_ID",
+      "name": "Respuesta acceso denegado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a-ok",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "a-msg",
+              "name": "mensaje",
+              "value": "={{ $json.accion === 'leer_sin_id' ? 'Falta un file_id válido. Usa buscar_en_base o listar_documentos para obtenerlo.' : ($json.accion === 'buscar_sin_consulta' ? 'La consulta está vacía. Indica palabras clave, por ejemplo: detracciones código 027.' : 'Acción no reconocida.') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43c7ef5dYOUR_ID",
+      "name": "Respuesta acción inválida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e-ok",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "e-msg",
+              "name": "mensaje",
+              "value": "={{ 'No se pudo completar la operación en Google Drive: ' + ($json.error?.message ?? (typeof $json.error === 'string' ? $json.error : 'error desconocido')) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa9d285cYOUR_ID",
+      "name": "Respuesta error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Base Normativa · Operaciones Drive\nSubflujo que usa el servidor MCP de los agentes Academia.\n\n- Solo ve la carpeta **Base Normativa - Agentes** (ID YOUR_ID) y hasta 2 niveles de subcarpetas.\n- Acciones: listar, buscar, leer.\n- Leer verifica que el archivo esté dentro de la base antes de abrirlo.\n- Leer con **consulta**: divide el texto por artículos, devuelve los pertinentes con sus vecinos (máx. 10.000 caracteres) y un índice de títulos. Sin consulta: bloques de 12.000 caracteres.\n- Buscar: hasta 10 + 6 + 5 + 5 + 5 resultados, nombres recortados a 180 caracteres (10/12/2026, ahorro de tokens).",
+        "height": 260,
+        "width": 560,
+        "color": 4
+      },
+      "id": "163bc7a6YOUR_ID",
+      "name": "Sticky Note 836e6efa",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -32
+      ]
+    },
+    {
+      "id": "d3e1c856YOUR_ID",
+      "name": "Respuesta leer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        1344
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lee el texto del documento y devuelve: los artículos o pasajes pertinentes (si hay consulta) o un bloque de 12.000 caracteres.\nconst BLOQUE = 12000;\nconst MAX_CHARS = 10000;\nconst MAX_SEG = 12;\nconst meta = $('Obtener metadatos').first().json;\nconst prep = $('Preparar consultas').first().json;\nconst entrada = $input.first().json;\nconst texto = String(entrada.texto ?? entrada.text ?? '');\nconst total = texto.length;\nconst base = { ok: true, documento: meta.name, id: meta.id, enlace: meta.webViewLink, total_caracteres: total };\nif (!texto.trim()) {\n  return [{ json: Object.assign(base, { modo: 'vacio', aviso: 'El documento no tiene texto legible (puede ser un PDF escaneado).', texto: '' }) }];\n}\nconst MAPA = { 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n', 'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u' };\n// Normaliza sin cambiar la longitud del texto, para que las posiciones coincidan con el original.\nconst normalizar = s => s.replace(/[A-ZÁÉÍÓÚÜÑÀÈÌÒÙ]/g, c => c.toLowerCase()).replace(/[áéíóúüñàèìòù]/g, c => MAPA[c]);\nconst STOP = new Set(['de', 'la', 'el', 'los', 'las', 'del', 'y', 'en', 'por', 'para', 'con', 'que', 'al', 'se', 'su', 'sus', 'un', 'una', 'como', 'sobre', 'segun', 'entre', 'sin', 'es', 'lo', 'le', 'o', 'u', 'ley', 'norma']);\nconst consulta = normalizar(String(prep.consulta || '')).trim();\nconst desde = Math.min(prep.desde || 0, total);\n\nif (consulta) {\n  const REG_ART = /art(?:iculo|\\.)?\\s*(\\d+[a-z]?(?:-[a-z])?)/g;\n  const articulos = [...consulta.matchAll(REG_ART)].map(m => m[1]);\n  const palabras = [...new Set(consulta.replace(REG_ART, ' ').split(/[^a-z0-9\\-\\.\\/]+/)\n    .map(w => w.replace(/^[\\.\\-\\/]+|[\\.\\-\\/]+$/g, ''))\n    .filter(w => w && !STOP.has(w) && (w.length > 2 || /\\d/.test(w))))].slice(0, 8);\n  // Raíz simple: \"deposito\" también encuentra \"depositaran\"; \"remuneracion\", \"remuneraciones\".\n  const terminos = palabras.map(w => (/^\\d/.test(w) || w.length <= 6) ? w : w.slice(0, Math.max(6, w.length - 3)));\n  const norm = normalizar(texto);\n\n  // 1) Segmentar por encabezados de artículo (\"Artículo 18.-\"); si no hay, por bloques de unos 1.500 caracteres.\n  // En los índices de casaciones de El Peruano cada fallo va separado por una raya larga: ahí se corta.\n  const SEP_CAS = '————————————————————';\n  const esCas = texto.includes(SEP_CAS);\n  const RE_ENC = /art(?:iculo|\\.)\\s*\\d+[a-z]?\\s*[°º]?\\s*\\.?\\s*[-–—]/g;\n  const inicios = [0];\n  let m;\n  if (esCas) {\n    let k = texto.indexOf(SEP_CAS);\n    while (k >= 0) { if (k - inicios[inicios.length - 1] > 80) inicios.push(k); k = texto.indexOf(SEP_CAS, k + SEP_CAS.length); }\n  } else {\n    while ((m = RE_ENC.exec(norm))) { if (m.index - inicios[inicios.length - 1] > 80) inicios.push(m.index); }\n  }\n  const TAM = esCas ? 4000 : (inicios.length >= 4 ? 2500 : 1500);\n  // Índice: título en mayúsculas que precede a cada artículo (por ejemplo \"Art. 18 · REMUNERACIONES PERIÓDICAS\"); en casaciones, la primera línea de cada fallo.\n  const indice = [];\n  for (const p of inicios.slice(1)) {\n    if (esCas) { const tit = texto.slice(p + SEP_CAS.length, p + SEP_CAS.length + 200).trim().split('\\n')[0]; if (tit) indice.push(tit); continue; }\n    const num = (norm.slice(p, p + 20).match(/\\d+[a-z]?/) || [''])[0];\n    const previo = texto.slice(Math.max(0, p - 140), p).split('\\n').map(l => l.trim()).filter(Boolean);\n    const linea = previo[previo.length - 1] || '';\n    if (linea.length >= 5 && linea.length <= 90 && linea === linea.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{4}/.test(linea)) indice.push('Art. ' + num + ' · ' + linea);\n  }\n  let indiceTexto = indice.join('\\n');\n  const MAX_INDICE = esCas ? 3000 : 2000;\n  if (indiceTexto.length > MAX_INDICE) indiceTexto = indiceTexto.slice(0, MAX_INDICE) + '\\n(…)';\n  const segmentos = [];\n  for (let i = 0; i < inicios.length; i++) {\n    const ini = inicios[i], fin = i + 1 < inicios.length ? inicios[i + 1] : total;\n    for (let a = ini; a < fin; a += TAM) {\n      let b = Math.min(fin, a + TAM);\n      if (b < fin) { const k = texto.lastIndexOf('\\n', b); if (k > a + TAM / 2) b = k; }\n      segmentos.push({ ini: a, fin: b });\n      if (b !== Math.min(fin, a + TAM)) a = b - TAM;\n    }\n  }\n\n  // 2) Puntuar: términos distintos presentes (peso alto), apariciones y encabezado del artículo pedido.\n  // En casaciones no cuentan las palabras que están en casi todos los fallos (\"casación\", \"sala\").\n  let usar = terminos;\n  if (esCas && segmentos.length >= 10) {\n    const raros = terminos.filter(t => segmentos.filter(s => norm.slice(s.ini, s.fin).includes(t)).length <= segmentos.length * 0.6);\n    if (raros.length) usar = raros;\n  }\n  for (const s of segmentos) {\n    const trozo = norm.slice(s.ini, s.fin);\n    let distintos = 0, apariciones = 0;\n    for (const t of usar) {\n      const n = trozo.split(t).length - 1;\n      if (n > 0) { distintos++; apariciones += Math.min(n, 5); }\n    }\n    let bonus = 0;\n    for (const n of articulos) {\n      const re = new RegExp('art(?:iculo|\\\\.)\\\\s*' + n + '(?![0-9])(\\\\s*[°º]?\\\\s*\\\\.?\\\\s*[-–—])?');\n      const r = re.exec(trozo);\n      if (r) bonus = Math.max(bonus, r[1] ? 100 : 5);\n    }\n    s.distintos = distintos;\n    s.score = bonus + distintos * 10 + apariciones;\n  }\n  segmentos.forEach((s, i) => { s.idx = i; });\n  const relevantes = segmentos.filter(s => s.score > 0 && !(esCas && s.idx === 0));\n  if (relevantes.length) {\n    const mejor = Math.max(...relevantes.map(s => s.distintos));\n    const minimo = Math.max(1, mejor - 2);\n    relevantes.sort((a, b) => b.score - a.score || a.ini - b.ini);\n    const PRIMARIO = esCas ? MAX_CHARS : Math.round(MAX_CHARS * 0.6);\n    const elegidosIdx = new Set();\n    const primarios = [];\n    let usados = 0;\n    // En casaciones va siempre la cabecera del documento: trae el enlace al PDF oficial del cuadernillo.\n    if (esCas && segmentos.length) { elegidosIdx.add(0); usados += segmentos[0].fin - segmentos[0].ini; }\n    for (const s of relevantes) {\n      if (s.score < 100 && s.distintos < minimo) continue;\n      if (primarios.length >= MAX_SEG || usados + (s.fin - s.ini) > PRIMARIO) continue;\n      primarios.push(s);\n      elegidosIdx.add(s.idx);\n      usados += s.fin - s.ini;\n    }\n    // Contexto: agrega el artículo anterior y el siguiente de cada pasaje elegido (las normas se leen en conjunto). Los fallos se leen solos.\n    for (const d of (esCas ? [] : [-1, 1, -2, 2])) {\n      for (const s of primarios) {\n        const v = segmentos[s.idx + d];\n        if (!v || elegidosIdx.has(v.idx) || usados + (v.fin - v.ini) > MAX_CHARS) continue;\n        elegidosIdx.add(v.idx);\n        usados += v.fin - v.ini;\n      }\n    }\n    const elegidos = [...elegidosIdx].map(i => segmentos[i]).sort((a, b) => a.ini - b.ini);\n    // Unir segmentos contiguos en un solo fragmento.\n    const fragmentos = [];\n    for (const s of elegidos) {\n      const ult = fragmentos[fragmentos.length - 1];\n      if (ult && s.ini <= ult.fin + 5) ult.fin = Math.max(ult.fin, s.fin); else fragmentos.push({ ini: s.ini, fin: s.fin });\n    }\n    const mensaje = esCas\n      ? 'Se muestran la cabecera del índice y los fallos que coinciden con la consulta. Son datos extraídos automáticamente: antes de citar un fallo, indica su número, sala y fecha de publicación y recomienda verificarlo en el PDF oficial de El Peruano (enlace en la cabecera). indice_del_documento lista los fallos de este cuadernillo.'\n      : 'Se muestran los artículos o pasajes que coinciden con la consulta, con sus artículos vecinos. Si falta un tema, revisa indice_del_documento y vuelve a llamar con el número de artículo (por ejemplo \"artículo 18\") o con otra palabra clave.';\n    const salida = { modo: 'fragmentos', consulta: prep.consulta, fragmentos: fragmentos.map(f => ({ desde: f.ini, texto: texto.slice(f.ini, f.fin).trim() })), mensaje };\n    if (indiceTexto) salida.indice_del_documento = indiceTexto;\n    return [{ json: Object.assign(base, salida) }];\n  }\n  return [{ json: Object.assign(base, { modo: 'sin_coincidencias', consulta: prep.consulta, mensaje: 'No se encontraron coincidencias en este documento. Prueba con otras palabras, el número de artículo o lee sin consulta. Inicio del documento:', texto: texto.slice(0, 1500) }) }];\n}\n\nconst fin = Math.min(total, desde + BLOQUE);\nreturn [{ json: Object.assign(base, { modo: 'bloque', desde, hay_mas: total > fin, siguiente_desde: fin, texto: texto.slice(desde, fin) }) }];\n"
+      }
+    },
+    {
+      "id": "d7946d25YOUR_ID",
+      "name": "Buscar informes SUNAT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2128,
+        1280
+      ],
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $('Preparar consultas').first().json.qBuscarInformes }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "6"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "caa38ef8YOUR_ID",
+      "name": "Buscar RTF del Tribunal Fiscal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        1280
+      ],
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $('Preparar consultas').first().json.qBuscarRtf }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8ada6e55YOUR_ID",
+      "name": "Buscar casaciones El Peruano",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2352,
+        1280
+      ],
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $('Preparar consultas').first().json.qBuscarCasaciones }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "071f1feaYOUR_ID",
+      "name": "Buscar R.S. de SUNAT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2296,
+        1400
+      ],
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $('Preparar consultas').first().json.qBuscarRs }}"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Entrada desde MCP": {
+      "main": [
+        [
+          {
+            "node": "Listar carpetas nivel 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar carpetas nivel 1": {
+      "main": [
+        [
+          {
+            "node": "Listar carpetas nivel 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar carpetas nivel 2": {
+      "main": [
+        [
+          {
+            "node": "Preparar consultas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consultas": {
+      "main": [
+        [
+          {
+            "node": "Según acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según acción": {
+      "main": [
+        [
+          {
+            "node": "Listar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Obtener metadatos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta acción inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar documentos": {
+      "main": [
+        [
+          {
+            "node": "Respuesta listar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar documentos": {
+      "main": [
+        [
+          {
+            "node": "Buscar informes SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener metadatos": {
+      "main": [
+        [
+          {
+            "node": "¿Está dentro de la base?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Está dentro de la base?": {
+      "main": [
+        [
+          {
+            "node": "Según tipo de archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta acceso denegado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Según tipo de archivo": {
+      "main": [
+        [
+          {
+            "node": "Exportar Google Doc como texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar archivo de texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta formato no soportado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exportar Google Doc como texto": {
+      "main": [
+        [
+          {
+            "node": "Respuesta leer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar PDF": {
+      "main": [
+        [
+          {
+            "node": "Extraer texto del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto del PDF": {
+      "main": [
+        [
+          {
+            "node": "Respuesta leer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar archivo de texto": {
+      "main": [
+        [
+          {
+            "node": "Respuesta leer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar informes SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Buscar RTF del Tribunal Fiscal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar casaciones El Peruano": {
+      "main": [
+        [
+          {
+            "node": "Respuesta buscar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar RTF del Tribunal Fiscal": {
+      "main": [
+        [
+          {
+            "node": "Buscar R.S. de SUNAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar R.S. de SUNAT": {
+      "main": [
+        [
+          {
+            "node": "Buscar casaciones El Peruano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

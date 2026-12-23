@@ -1,0 +1,500 @@
+{
+  "name": "LI Agentes 4 · Rendimiento que avisa al Redactor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "a1ba622cYOUR_ID",
+      "name": "Cada día 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -464,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "estado",
+              "keyValue": "publicado"
+            },
+            {
+              "keyName": "rendimiento_revisado",
+              "condition": "isFalse"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "d162349dYOUR_ID",
+      "name": "Leer posts publicados sin revisar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -192,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.publicar_en && DateTime.fromISO($json.publicar_en) <= $now.minus({ hours: 48 }) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "baae43f8YOUR_ID",
+      "name": "Publicados hace 48 h o más",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "uj",
+              "name": "url_director",
+              "value": "https://www.linkedin.com/in/REEMPLAZAR-perfil-de-director",
+              "type": "string"
+            },
+            {
+              "id": "ua",
+              "name": "url_academy",
+              "value": "https://www.linkedin.com/company/REEMPLAZAR-pagina-academia",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "25a057ceYOUR_ID",
+      "name": "URLs de las cuentas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        144
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('URLs de las cuentas').first().json;\nconst norm = s => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst slug = u => norm(u).split('?')[0].replace(/\\/$/, '').split('/').pop();\nconst publicos = $input.all().map(i => i.json).filter(p => p.linkedinUrl).map(p => {\n  const e = p.engagement || {};\n  const r = Number(e.likes || 0), c = Number(e.comments || 0), s = Number(e.shares || 0);\n  const autorUrl = norm((p.author && p.author.linkedinUrl) || '');\n  const cuenta = autorUrl.includes(slug(cfg.url_director)) ? 'Director' : (autorUrl.includes(slug(cfg.url_academy)) ? 'Academia' : '');\n  return { cuenta, url: p.linkedinUrl, inicio: norm(p.content).slice(0, 60), interaccion: r + c * 2 + s * 3, r, c, s };\n});\nconst mediana = arr => { if (!arr.length) return 0; const o = [...arr].sort((a, b) => a - b); const m = Math.floor(o.length / 2); return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };\nconst medias = { 'Director': mediana(publicos.filter(p => p.cuenta === 'Director').map(p => p.interaccion)), 'Academia': mediana(publicos.filter(p => p.cuenta === 'Academia').map(p => p.interaccion)) };\nconst salida = [];\nfor (const it of $('Publicados hace 48 h o más').all()) {\n  const post = it.json;\n  const inicio = norm(post.texto).slice(0, 60);\n  const p = publicos.find(x => x.inicio && inicio && (x.inicio.startsWith(inicio.slice(0, 40)) || inicio.startsWith(x.inicio.slice(0, 40))));\n  if (!p) continue;\n  const media = Math.max(1, medias[post.cuenta] || 1);\n  const veces = Math.round((p.interaccion / media) * 10) / 10;\n  let problema, recomendacion, aviso = false;\n  if (veces < 0.5) {\n    aviso = true;\n    problema = 'Rindió ' + veces + 'x la media de la cuenta (' + p.r + ' reacciones, ' + p.c + ' comentarios). Gancho: \"' + post.gancho + '\"';\n    recomendacion = 'El gancho no generó clic en \"ver más\". Próximo post: abre con un error concreto o una cifra verificada en la primera línea y una pregunta más específica al final.';\n  } else if (veces >= 2) {\n    aviso = true;\n    problema = 'Rindió ' + veces + 'x la media de la cuenta (' + p.r + ' reacciones, ' + p.c + ' comentarios).';\n    recomendacion = 'Funcionó muy bien: repetir el tipo de gancho y el formato ' + post.formato + '. Gancho: \"' + post.gancho + '\"';\n  } else {\n    problema = 'Rendimiento normal: ' + veces + 'x la media de la cuenta.';\n    recomendacion = 'Mantener la estructura; probar un gancho más específico para superar 2x.';\n  }\n  salida.push({ json: { post_id: post.post_id, cuenta: post.cuenta, formato: post.formato, gancho_usado: post.gancho, interaccion: p.interaccion, media_cuenta: media, veces_media: veces, problema, recomendacion, aviso, url: p.url, fecha: $now.toISO() } });\n}\nreturn salida;"
+      },
+      "id": "0b04b21bYOUR_ID",
+      "name": "Comparar con la media de la cuenta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Mtk2Hx8VHJ53xiTX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "post_id": "={{ $json.post_id }}",
+            "cuenta": "={{ $json.cuenta }}",
+            "formato": "={{ $json.formato }}",
+            "gancho_usado": "={{ $json.gancho_usado }}",
+            "interaccion": "={{ $json.interaccion }}",
+            "media_cuenta": "={{ $json.media_cuenta }}",
+            "veces_media": "={{ $json.veces_media }}",
+            "problema": "={{ $json.problema }}",
+            "recomendacion": "={{ $json.recomendacion }}",
+            "fecha": "={{ $json.fecha }}"
+          },
+          "schema": [
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cuenta",
+              "displayName": "cuenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "formato",
+              "displayName": "formato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gancho_usado",
+              "displayName": "gancho_usado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "interaccion",
+              "displayName": "interaccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "media_cuenta",
+              "displayName": "media_cuenta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "veces_media",
+              "displayName": "veces_media",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "problema",
+              "displayName": "problema",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recomendacion",
+              "displayName": "recomendacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ceefdba5YOUR_ID",
+      "name": "Guardar aprendizaje para el Redactor",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        992,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vIVFHnujp9SSSUkN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "post_id",
+              "keyValue": "={{ $('Comparar con la media de la cuenta').item.json.post_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rendimiento_revisado": true
+          },
+          "schema": [
+            {
+              "id": "rendimiento_revisado",
+              "displayName": "rendimiento_revisado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "906ecaaaYOUR_ID",
+      "name": "Marcar rendimiento revisado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.aviso }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dd199a5bYOUR_ID",
+      "name": "Solo los muy bajos o muy altos",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "={{ $json.veces_media < 1 ? \"⚠️\" : \"🔥\" }} LinkedIn ({{ $json.cuenta }}): post a {{ $json.veces_media }}x la media",
+        "message": "=<p><b>Post:</b> <a href=\"{{ $json.url }}\">{{ $json.post_id }}</a> ({{ $json.cuenta }} · {{ $json.formato }})</p><p><b>Resultado:</b> {{ $json.problema }}</p><p><b>Lo que aplicará el Redactor:</b> {{ $json.recomendacion }}</p><p>Quedó guardado en <b>li_aprendizajes</b>.</p>",
+        "options": {
+          "YOUR_AIRTABLE_ID": false,
+          "senderName": "Agente Rendimiento LinkedIn"
+        }
+      },
+      "id": "87d8a1b8YOUR_ID",
+      "name": "Avisar al redactor",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        240
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Agente Rendimiento LinkedIn\nCada día a las 9:00, solo si hay posts publicados hace 48 h o más sin revisar, lee las **métricas públicas** de Director y Academia con Apify (sin iniciar sesión: cuenta segura).\n\nCompara cada post con la **media de su cuenta** del último mes, guarda el aprendizaje en **li_aprendizajes** (el Redactor lo lee) y avisa si quedó muy bajo (<0,5x) o muy alto (≥2x).\n\n⚠️ Completa las URLs en **URLs de las cuentas**.",
+        "height": 352,
+        "width": 656,
+        "color": 2
+      },
+      "id": "f2bb3690YOUR_ID",
+      "name": "Sticky Note 9b4849e8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -400
+      ]
+    },
+    {
+      "id": "6daf7f90YOUR_ID",
+      "name": "Leer métricas públicas de las cuentas",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        480,
+        144
+      ],
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "buIWk2uOUzTmcLsuB"
+        },
+        "customBody": "={{ JSON.stringify({ searchQueries: [\"\"], authorUrls: [$json.url_director, $json.url_academy], postedLimit: \"month\", sortBy: \"date\", maxPosts: 40, scrapeReactions: false, scrapeComments: false }) }}",
+        "timeout": 600,
+        "authentication": "apifyApi"
+      },
+      "credentials": {
+        "apifyApi": {
+          "name": "Tu credencial (apifyApi)"
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Cada día 9:00": {
+      "main": [
+        [
+          {
+            "node": "Leer posts publicados sin revisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer posts publicados sin revisar": {
+      "main": [
+        [
+          {
+            "node": "Publicados hace 48 h o más",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicados hace 48 h o más": {
+      "main": [
+        [
+          {
+            "node": "URLs de las cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comparar con la media de la cuenta": {
+      "main": [
+        [
+          {
+            "node": "Guardar aprendizaje para el Redactor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo los muy bajos o muy altos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar aprendizaje para el Redactor": {
+      "main": [
+        [
+          {
+            "node": "Marcar rendimiento revisado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo los muy bajos o muy altos": {
+      "main": [
+        [
+          {
+            "node": "Avisar al redactor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "URLs de las cuentas": {
+      "main": [
+        [
+          {
+            "node": "Leer métricas públicas de las cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer métricas públicas de las cuentas": {
+      "main": [
+        [
+          {
+            "node": "Comparar con la media de la cuenta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

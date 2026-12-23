@@ -1,0 +1,239 @@
+{
+  "name": "Listar Sheets (detección de respuestas vinculadas)",
+  "nodes": [
+    {
+      "id": "8bcdc5eaYOUR_ID",
+      "name": "Ejecutar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ff5c1246YOUR_ID",
+      "name": "Listar hojas SLS",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        500,
+        260
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "name",
+        "queryString": "",
+        "returnAll": true,
+        "filter": {
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.spreadsheet"
+          ],
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "cbc97bb1YOUR_ID",
+      "name": "Tag SLS",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "cuenta",
+              "value": "SLS",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "sheetName",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "sheetId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d63eb107YOUR_ID",
+      "name": "Unir hojas",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1020,
+        400
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "d9c0e286YOUR_ID",
+      "name": "Listar hojas Academia",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        500,
+        540
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "name",
+        "queryString": "",
+        "returnAll": true,
+        "filter": {
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.spreadsheet"
+          ],
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "61f7c2a5YOUR_ID",
+      "name": "Tag Academia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "cuenta",
+              "value": "Academia",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "sheetName",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "sheetId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ejecutar": {
+      "main": [
+        [
+          {
+            "node": "Listar hojas SLS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Listar hojas Academia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar hojas SLS": {
+      "main": [
+        [
+          {
+            "node": "Tag SLS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag SLS": {
+      "main": [
+        [
+          {
+            "node": "Unir hojas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar hojas Academia": {
+      "main": [
+        [
+          {
+            "node": "Tag Academia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Academia": {
+      "main": [
+        [
+          {
+            "node": "Unir hojas",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

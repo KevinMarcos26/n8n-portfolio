@@ -1,0 +1,545 @@
+{
+  "name": "Base Normativa · Mensual · RTF del Tribunal Fiscal",
+  "nodes": [
+    {
+      "id": "96350982YOUR_ID",
+      "name": "Desde la actualización mensual",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        272
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "prueba",
+              "type": "boolean"
+            },
+            {
+              "name": "listar",
+              "type": "boolean"
+            },
+            {
+              "name": "max",
+              "type": "number"
+            },
+            {
+              "name": "meses",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1b5fdd66YOUR_ID",
+      "name": "Buscar boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Busca los boletines mensuales del Tribunal Fiscal de los últimos meses (MEF los publica con algunas semanas de retraso).\n// El nombre del archivo cambia de mayúsculas según el mes, así que se prueban variantes y se valida que sea un PDF.\nconst e = $input.first().json || {};\nconst si = v => v === true || v === 'true';\nconst meses = Number(e.meses) > 0 ? Math.min(Number(e.meses), 12) : 4;\nconst J = 'https://www.mef.gob.pe/contenidos/tribu_fisc/jurisprude/boletines/compedio/';\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst NOMBRES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', ['Setiembre', 'Septiembre'], 'Octubre', 'Noviembre', 'Diciembre'];\nconst T0 = Date.now(), LIMITE = 45000;\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst lima = new Date(Date.now() - 5 * 3600 * 1000);\nlet y = lima.getUTCFullYear(), m = lima.getUTCMonth();\nconst boletines = [], probados = [], avisos = [];\nlet bloqueado = false;\nfor (let k = 0; k < meses && !bloqueado; k++) {\n  const bases = [].concat(NOMBRES[m]);\n  const variantes = [];\n  for (const b of bases) variantes.push(b, b.toLowerCase(), b.toUpperCase());\n  let hallado = null;\n  for (const v of variantes) {\n    if (Date.now() - T0 > LIMITE - 4000) { avisos.push('se acabó el tiempo de búsqueda; quedaron meses sin revisar'); bloqueado = true; break; }\n    const archivo = y + '/' + v + '-' + y + '.pdf';\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url: J + archivo, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, timeout: 15000, headers: { 'User-Agent': UA, Range: 'bytes=0-1023' } });\n      const buf = Buffer.from(r.body || []);\n      const ini = buf.slice(0, 1024).toString('latin1');\n      probados.push(archivo + ' → ' + r.statusCode + (ini.startsWith('%PDF') ? ' PDF' : ''));\n      if ((r.statusCode === 200 || r.statusCode === 206) && ini.startsWith('%PDF')) { hallado = archivo; break; }\n      if (/incapsula|_Incap_|Request unsuccessful/i.test(ini)) { avisos.push('MEF pidió verificación anti-robots; no se insistió'); bloqueado = true; break; }\n    } catch (err) { probados.push(archivo + ' → ' + String(err.message || err).slice(0, 60)); }\n    await esperar(500);\n  }\n  if (hallado) boletines.push({ archivo: hallado, url: J + hallado, boletin: hallado.split('/')[1].replace('.pdf', '').replace(/-/g, ' ') });\n  m--; if (m < 0) { m = 11; y--; }\n}\nconst comun = { prueba: si(e.prueba), listar: si(e.listar), max: Number(e.max) > 0 ? Number(e.max) : 60 };\n// Siempre al menos un ítem, para que el bucle llegue al resumen aunque no haya boletines nuevos.\nconst items = boletines.length ? boletines : [{ archivo: '', url: '', boletin: '' }];\nreturn items.map(b => ({ json: Object.assign({}, comun, b, { probados, avisos }) }));\n"
+      }
+    },
+    {
+      "id": "bda70605YOUR_ID",
+      "name": "Juntar boletines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Une lo sacado de cada boletín (el bucle entrega un ítem por boletín).\nreturn [{ json: { leidos: $input.all().map(x => x.json) } }];\n"
+      }
+    },
+    {
+      "id": "89939823YOUR_ID",
+      "name": "Listar RTF guardadas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "'YOUR_ID' in parents and trashed = false"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken, files(name)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 40,
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "6dbfa214YOUR_ID",
+      "name": "Elegir RTF nuevas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Elige las RTF citadas en los boletines que aún no están en la carpeta \"RTF Tribunal Fiscal\".\nconst p = $('Buscar boletines').first().json;\nconst leidos = $('Juntar boletines').first().json.leidos || [];\nconst CARPETA = 'YOUR_ID', TANDA = 20;\nconst guardadas = new Set();\nfor (const it of $input.all()) for (const f of (it.json.files || [])) { const g = String(f.name || '').match(/^RTF (\\S+)/); if (g) guardadas.add(g[1]); }\nconst limpiar = s => s.replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst todas = new Map(), errores = [], por_boletin = {};\nfor (const b of leidos) {\n  if (!b.boletin) continue;\n  por_boletin[b.boletin] = (b.rtf || []).length;\n  if (b.error) errores.push(b.boletin + ': ' + b.error);\n  for (const r of (b.rtf || [])) if (!todas.has(r.codigo)) todas.set(r.codigo, Object.assign({ boletin: b.boletin }, r));\n}\nconst nuevas = [], yaEstaban = [];\nlet antiguas = 0;\nfor (const r of todas.values()) {\n  if (Number(r.anio) < 2015) { antiguas++; continue; }\n  if (guardadas.has(r.codigo)) { yaEstaban.push(r.codigo); continue; }\n  nuevas.push(r);\n}\nconst van = nuevas.slice(0, p.max).map(r => {\n  let titulo = (r.tema ? r.tema + ' - ' : '') + r.sumilla;\n  titulo = titulo.replace(/^\\d{1,2}\\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/^[IVX]{1,4}\\.\\s+/, '');\n  if (titulo.length > 140) titulo = titulo.slice(0, 140).replace(/\\s+\\S*$/, '') + '…';\n  const url = 'https://www.mef.gob.pe/contenidos/tribu_fisc/Tribunal_Fiscal/PDFS/' + r.anio + '/' + r.sala + '/' + r.anio + '_' + r.sala + '_' + r.numero + '.pdf';\n  const descripcion = ('Fecha: ' + r.fecha + ' | Tema: ' + (r.tema || '-') + ' | Sumilla: ' + (r.sumilla || '-') + ' | Resumen del boletín ' + r.boletin + ': ' + r.resumen).slice(0, 1800) + ' | Fuente oficial: ' + url + ' | Texto obtenido por OCR del PDF escaneado.';\n  return { nombre: limpiar('RTF ' + r.codigo + ' - ' + (titulo || 'Tribunal Fiscal')), url, formato: 'ocr', carpeta: CARPETA, descripcion };\n});\nconst resumen = {\n  boletines_revisados: por_boletin, boletines_probados: p.probados, avisos: p.avisos, rtf_citadas: todas.size,\n  ya_estaban: yaEstaban.length, anteriores_a_2015: antiguas, nuevas: nuevas.length, van_ahora: van.length,\n  quedan_para_el_proximo_mes: nuevas.length - van.length, errores_de_lectura: errores\n};\nconst tandas = [];\nfor (let i = 0; i < van.length; i += TANDA) tandas.push(van.slice(i, i + TANDA));\nif (!tandas.length) tandas.push([]);\nreturn tandas.map((docs, i) => ({ json: { docs, prueba: p.prueba, etiqueta: 'RTF ' + (i + 1) + '/' + tandas.length, resumen: i === 0 ? resumen : undefined, nombres: i === 0 ? van.map(d => d.nombre) : undefined } }));\n"
+      }
+    },
+    {
+      "id": "1cec754fYOUR_ID",
+      "name": "¿Solo listar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Buscar boletines').first().json.listar === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "17d937eaYOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst juntarGuardado = (salidas) => {\n  const r = { por_estado: {}, guardados: [], se_guardarian: [], errores: [], avisos: [] };\n  for (const g of salidas) {\n    if (g.error) { r.errores.push({ nombre: '(tanda completa)', motivo: String(g.error.message || JSON.stringify(g.error)).slice(0, 200) }); continue; }\n    for (const [k, v] of Object.entries(g.por_estado || {})) r.por_estado[k] = (r.por_estado[k] || 0) + v;\n    r.guardados.push(...(g.guardados || []));\n    r.se_guardarian.push(...(g.se_guardarian || []));\n    r.errores.push(...(g.errores || []));\n    r.avisos.push(...(g.avisos || []));\n  }\n  return r;\n};\n\nconst p = $('Buscar boletines').first().json;\nconst e = $('Elegir RTF nuevas').first().json;\nlet salidas = null;\ntry { salidas = $('Guardar documentos').all().map(x => x.json); } catch (err) { salidas = null; }\nconst out = { paso: 'RTF', prueba: p.prueba, solo_listar: p.listar, deteccion: e.resumen };\nif (p.listar) out.se_cargarian = e.nombres;\nif (salidas) Object.assign(out, juntarGuardado(salidas));\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "f0bbb894YOUR_ID",
+      "name": "Guardar documentos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        80
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ctqnepU3tf2vKRXL"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "docs": "={{ $json.docs }}",
+            "prueba": "={{ $json.prueba }}",
+            "etiqueta": "={{ $json.etiqueta }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "docs",
+              "displayName": "docs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array"
+            },
+            {
+              "id": "prueba",
+              "displayName": "prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "etiqueta",
+              "displayName": "etiqueta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5494831cYOUR_ID",
+      "name": "Descargar boletín",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Descarga UN boletín por partes de 1 MB (MEF corta las descargas completas) y lo deja como archivo para leer su texto.\nconst b = $input.first().json || {};\nif (!b.url) return [{ json: { boletin: '', error: 'sin boletín' } }];\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst T0 = Date.now(), LIMITE = 45000, PARTE = 1048576;\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst partes = []; let desde = 0, total = null, fallos = 0, ultimo = '';\ntry {\n  while (true) {\n    if (Date.now() - T0 > LIMITE - 6000) throw new Error('el boletín no terminó de bajar a tiempo');\n    if (fallos >= 5) throw new Error(ultimo || 'no se pudo descargar');\n    try {\n      const r = await this.helpers.httpRequest({ method: 'GET', url: b.url, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, timeout: 30000, headers: { 'User-Agent': UA, Range: 'bytes=' + desde + '-' + (desde + PARTE - 1) } });\n      const st = r.statusCode || 0, buf = Buffer.from(r.body || []);\n      if (st === 206) {\n        const mm = String((r.headers || {})['content-range'] || '').match(/\\/(\\d+)\\s*$/);\n        if (mm) total = Number(mm[1]);\n        partes.push(buf); desde += buf.length;\n        if (!buf.length || (total !== null ? desde >= total : buf.length < PARTE)) break;\n      } else if (st === 200) { partes.length = 0; partes.push(buf); break; }\n      else throw new Error('HTTP ' + st);\n    } catch (err) { fallos++; ultimo = String(err.message || err).slice(0, 120); await esperar(3000 * fallos); }\n  }\n  const pdf = Buffer.concat(partes);\n  if (!pdf.slice(0, 5).toString('latin1').startsWith('%PDF')) throw new Error('MEF no devolvió un PDF');\n  return [{ json: { boletin: b.boletin, url: b.url, bytes: pdf.length }, binary: { data: { data: pdf.toString('base64'), mimeType: 'application/pdf', fileName: b.archivo.replace('/', '_'), fileExtension: 'pdf' } } }];\n} catch (err) {\n  return [{ json: { boletin: b.boletin, url: b.url, error: String(err.message || err) } }];\n}\n"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1dc0208eYOUR_ID",
+      "name": "Leer texto del boletín",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "95aca528YOUR_ID",
+      "name": "Sacar RTF del boletín",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Saca de UN boletín las RTF que cita: número, fecha, tema, sumilla y resumen (mismo criterio del cargador de RTF).\n// Devuelve un solo ítem liviano (sin el texto completo) para que el bucle acumule poco.\nconst d = $('Descargar boletín').first().json || {};\nconst t = String(($input.first().json || {}).text || '').replace(/\\r/g, '');\nif (!d.boletin) return [{ json: { boletin: '', rtf: [], error: '' } }];\nif (d.error || !t) return [{ json: { boletin: d.boletin, rtf: [], error: d.error || 'no se pudo leer el texto del boletín' } }];\nconst RE = /RTF\\s*(?:N[^\\d\\n]{0,4})?\\s*(\\d{3,6})\\s*-\\s*(\\d{1,2}|[A-Z])\\s*-\\s*((?:19|20)\\d\\d)\\s*\\(\\s*(\\d{1,2}\\s*\\/\\s*\\d{1,2}\\s*\\/\\s*\\d{4})\\s*\\)/g;\nconst ms = [...t.matchAll(RE)];\nconst vistos = new Map();\nfor (let k = 0; k < ms.length; k++) {\n  const m = ms[k];\n  const numero = String(Number(m[1])).padStart(5, '0');\n  const sala = /^\\d+$/.test(m[2]) ? String(Number(m[2])) : m[2];\n  const anio = m[3];\n  const codigo = numero + '-' + sala + '-' + anio;\n  if (vistos.has(codigo)) continue;\n  const ini = k > 0 ? ms[k - 1].index + ms[k - 1][0].length : 0;\n  let antes = t.slice(ini, m.index);\n  const corte = Math.max(antes.lastIndexOf('.pdf'), antes.search(/Resoluci[óo]n\\s*:[^\\n]*$/));\n  if (corte >= 0) antes = antes.slice(corte + 4);\n  const bloques = antes.split(/\\n\\s*\\n/).map(x => x.replace(/\\s+/g, ' ').trim()).filter(x => x && !/^\\d{1,3}$/.test(x) && !/^https?:/i.test(x) && !/^Resoluci[óo]n\\s*:?$/i.test(x));\n  let sumilla = bloques.length ? bloques[bloques.length - 1] : '';\n  const tema = bloques.length > 1 && bloques[bloques.length - 2].length <= 90 ? bloques[bloques.length - 2] : '';\n  if (sumilla.length > 400) sumilla = sumilla.slice(-400);\n  const fin = k + 1 < ms.length ? ms[k + 1].index : t.length;\n  let resumen = t.slice(m.index + m[0].length, fin);\n  const cut = resumen.search(/Resoluci[óo]n\\s*:/);\n  if (cut >= 0) resumen = resumen.slice(0, cut);\n  resumen = resumen.replace(/\\s+/g, ' ').trim().slice(0, 1500);\n  vistos.set(codigo, { codigo, anio, sala, numero, fecha: m[4].replace(/\\s+/g, ''), tema, sumilla, resumen });\n}\nreturn [{ json: { boletin: d.boletin, rtf: [...vistos.values()], error: vistos.size ? '' : 'el boletín no cita RTF reconocibles (¿cambió el formato?)' } }];\n"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "731a6700YOUR_ID",
+      "name": "Esperar 10 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        272
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 10,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "59054d72YOUR_ID",
+      "name": "De a un boletín",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "d2a15428YOUR_ID",
+      "name": "Probar a mano (solo lista)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "83f11e53YOUR_ID",
+      "name": "Datos de prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Prueba a mano: solo lista lo que se cargaría (no descarga ni guarda nada).\nreturn [{ json: { prueba: true, listar: true } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Desde la actualización mensual": {
+      "main": [
+        [
+          {
+            "node": "Buscar boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar boletines": {
+      "main": [
+        [
+          {
+            "node": "De a un boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar boletines": {
+      "main": [
+        [
+          {
+            "node": "Listar RTF guardadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar RTF guardadas": {
+      "main": [
+        [
+          {
+            "node": "Elegir RTF nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir RTF nuevas": {
+      "main": [
+        [
+          {
+            "node": "¿Solo listar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Solo listar?": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guardar documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar documentos": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar boletín": {
+      "main": [
+        [
+          {
+            "node": "Leer texto del boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer texto del boletín": {
+      "main": [
+        [
+          {
+            "node": "Sacar RTF del boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sacar RTF del boletín": {
+      "main": [
+        [
+          {
+            "node": "Esperar 10 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 10 s": {
+      "main": [
+        [
+          {
+            "node": "De a un boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a un boletín": {
+      "main": [
+        [
+          {
+            "node": "Juntar boletines",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar boletín",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar a mano (solo lista)": {
+      "main": [
+        [
+          {
+            "node": "Datos de prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de prueba": {
+      "main": [
+        [
+          {
+            "node": "Buscar boletines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

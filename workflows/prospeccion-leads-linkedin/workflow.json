@@ -1,0 +1,851 @@
+{
+  "name": "Prospección Leads Linkedin",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        320
+      ],
+      "id": "ebf2ffcdYOUR_ID",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.url }}",
+              "rightValue": "linkedin.com/in/",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        320
+      ],
+      "id": "6620d796YOUR_ID",
+      "name": "2. Filtrar solo LinkedIn"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  const rawTitle = item.json.title || '';\n  const rawUrl = item.json.url || '';\n  const snippet = item.json.snippet || '';\n\n  // Limpiar sufijo \" - LinkedIn\"\n  const cleanTitle = rawTitle.replace(/\\s*-\\s*LinkedIn\\s*$/i, '').trim();\n  \n  // Separar nombre y titular/cargo por guión o barra\n  const parts = cleanTitle.split(/\\s*[-|–]\\s*/);\n  const nombreCompleto = parts[0]?.trim() || '';\n  const primerNombre = nombreCompleto.split(' ')[0] || '';\n  const titular = parts.slice(1).join(' | ').trim() || '';\n\n  // Limpiar parámetros raros de la URL\n  const cleanUrl = rawUrl.split('?')[0];\n\n  results.push({\n    json: {\n      primerNombre: primerNombre,\n      nombreCompleto: nombreCompleto,\n      cargoTitular: titular,\n      resumen: snippet,\n      linkedinUrl: cleanUrl\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        320
+      ],
+      "id": "46bd3224YOUR_ID",
+      "name": "3. Limpiar Nombre y Cargo"
+    },
+    {
+      "parameters": {
+        "resource": "Actor tasks",
+        "operation": "Run task and get dataset",
+        "actorTaskId": {
+          "__rl": true,
+          "value": "j0RI4yReZGL2SfycN",
+          "mode": "list"
+        },
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        320
+      ],
+      "id": "2d35d180YOUR_ID",
+      "name": "Run task and get dataset",
+      "executeOnce": true,
+      "credentials": {
+        "apifyOAuth2Api": {
+          "name": "Tu credencial (apifyOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "linkedinUrl": "={{ $json.linkedinUrl }}",
+            "primerNombre": "={{ $json.primerNombre }}",
+            "nombreCompleto": "={{ $json.nombreCompleto }}",
+            "cargoTitular": "={{ $json.cargoTitular }}",
+            "estado": "Pendiente Waalaxy",
+            "fechaExtraccion": "={{ $now.setZone('America/Lima').toFormat('dd/MM/yyyy') }}"
+          },
+          "matchingColumns": [
+            "linkedinUrl"
+          ],
+          "schema": [
+            {
+              "id": "linkedinUrl",
+              "displayName": "linkedinUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "primerNombre",
+              "displayName": "primerNombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nombreCompleto",
+              "displayName": "nombreCompleto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cargoTitular",
+              "displayName": "cargoTitular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fechaExtraccion",
+              "displayName": "fechaExtraccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        320
+      ],
+      "id": "3eea4f97YOUR_ID",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        320
+      ],
+      "id": "12554cadYOUR_ID",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "estado",
+              "lookupValue": "Pendiente Waalaxy"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        320
+      ],
+      "id": "c3b94ef3YOUR_ID",
+      "name": "Get row(s) in sheet",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c97e6caaYOUR_ID",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "Pendiente Waalaxy",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1232,
+        320
+      ],
+      "id": "9ded0c6dYOUR_ID",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "content": "YOUR_ID"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -736,
+        368
+      ],
+      "typeVersion": 1,
+      "id": "9cbfdc49YOUR_ID",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "prospectList": {
+          "__rl": true,
+          "value": "6ad667f65ad9795c6fee3bdd",
+          "mode": "list"
+        },
+        "campaign": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "prospects": {
+          "prospectValues": [
+            {
+              "url": "={{ $json.linkedinUrl }}",
+              "firstName": "={{ $json.primerNombre }}",
+              "lastName": "={{ $json.nombreCompleto }}",
+              "occupation": "={{ $json.cargoTitular }}",
+              "region": "Perú",
+              "customVariables": {
+                "customVariableValues": [
+                  {
+                    "label": "Fecha Extracción",
+                    "value": "={{ $json.fechaExtraccion }}"
+                  },
+                  {
+                    "label": "Nombre Completo",
+                    "value": "={{ $json.nombreCompleto }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "requestOptions": {}
+      },
+      "type": "@waapi/n8n-nodes-waalaxy.waalaxy",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        320
+      ],
+      "id": "39007b7eYOUR_ID",
+      "name": "Import",
+      "credentials": {
+        "waalaxyApi": {
+          "name": "Tu credencial (waalaxyApi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1456,
+        320
+      ],
+      "id": "ef907866YOUR_ID",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        320
+      ],
+      "id": "c69cc0d9YOUR_ID",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "Importado en Waalaxy",
+            "linkedinUrl": "={{ $('Loop Over Items').item.json.linkedinUrl }}"
+          },
+          "matchingColumns": [
+            "linkedinUrl"
+          ],
+          "schema": [
+            {
+              "id": "linkedinUrl",
+              "displayName": "linkedinUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "primerNombre",
+              "displayName": "primerNombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nombreCompleto",
+              "displayName": "nombreCompleto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cargoTitular",
+              "displayName": "cargoTitular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fechaExtraccion",
+              "displayName": "fechaExtraccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2128,
+        320
+      ],
+      "id": "66d33aeeYOUR_ID",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2352,
+        400
+      ],
+      "id": "6c4c49f8YOUR_ID",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        128
+      ],
+      "id": "4d90c71aYOUR_ID",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        624
+      ],
+      "id": "d366f635YOUR_ID",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "sendTo": "user@example.com",
+        "subject": "Nueva respuesta Propecto Linkedin",
+        "message": "=Respuesta de Prospecto de Lista de: {{ $json.body.prospectList }}\n\nNombre: {{ $json.body.firstName }}{{ $json.body.lastName }}\n\nEmail: {{ $json.body.linkedinEmail }}\n\nLinkedin: {{ $json.body.linkedinUrl }}\n\nMensaje: {{ $json.body.lastReplyDetected }}",
+        "options": {
+          "YOUR_AIRTABLE_ID": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        624
+      ],
+      "id": "fbad2518YOUR_ID",
+      "name": "Send a message",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Tu credencial (gmailOAuth2)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        336,
+        624
+      ],
+      "id": "e18fd0d0YOUR_ID",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 696406537,
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "linkedinUrl": "={{ $('Webhook').item.json.body.linkedinUrl }}",
+            "primerNombre": "={{ $('Webhook').item.json.body.firstName }}",
+            "nombreCompleto": "={{ $('Webhook').item.json.body.lastName }}",
+            "cargoTitular": "={{ $('Webhook').item.json.body.occupation }}",
+            "fechaExtraccion": "={{ $('Webhook').item.json.body.connectedAt }}",
+            "estado": "Respuesta de Lead"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "linkedinUrl",
+              "displayName": "linkedinUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "primerNombre",
+              "displayName": "primerNombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombreCompleto",
+              "displayName": "nombreCompleto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cargoTitular",
+              "displayName": "cargoTitular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fechaExtraccion",
+              "displayName": "fechaExtraccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        112,
+        624
+      ],
+      "id": "13f3746eYOUR_ID",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Run task and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Filtrar solo LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "3. Limpiar Nombre y Cargo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run task and get dataset": {
+      "main": [
+        [
+          {
+            "node": "2. Filtrar solo LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Limpiar Nombre y Cargo": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Import",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

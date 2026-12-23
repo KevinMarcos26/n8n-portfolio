@@ -1,0 +1,475 @@
+{
+  "name": "Base Normativa · Carga de informes SUNAT",
+  "nodes": [
+    {
+      "id": "58cf2e39YOUR_ID",
+      "name": "Iniciar carga (webhook de prueba)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "667ab09aYOUR_ID",
+      "name": "Años a cargar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Iniciar carga (webhook de prueba)').first().json.body || {};\nconst aduanas = body.tipo === 'aduanas';\nconst anios = Array.isArray(body.anios) ? body.anios.map(Number).filter(a => a >= 2015 && a <= 2026) : [];\nif (!anios.length) throw new Error('Indica body.anios, por ejemplo {\"anios\":[2015]}.');\nconst urlIndice = a => aduanas\n  ? 'https://www.sunat.gob.pe/legislacion/oficiosAd/' + a + (a <= 2019 ? '/informes/indinf.htm' : '/indinf.htm')\n  : 'https://www.sunat.gob.pe/legislacion/oficios/' + a + '/indcor.htm';\nreturn anios.map(a => ({ json: { anio: a, url: urlIndice(a), tipo: aduanas ? 'aduanas' : 'tributario' } }));"
+      }
+    },
+    {
+      "id": "b9352c0eYOUR_ID",
+      "name": "Descargar índice anual",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "617537eeYOUR_ID",
+      "name": "Leer índice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CARPETA = 'YOUR_ID';\nconst body = $('Iniciar carga (webhook de prueba)').first().json.body || {};\nconst EXCLUIR = ['000107-2025-SUNAT'].concat(Array.isArray(body.omitir) ? body.omitir.map(String) : []);\nconst solo = Array.isArray(body.solo) ? body.solo.map(String) : [];\nconst ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', uuml: 'ü', deg: '°', ordm: 'º', ordf: 'ª', ldquo: '“', rdquo: '”', rsquo: '’', lsquo: '‘', ndash: '–', mdash: '—', hellip: '…', iquest: '¿' };\nfunction limpiar(s) {\n  return s\n    .replace(/<\\/p>/gi, ' ').replace(/<br\\s*\\/?>/gi, ' ').replace(/<[^>]+>/g, ' ')\n    .replace(/&#(\\d+);/g, function (m, n) { return String.fromCharCode(Number(n)); })\n    .replace(/&([a-zA-Z]+);/g, function (m, n) { return ENT[n] !== undefined ? ENT[n] : m; })\n    .replace(/\\s+/g, ' ').trim();\n}\nfunction numeroOficial(texto) {\n  const m = texto.match(/^(informe|carta|oficio)\\s*n[^\\d]*(.+)$/i);\n  if (!m) return null;\n  const tipo = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();\n  const cuerpo = m[2].replace(/\\s*-\\s*/g, '-').replace(/\\s*\\/\\s*/g, '/').replace(/\\s+/g, '').toUpperCase().replace(/^0+(\\d{6})-/, '$1-');\n  return { tipo, cuerpo };\n}\nconst hoy = new Date().toISOString().slice(0, 10);\nconst salida = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const origen = $('Años a cargar').itemMatching(i).json;\n  const anio = Number(origen.anio);\n  const aduanas = origen.tipo === 'aduanas';\n  const dir = origen.url.replace(/[^\\/]+$/, '');\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  let html = buf.toString('utf8');\n  if (html.includes('�')) html = buf.toString('latin1');\n  const filas = html.match(/<tr[\\s\\S]*?<\\/tr>/gi) || [];\n  const vistos = new Set();\n  for (const fila of filas) {\n    const enlace = fila.match(/href=\"([^\"]+\\.pdf)\"[^>]*>([\\s\\S]*?)<\\/a>/i);\n    if (!enlace) continue;\n    const href = enlace[1].trim();\n    let url;\n    if (/^https?:/i.test(href)) url = href;\n    else if (href.startsWith('../')) url = dir.replace(/[^\\/]+\\/$/, '') + href.slice(3);\n    else url = dir + href.replace(/^\\.\\//, '');\n    if (!url.includes('/' + anio + '/')) continue;\n    if (vistos.has(url)) continue;\n    vistos.add(url);\n    const num = numeroOficial(limpiar(enlace[2]));\n    if (!num) continue;\n    if (EXCLUIR.some(function (x) { return num.cuerpo.includes(x); })) continue;\n    if (solo.length && !solo.some(function (s) { return num.cuerpo.includes(s); })) continue;\n    const celdas = (fila.match(/<td[\\s\\S]*?<\\/td>/gi) || []).map(limpiar);\n    const conclusion = (celdas[1] || '').trim();\n    const fecha = (celdas[2] || '').trim();\n    let resumen = conclusion.replace(/^\\d+[.)]\\s*/, '').replace(/^Se emite opinión legal,?\\s*(en el sentido (de )?que,?\\s*)?/i, '');\n    if (resumen.length > 110) resumen = resumen.slice(0, 110).replace(/\\s+\\S*$/, '') + '…';\n    const prefijo = num.tipo + ' SUNAT ' + (aduanas ? 'Aduanas ' : '');\n    const nombre = (prefijo + num.cuerpo.replace(/\\//g, '-') + (resumen ? ' - ' + resumen : ''))\n      .replace(/[\\\\:*?\"<>|\\/]/g, ' ').replace(/\\s+/g, ' ').trim();\n    salida.push({\n      json: {\n        anio, aduanas, tipo: num.tipo, numero: num.tipo + ' N.° ' + num.cuerpo, conclusion, fecha, url,\n        nombre, carpeta: CARPETA, descargado: hoy, indice: origen.url\n      },\n      pairedItem: { item: i }\n    });\n  }\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "2d253bfcYOUR_ID",
+      "name": "Subir informe a la carpeta",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        80
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $json.nombre }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "9e1f4c9bYOUR_ID",
+      "name": "Armar índice del año",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $('Iniciar carga (webhook de prueba)').first().json.body || {};\nconst solo = Array.isArray(body.solo) ? body.solo : [];\nif (body.indices === false || solo.length) return [];\nconst TRIBUTARIO = 'YOUR_ID';\nconst porAnio = {};\nfor (const it of $input.all()) {\n  const r = it.json;\n  if (!r.aduanas && r.anio > 2021) continue;\n  (porAnio[r.anio] = porAnio[r.anio] || []).push(r);\n}\nconst salida = [];\nfor (const anio of Object.keys(porAnio).sort()) {\n  const lista = porAnio[anio];\n  const aduanas = lista[0].aduanas;\n  const titulo = (aduanas ? 'Informes SUNAT Aduanas - Índice ' : 'Informes SUNAT - Índice ') + anio + ' (número, conclusiones y fecha)';\n  const lineas = lista.map(function (r) {\n    return r.numero + (r.fecha ? ' (' + r.fecha + ')' : '') + '\\nConclusión: ' + (r.conclusion || 'ver el PDF') + '\\nPDF oficial: ' + r.url;\n  });\n  const texto = titulo + '\\n'\n    + 'Fuente oficial: ' + lista[0].indice + '\\n'\n    + 'Descargado: ' + lista[0].descargado + '\\n'\n    + 'Total: ' + lista.length + (aduanas ? ' informes de la Intendencia Nacional Jurídico Aduanera de SUNAT.\\n' : ' informes y cartas de la Intendencia Nacional Jurídica de SUNAT.\\n')\n    + 'El texto completo de cada uno está en la carpeta Tributario / Informes SUNAT.\\n'\n    + 'Valor: vinculan a los órganos de SUNAT (art. 94 del Código Tributario), no al Tribunal Fiscal ni al Poder Judicial. Cada informe interpreta las normas vigentes a su fecha; verificar si la norma o el criterio cambió después.\\n\\n'\n    + lineas.join('\\n\\n');\n  salida.push({ json: { nombre: titulo, carpeta: TRIBUTARIO, texto } });\n}\nreturn salida;"
+      }
+    },
+    {
+      "id": "461d39c4YOUR_ID",
+      "name": "Crear índice anual",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        320
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": "={{ $json.texto }}",
+        "name": "={{ $json.nombre }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.carpeta }}"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "63136641YOUR_ID",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "documento",
+              "value": "={{ $json.nombre ?? $json.numero ?? 'ver nodo de origen' }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "error",
+              "value": "={{ String($json.error?.message ?? JSON.stringify($json.error ?? $json)).replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').slice(0, 160) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04e819a1YOUR_ID",
+      "name": "Listar informes guardados",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        112,
+        460
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "trashed = false",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "YOUR_ID"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "92acdbbeYOUR_ID",
+      "name": "Solo los que faltan",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ !$('Listar informes guardados').all().some(it => { const n = String(it.json.name || '').replace(/\\.pdf$/i, ''); const k = $json.nombre.split(' - ')[0]; return n === k || n.startsWith(k + ' '); }) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ba1e633fYOUR_ID",
+      "name": "De a 3",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "c00ff844YOUR_ID",
+      "name": "Descargar por partes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Descarga cada PDF de SUNAT por partes de 256 KB (pedidos Range), con reintentos por parte.\n// SUNAT corta a mitad de archivo muchas descargas completas desde n8n (\"aborted\"); por partes llegan.\n// n8n corta el nodo de código a los 300 s: cada lote tiene un tope de 200 s y lo que no alcance queda para la próxima corrida.\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';\nconst TAM = 262144;\nconst MAX_FALLOS = 6;\nconst LIMITE_ARCHIVO_MS = 60000;\nconst LIMITE_LOTE_MS = 200000;\nconst esperar = ms => new Promise(r => setTimeout(r, ms));\nconst salida = [];\nconst items = $input.all();\nconst inicioLote = Date.now();\nconst quedaTiempo = () => Date.now() - inicioLote < LIMITE_LOTE_MS;\nfor (let i = 0; i < items.length; i++) {\n  const j = items[i].json;\n  if (!quedaTiempo()) { salida.push({ json: { ...j, ok: false, error: 'sin tiempo en este lote' }, pairedItem: { item: i } }); continue; }\n  const inicio = Date.now();\n  let partes = [];\n  let total = null, desde = 0, fallos = 0, pedidos = 0, ultimoError = '';\n  while ((total === null || desde < total) && Date.now() - inicio < LIMITE_ARCHIVO_MS && quedaTiempo()) {\n    pedidos++;\n    try {\n      const res = await this.helpers.httpRequest({\n        method: 'GET', url: j.url, encoding: 'arraybuffer', returnFullResponse: true, timeout: 20000,\n        headers: { 'User-Agent': UA, 'Range': 'bytes=' + desde + '-' + (desde + TAM - 1) },\n      });\n      const buf = Buffer.from(res.body);\n      if (!buf.length) throw new Error('respuesta vacía');\n      const rango = String((res.headers || {})['content-range'] || '').match(/\\/(\\d+)\\s*$/);\n      if (rango) { total = Number(rango[1]); partes.push(buf); desde += buf.length; }\n      else { partes = [buf]; desde = buf.length; total = buf.length; }\n    } catch (e) {\n      fallos++;\n      ultimoError = String((e && e.message) || e).slice(0, 120);\n      if (fallos >= MAX_FALLOS) break;\n      await esperar(Math.min(2500 * fallos, 10000));\n    }\n  }\n  const datos = Buffer.concat(partes);\n  const esPdf = datos.slice(0, 5).toString('latin1') === '%PDF-';\n  const ms = Date.now() - inicio;\n  if (total !== null && desde >= total && esPdf) {\n    const binario = await this.helpers.prepareBinaryData(datos, j.nombre + '.pdf', 'application/pdf');\n    salida.push({ json: { ...j, ok: true, bytes: datos.length, pedidos, fallos, ms }, binary: { data: binario }, pairedItem: { item: i } });\n  } else {\n    salida.push({ json: { ...j, ok: false, error: ultimoError || (esPdf ? 'incompleto' : 'no es PDF'), bytes: datos.length, total, pedidos, fallos, ms }, pairedItem: { item: i } });\n  }\n  if (i < items.length - 1 && quedaTiempo()) await esperar(2000);\n}\nreturn salida;"
+      },
+      "notes": "SUNAT corta muchas descargas completas desde n8n (\"aborted\"). Aquí cada PDF se pide en partes de 256 KB (Range), con hasta 8 reintentos y 75 s por archivo.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "773718c6YOUR_ID",
+      "name": "Resumen de la carga",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -112
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Cuenta lo subido. Para saber cuáles faltan, ejecutar \"Base Normativa · Verificar informes SUNAT\".\nconst todos = $input.all();\nconst subidos = todos.filter(it => it.json.id && !it.json.error).length;\nconst errores = todos.filter(it => it.json.error).map(it => String(it.json.error).slice(0, 100));\nreturn [{ json: { procesados: todos.length, subidos, fallidos: todos.length - subidos, ejemplos_de_error: [...new Set(errores)].slice(0, 5) } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Años a cargar": {
+      "main": [
+        [
+          {
+            "node": "Descargar índice anual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar índice anual": {
+      "main": [
+        [
+          {
+            "node": "Leer índice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer índice": {
+      "main": [
+        [
+          {
+            "node": "Armar índice del año",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo los que faltan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar índice del año": {
+      "main": [
+        [
+          {
+            "node": "Crear índice anual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear índice anual": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar carga (webhook de prueba)": {
+      "main": [
+        [
+          {
+            "node": "Listar informes guardados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar informes guardados": {
+      "main": [
+        [
+          {
+            "node": "Años a cargar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo los que faltan": {
+      "main": [
+        [
+          {
+            "node": "De a 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De a 3": {
+      "main": [
+        [
+          {
+            "node": "Resumen de la carga",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descargar por partes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar por partes": {
+      "main": [
+        [
+          {
+            "node": "Subir informe a la carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir informe a la carpeta": {
+      "main": [
+        [
+          {
+            "node": "De a 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

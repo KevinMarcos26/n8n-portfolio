@@ -1,0 +1,224 @@
+{
+  "name": "🎙️ Transcribir audio (OpenAI)",
+  "nodes": [
+    {
+      "id": "4b27719eYOUR_ID",
+      "name": "Formulario de audio",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Transcribir audio",
+        "formDescription": "Sube un audio (nota de voz de WhatsApp, grabación de una reunión, entrevista, etc.) y en unos segundos verás el texto. Máximo 25 MB por archivo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Archivo de audio",
+              "fieldName": "audio",
+              "fieldType": "file",
+              "requiredField": true,
+              "multipleFiles": false,
+              "acceptFileTypes": ".mp3,.m4a,.wav,.ogg,.opus,.oga,.webm,.mp4,.mpeg,.mpga,.flac"
+            },
+            {
+              "fieldLabel": "Idioma del audio",
+              "fieldName": "idioma",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Español"
+                  },
+                  {
+                    "option": "Inglés"
+                  },
+                  {
+                    "option": "Portugués"
+                  }
+                ]
+              },
+              "defaultValue": "Español"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "your-webhook-path",
+          "buttonLabel": "Transcribir",
+          "YOUR_AIRTABLE_ID": false
+        }
+      }
+    },
+    {
+      "id": "efae041dYOUR_ID",
+      "name": "Revisar archivo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        208
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Revisa el archivo subido: formato que acepta OpenAI, tamaño (máx. 25 MB) e idioma elegido.\n// Los audios de WhatsApp (.opus / .oga) se renombran a .ogg, que es el mismo formato.\nconst item = $input.first();\nconst datos = item.json || {};\nconst bin = item.binary || {};\nconst clave = Object.keys(bin)[0];\nconst f = clave ? bin[clave] : null;\nconst IDIOMAS = { 'Español': 'es', 'Inglés': 'en', 'Portugués': 'pt' };\nconst idioma = IDIOMAS[String(datos.idioma || datos['Idioma del audio'] || '').trim()] || 'es';\nconst fallo = (error) => [{ json: { ok: false, error } }];\nif (!f) return fallo('No llegó ningún archivo. Vuelve a abrir el formulario y adjunta el audio.');\n\nlet nombre = String(f.fileName || 'audio');\nlet ext = (nombre.includes('.') ? nombre.split('.').pop() : '').toLowerCase();\nconst EQUIVALENTE = { opus: 'ogg', oga: 'ogg' };\nif (EQUIVALENTE[ext]) { nombre = nombre.replace(/\\.[^.]+$/, '') + '.' + EQUIVALENTE[ext]; ext = EQUIVALENTE[ext]; }\nconst ACEPTADOS = ['mp3', 'm4a', 'wav', 'ogg', 'webm', 'mp4', 'mpeg', 'mpga', 'flac'];\nif (!ACEPTADOS.includes(ext)) return fallo('El formato «.' + (ext || '?') + '» no se puede transcribir. Usa mp3, m4a, wav, ogg/opus (WhatsApp), webm, mp4 o flac.');\n\nconst bytes = (await this.helpers.getBinaryDataBuffer(0, clave)).length;\nconst mb = Math.round((bytes / 1048576) * 10) / 10;\nif (bytes > 25 * 1048576) return fallo('El archivo pesa ' + mb + ' MB y el máximo es 25 MB. Córtalo en partes o pásalo a mp3 con menor calidad.');\n\nconst tipos = { ogg: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', webm: 'audio/webm', mp4: 'video/mp4', flac: 'audio/flac', mpeg: 'audio/mpeg', mpga: 'audio/mpeg' };\nreturn [{\n  json: { ok: true, idioma, archivo: String(f.fileName || nombre), mb },\n  binary: { data: Object.assign({}, f, { fileName: nombre, fileExtension: ext, mimeType: tipos[ext] || f.mimeType }) },\n}];\n"
+      }
+    },
+    {
+      "id": "3eecdef6YOUR_ID",
+      "name": "¿Archivo válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        208
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "bbadabc0YOUR_ID",
+      "name": "Transcribir con OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "binaryPropertyName": "data",
+        "options": {
+          "language": "={{ $json.idioma }}",
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "name": "Tu credencial (openAiApi)"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "01f8ddfeYOUR_ID",
+      "name": "Armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        208
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Arma la página final: la transcripción lista para copiar, o el motivo si no se pudo\nconst p = $('Revisar archivo').first().json;\nconst r = $input.first().json || {};\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst caja = 'white-space:pre-wrap;text-align:left;background:#f7f7f9;border:1px solid #dcdce4;border-radius:8px;padding:14px;font-size:15px;line-height:1.55;max-height:60vh;overflow:auto';\nlet html, texto = '';\nif (!p.ok) {\n  html = '<h2>No se pudo transcribir</h2><p>' + esc(p.error) + '</p>';\n} else if (r.error || !String(r.text || '').trim()) {\n  const msg = typeof r.error === 'string' ? r.error : (r.error && (r.error.message || r.error.description)) || 'OpenAI no devolvió texto (¿el audio está en silencio?).';\n  html = '<h2>No se pudo transcribir</h2><p>' + esc(msg) + '</p><p style=\"color:#666\">Revisa que el audio se escuche bien y vuelve a intentarlo.</p>';\n} else {\n  texto = String(r.text).trim();\n  const palabras = texto.split(/\\s+/).filter(Boolean).length;\n  html = '<h2 style=\"margin-bottom:4px\">Transcripción lista</h2>'\n    + '<p style=\"color:#666;margin-top:0\">' + esc(p.archivo) + ' · ' + p.mb + ' MB · ' + palabras + ' palabras</p>'\n    + '<div style=\"' + caja + '\">' + esc(texto) + '</div>'\n    + '<p style=\"color:#666;font-size:13px\">Para copiarla, selecciona el texto con el mouse y usa Ctrl+C. Para otro audio, vuelve a abrir el enlace del formulario.</p>';\n}\nreturn [{ json: { html, texto, ok: !!texto } }];\n"
+      }
+    },
+    {
+      "id": "5c73a79fYOUR_ID",
+      "name": "Mostrar transcripción",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        752,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $json.html }}"
+      }
+    }
+  ],
+  "connections": {
+    "Formulario de audio": {
+      "main": [
+        [
+          {
+            "node": "Revisar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar archivo": {
+      "main": [
+        [
+          {
+            "node": "¿Archivo válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Archivo válido?": {
+      "main": [
+        [
+          {
+            "node": "Transcribir con OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribir con OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Armar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Mostrar transcripción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

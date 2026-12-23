@@ -1,0 +1,163 @@
+{
+  "name": "Sync Airtable-Sheets - Encuesta al Docente - Especializaciones (13c)",
+  "nodes": [
+    {
+      "id": "8a19c1edYOUR_ID",
+      "name": "Nuevo registro Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "triggerField": "Creado",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "95b6456fYOUR_ID",
+      "name": "Traer registro completo",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_ID"
+        },
+        "id": "={{ $json.id }}",
+        "authentication": "airtableOAuth2Api"
+      },
+      "credentials": {
+        "airtableOAuth2Api": {
+          "name": "Tu credencial (airtableOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "7253ff17YOUR_ID",
+      "name": "Mapear a Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r = $json.fields || $json;\nconst af = [\"Marca temporal\", \"Pregunta 1. ¿El docente demostró dominio del tema asignado?\", \"Pregunta 2. ¿El docente explicó los temas con claridad?\", \"Pregunta 3. ¿Respondió con solvencia las dudas planteadas?\", \"Pregunta 4. ¿Mostró puntualidad y profesionalismo durante el curso?\", \"Pregunta 5. ¿Entregó oportunamente los materiales?\", \"Pregunta 6. ¿El contenido fue pertinente, actualizado y aplicable?\", \"Pregunta 7. ¿Se cumplieron los temas establecidos?\", \"Pregunta 8. ¿El material proporcionado fue útil y bien organizado?\", \"Pregunta 9. ¿La metodología empleada fue adecuada al nivel del curso?\", \"Pregunta 10. ¿Me sentí satisfecho con la experiencia formativa en general?\", \"¿Qué destacarías del curso o del docente?\", \"¿Qué sugerencias de mejora propondrías?\"];\nconst qh = [\"Marca temporal\", \"Pregunta 1. \\n¿El docente demostró dominio del tema asignado?\", \"Pregunta 2. \\n¿El docente explicó los temas con claridad? \", \"Pregunta 3. \\n¿Respondió con solvencia las dudas planteadas?\", \"Pregunta 4.\\n¿Mostró puntualidad y profesionalismo durante el curso?\", \"Pregunta 5. \\n¿Entregó oportunamente los materiales?\", \"Pregunta 6. \\n¿El contenido fue pertinente, actualizado y aplicable?\", \"Pregunta 7. \\n¿Se cumplieron los temas establecidos?\", \"Pregunta 8. \\n¿El material proporcionado fue útil y bien organizado?\", \"Pregunta 9. \\n¿La metodología empleada fue adecuada al nivel del curso?       \", \"Pregunta 10. \\n¿Me sentí satisfecho con la experiencia formativa en general?           \", \"¿Qué destacarías del curso o del docente?           \", \"¿Qué sugerencias de mejora propondrías?           \"];\nconst out = {};\nout['categoria'] = \"Encuesta al Docente - Especializaciones\";\nout['cuenta'] = '';\nout['docente'] = (r['Docente'] !== undefined ? r['Docente'] : '');\nout['curso'] = '';\nout['tipo de curso'] = (r['tipo de curso'] !== undefined && r['tipo de curso'] !== '' ? r['tipo de curso'] : 'Especialización');\nout['formulario'] = \"Encuesta al Docente - Especializaciones (13c) (Airtable)\";\nout['formId'] = '';\nfor (let i=0;i<af.length;i++){ out[qh[i]] = (r[af[i]] !== undefined ? r[af[i]] : ''); }\nconst _c = (r['Creado'] !== undefined && r['Creado'] !== '') ? r['Creado'] : ($json.createdTime || '');\nif (!out['Marca temporal'] && _c) { try { out['Marca temporal'] = DateTime.fromISO(_c).setZone('America/Lima').toFormat('dd/MM/yyyy HH:mm:ss'); } catch (e) { out['Marca temporal'] = _c; } }\nout['airtable_id'] = $json.id || '';\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "dd318423YOUR_ID",
+      "name": "Escribir en pestaña",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Encuesta al Docente - Especializaciones (13c)"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Tu credencial (googleSheetsOAuth2Api)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Nuevo registro Airtable": {
+      "main": [
+        [
+          {
+            "node": "Traer registro completo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traer registro completo": {
+      "main": [
+        [
+          {
+            "node": "Mapear a Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapear a Sheet": {
+      "main": [
+        [
+          {
+            "node": "Escribir en pestaña",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}

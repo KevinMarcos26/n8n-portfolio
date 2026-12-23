@@ -1,0 +1,220 @@
+{
+  "name": "Base Normativa · Verificar índice de casaciones",
+  "nodes": [
+    {
+      "id": "a89cfd5cYOUR_ID",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "f2d4062aYOUR_ID",
+      "name": "Hojas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pedido: { hojas: {\"2015\": id, ...}, carpeta, esperados: [\"CA20150130\", ...] }. Solo lee.\nconst b = $('Iniciar').first().json.body || {};\nreturn Object.entries(b.hojas || {}).map(([anio, hoja]) => ({ json: { anio, hoja } }));"
+      }
+    },
+    {
+      "id": "d40e8212YOUR_ID",
+      "name": "Leer Cuadernillos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $json.hoja + '/values/Cuadernillos!A2:M2000' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "34ae9763YOUR_ID",
+      "name": "Leer columna Cuadernillo de Fallos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://sheets.googleapis.com/v4/spreadsheets/' + $('Hojas').item.json.hoja + '/values/Fallos!C2:C300000' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "17d7da3bYOUR_ID",
+      "name": "Listar Docs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"'\" + $('Iniciar').first().json.body.carpeta + \"' in parents and trashed = false\" }}"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(id,name,createdTime)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Tu credencial (googleDriveOAuth2Api)"
+        }
+      }
+    },
+    {
+      "id": "fd3eca2dYOUR_ID",
+      "name": "Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const hs = $('Hojas').all().map(i => i.json);\nconst cuad = $('Leer Cuadernillos').all();\nconst fal = $('Leer columna Cuadernillo de Fallos').all();\nconst lista = $('Listar Docs').first().json;\nconst docs = lista.files || [];\nconst esperados = $('Iniciar').first().json.body.esperados || [];\nconst porAnio = {};\nconst reg = {};\nconst filasPorCod = {};\nconst tot = { cuadernillos: 0, fallos: 0, fondo: 0, motivaciones: 0, sin_encabezado: 0, filas_en_fallos: 0 };\nhs.forEach((h, k) => {\n  const filas = (cuad[k] && cuad[k].json.values) || [];\n  const col = (fal[k] && fal[k].json.values) || [];\n  col.forEach(r => { const c = r[0] || '(vacío)'; filasPorCod[c] = (filasPorCod[c] || 0) + 1; });\n  const a = { cuadernillos: filas.length, fallos: 0, fondo: 0, motivaciones: 0, sin_encabezado: 0, filas_en_fallos: col.length };\n  filas.forEach(r => {\n    const c = r[0];\n    reg[c] = (reg[c] || []).concat([{ anio: h.anio, doc: r[8] || '', fallos: Number(r[4]) || 0 }]);\n    a.fallos += Number(r[4]) || 0; a.fondo += Number(r[5]) || 0; a.motivaciones += Number(r[6]) || 0; a.sin_encabezado += Number(r[7]) || 0;\n  });\n  porAnio[h.anio] = a;\n  Object.keys(tot).forEach(k2 => { tot[k2] += a[k2]; });\n});\nconst repetidosEnHoja = Object.keys(reg).filter(c => reg[c].length > 1);\nconst faltan = esperados.filter(c => !reg[c]);\nconst sobran = Object.keys(reg).filter(c => esperados.length && !esperados.includes(c));\nconst descuadres = Object.keys(reg).filter(c => (filasPorCod[c] || 0) !== reg[c].reduce((s, x) => s + x.fallos, 0)).map(c => ({ codigo: c, registradas: reg[c].reduce((s, x) => s + x.fallos, 0), filas: filasPorCod[c] || 0 }));\nconst filasSinRegistro = Object.keys(filasPorCod).filter(c => !reg[c]).map(c => ({ codigo: c, filas: filasPorCod[c] }));\nconst ids = new Set([].concat(...Object.values(reg)).map(x => x.doc));\nconst porNombre = {};\ndocs.forEach(d => { porNombre[d.name] = (porNombre[d.name] || []).concat([d.id]); });\nconst nombresRepetidos = Object.keys(porNombre).filter(n => porNombre[n].length > 1).map(n => ({ nombre: n, ids: porNombre[n] }));\nconst docsSinRegistro = docs.filter(d => !ids.has(d.id)).map(d => ({ id: d.id, nombre: d.name, creado: d.createdTime }));\nconst registradosSinDoc = Object.keys(reg).filter(c => reg[c].some(x => x.doc && !docs.find(d => d.id === x.doc)));\nreturn [{ json: { totales: Object.assign({ registrados_unicos: Object.keys(reg).length }, tot), por_anio: porAnio, docs_en_carpeta: docs.length, hay_mas_docs: !!lista.nextPageToken, faltan, sobran, repetidos_en_hoja: repetidosEnHoja, descuadres_filas: descuadres, filas_sin_registro: filasSinRegistro, nombres_repetidos: nombresRepetidos, docs_sin_registro: docsSinRegistro, registrados_sin_doc: registradosSinDoc } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "Hojas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hojas": {
+      "main": [
+        [
+          {
+            "node": "Leer Cuadernillos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Cuadernillos": {
+      "main": [
+        [
+          {
+            "node": "Leer columna Cuadernillo de Fallos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer columna Cuadernillo de Fallos": {
+      "main": [
+        [
+          {
+            "node": "Listar Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar Docs": {
+      "main": [
+        [
+          {
+            "node": "Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

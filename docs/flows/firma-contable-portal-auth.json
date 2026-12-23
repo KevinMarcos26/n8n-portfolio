@@ -1,0 +1,298 @@
+{
+  "name": "🔐 Firma Contable - Portal & Auth",
+  "nodes": [
+    {
+      "id": "65299552YOUR_ID",
+      "name": "GET Portal",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "5d016804YOUR_ID",
+      "name": "Revisar token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nconst SECRET = 'CHANGE_ME';\nconst ALLOWED = [\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n  'user@example.com',\n];\n\nfunction validarToken(token) {\n  try {\n    const [payload, sig] = String(token || '').split('.');\n    if (!payload || !sig) return null;\n    const esperado = crypto.createHmac('sha256', SECRET).update(payload).digest('hex');\n    const a = Buffer.from(sig), b = Buffer.from(esperado);\n    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;\n    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));\n    if (!data.exp || Date.now() > data.exp) return null;\n    if (data.p !== 'firma') return null;\n    if (!ALLOWED.includes(String(data.e).toLowerCase())) return null;\n    return data.e;\n  } catch (e) {\n    return null;\n  }\n}\n\nconst input = $input.first().json;\nconst token = (input.query && input.query.token) || '';\nconst email = validarToken(token);\nreturn [{ json: { authenticated: !!email, email: email || '', token: email ? token : '' } }];\n"
+      }
+    },
+    {
+      "id": "b8662906YOUR_ID",
+      "name": "¿Sesión válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.authenticated }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "8c07686cYOUR_ID",
+      "name": "Página del portal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Portal Firma Contable — página principal (solo se muestra con un token válido)\n// Si quieres usar el logo de Firma Contable, pega aquí su imagen en base64 ('data:image/png;base64,...')\nconst LOGO_URL = '';\nconst AZUL = '#0b2e59';\nconst AZUL_2 = '#1d5fa8';\n\nconst datos = $input.first().json;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst token = encodeURIComponent(datos.token || '');\n\n// ORDEN DE LAS TARJETAS (para sumar una herramienta, agrega un bloque aquí)\nconst secciones = [\n  {\n    icon: '🗂️',\n    title: 'Panel de control',\n    desc: 'Consulta y edita Clientes maestro, Propuestas y Maestro Servicios, y revisa el avance de Proyectos. Las columnas calculadas por la hoja se muestran en solo lectura.',\n    tag: 'Dashboard',\n    url: 'https://your-instance.app.n8n.cloud/webhook/your-webhook-path?token=' + token,\n    actionText: 'Abrir panel',\n  },\n  {\n    icon: '🧾',\n    title: 'Alta de cliente nuevo',\n    desc: 'Formulario para registrar un cliente en «Clientes maestro». El código CLI se asigna solo y bloquea RUC repetidos.',\n    tag: 'Formulario',\n    url: 'https://your-instance.app.n8n.cloud/form/alta-clientes-firma',\n    actionText: 'Abrir formulario',\n  },\n  {\n    icon: '📝',\n    title: 'Nueva propuesta',\n    desc: 'Formulario para registrar una propuesta en «Propuestas» con número PROP automático y cálculo del honorario.',\n    tag: 'Formulario',\n    url: 'https://your-instance.app.n8n.cloud/form/nueva-propuesta-firma',\n    actionText: 'Abrir formulario',\n  },\n  {\n    icon: '🔄',\n    title: 'Cambio de estado de propuesta',\n    desc: 'Pasa una propuesta a Por revisar, Enviada, Ganada o Perdida. Al ganarla se crea su N.° de engagement (ENG) en «Maestro Servicios» y aparece en «Proyectos».',\n    tag: 'Formulario',\n    url: 'https://your-instance.app.n8n.cloud/form/estado-propuesta-firma',\n    actionText: 'Abrir formulario',\n  },\n  {\n    icon: '⏱️',\n    title: 'Registro semanal de horas',\n    desc: 'Cada colaborador registra sus horas de la semana por engagement. Reemplaza al formulario de Microsoft Forms y alimenta «Horas semanales» y «Proyectos».',\n    tag: 'Formulario',\n    url: 'https://your-instance.app.n8n.cloud/form/horas-semanales-firma',\n    actionText: 'Abrir formulario',\n  },\n];\n\nconst logoHtml = LOGO_URL\n  ? `<div class=\"logo-wrap\"><img src=\"${LOGO_URL}\" alt=\"Firma Contable\"></div>`\n  : `<div class=\"logo-wrap texto\"><span class=\"iso\">GC</span><span>Firma Contable</span></div>`;\n\nconst tarjetas = secciones.map((s, i) => `\n    <a href=\"${esc(s.url)}\" class=\"portal-card\" target=\"_blank\" rel=\"noopener noreferrer\">\n      <span class=\"card-order\">${i + 1}</span>\n      <div class=\"card-icon\">${s.icon}</div>\n      <div class=\"card-info\">\n        <div class=\"card-header-row\">\n          <h2 class=\"card-title\">${esc(s.title)}</h2>\n          <span class=\"card-tag\">${esc(s.tag)}</span>\n        </div>\n        <p class=\"card-desc\">${esc(s.desc)}</p>\n      </div>\n      <div class=\"card-action\"><span>${esc(s.actionText)}</span><span class=\"card-arrow\">→</span></div>\n    </a>`).join('\\n');\n\nconst html = `<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Firma Contable — Portal</title>\n<link href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700;800&display=swap\" rel=\"stylesheet\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  :root{--accent:${AZUL};--accent-2:${AZUL_2};--accent-light:rgba(29,95,168,0.08);--accent-border:rgba(29,95,168,0.20)}\n  body{font-family:\"IBM Plex Sans\",sans-serif;background:#f4f6fa;color:#334155;min-height:100vh;overflow-x:hidden}\n  .container{max-width:860px;margin:0 auto;padding:40px 20px}\n  .top-bar{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;padding:12px 20px;border-radius:12px;margin-bottom:32px;box-shadow:0 1px 3px rgba(0,0,0,.04);flex-wrap:wrap;gap:10px}\n  .user-badge{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#1e293b}\n  .user-dot{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.2)}\n  .btn-logout{background:#f8fafc;border:1px solid #cbd5e1;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;color:#64748b;cursor:pointer;transition:all .2s;font-family:inherit}\n  .btn-logout:hover{background:#fee2e2;color:#dc2626;border-color:#fca5a5}\n  .header{text-align:center;margin-bottom:36px}\n  .logo-wrap{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 28px;margin-bottom:18px;box-shadow:0 4px 6px -1px rgba(0,0,0,.05)}\n  .logo-wrap img{height:46px;border-radius:6px}\n  .logo-wrap.texto{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:.3px}\n  .logo-wrap .iso{width:40px;height:40px;border-radius:10px;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px}\n  .header h1{font-size:28px;font-weight:800;letter-spacing:-.5px;color:#0f172a;margin-bottom:8px}\n  .header p{font-size:14px;color:#64748b}\n  .stack-container{display:flex;flex-direction:column;gap:16px;margin-bottom:45px}\n  .portal-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px 24px;display:flex;align-items:center;gap:20px;text-decoration:none;color:inherit;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.03)}\n  .portal-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent-2);opacity:0;transition:opacity .25s}\n  .portal-card:hover{border-color:#cbd5e1;transform:translateY(-2px);box-shadow:0 10px 20px -4px rgba(0,0,0,.06),0 4px 6px -2px rgba(0,0,0,.03)}\n  .portal-card:hover::before{opacity:1}\n  .card-order{font-size:12px;font-weight:700;color:#94a3b8;background:#f1f5f9;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}\n  .portal-card:hover .card-order{background:var(--accent-light);color:var(--accent-2)}\n  .card-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:var(--accent-light);border:1px solid var(--accent-border);transition:transform .2s}\n  .portal-card:hover .card-icon{transform:scale(1.06)}\n  .card-info{flex:1;min-width:0}\n  .card-header-row{display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap}\n  .card-title{font-size:16px;font-weight:700;color:#1e293b;line-height:1.3}\n  .card-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;border-radius:4px;background:#f1f5f9;color:#475569;transition:all .2s}\n  .portal-card:hover .card-tag{background:var(--accent-light);color:var(--accent-2)}\n  .card-desc{font-size:13px;color:#64748b;line-height:1.5}\n  .card-action{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#94a3b8;flex-shrink:0;padding-left:10px;transition:all .25s}\n  .card-arrow{font-size:16px;transition:transform .25s}\n  .portal-card:hover .card-action{color:var(--accent-2)}\n  .portal-card:hover .card-arrow{transform:translateX(5px)}\n  @media(max-width:640px){\n    .container{padding:24px 16px}\n    .portal-card{padding:16px;gap:14px;flex-wrap:wrap}\n    .card-order{display:none}\n    .card-info{width:calc(100% - 64px)}\n    .card-action{width:100%;justify-content:flex-end;padding-top:10px;border-top:1px solid #f1f5f9}\n  }\n  .footer{text-align:center;padding-top:20px;border-top:1px solid #e2e8f0}\n  .footer p{font-size:11px;color:#94a3b8}\n</style>\n</head>\n<body>\n<div class=\"container\">\n  <div class=\"top-bar\">\n    <div class=\"user-badge\"><span class=\"user-dot\"></span><span>${esc(datos.email)}</span></div>\n    <button class=\"btn-logout\" onclick=\"salir()\">Cerrar sesión</button>\n  </div>\n  <div class=\"header\">\n    ${logoHtml}\n    <h1>Portal Firma Contable</h1>\n    <p>Accede al panel de control y a los formularios de clientes, propuestas y horas</p>\n  </div>\n  <div class=\"stack-container\">\n${tarjetas}\n  </div>\n  <div class=\"footer\"><p>Firma Contable — ${new Date().getFullYear()}</p></div>\n</div>\n<script>\n  function salir() { window.location.href = window.location.origin + window.location.pathname; }\n</script>\n</body>\n</html>`;\n\nreturn [{ json: { html } }];\n"
+      }
+    },
+    {
+      "id": "46fb2796YOUR_ID",
+      "name": "Enviar portal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "5b0bd558YOUR_ID",
+      "name": "Página de acceso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Portal Firma Contable — pantalla de acceso\n// Si quieres usar el logo de Firma Contable, pega aquí su imagen en base64 ('data:image/png;base64,...')\nconst LOGO_URL = '';\nconst AZUL = '#0b2e59';\nconst AZUL_2 = '#1d5fa8';\n\nconst logo = LOGO_URL\n  ? `<img src=\"${LOGO_URL}\" alt=\"Firma Contable\">`\n  : `<div class=\"logo-texto\"><span class=\"iso\">GC</span><span>Firma Contable</span></div>`;\n\nconst html = `<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Acceso — Portal Firma Contable</title>\n<link href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<style>\n  *{box-sizing:border-box;margin:0;padding:0}\n  body{font-family:\"IBM Plex Sans\",sans-serif;background:linear-gradient(135deg,${AZUL} 0%,${AZUL_2} 100%);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}\n  .login-card{background:#fff;border-radius:18px;padding:40px 34px;width:100%;max-width:410px;box-shadow:0 25px 60px rgba(0,0,0,.35);text-align:center}\n  .logo-box{display:flex;justify-content:center;align-items:center;margin-bottom:20px}\n  .logo-box img{max-width:200px;max-height:80px;object-fit:contain}\n  .logo-texto{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:${AZUL}}\n  .logo-texto .iso{width:42px;height:42px;border-radius:10px;background:${AZUL};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px}\n  .login-card h1{font-size:22px;font-weight:700;color:#1e293b;margin-bottom:6px}\n  .login-card .subtitle{font-size:13px;color:#64748b;margin-bottom:24px}\n  .form-group{text-align:left}\n  label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px}\n  input[type=\"email\"],input[type=\"password\"],input[type=\"text\"]{width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;font-family:inherit;color:#1e293b;transition:all .2s}\n  input:focus{border-color:${AZUL_2};box-shadow:0 0 0 3px rgba(29,95,168,.18)}\n  .pass-group{position:relative;margin-bottom:20px}\n  .pass-group input{padding-right:65px}\n  .btn-toggle-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;color:#475569;font-size:11px;font-weight:700;padding:5px 8px;cursor:pointer;user-select:none;font-family:inherit}\n  .btn-toggle-eye:hover{background:#e2e8f0;color:#0f172a}\n  .btn-login{width:100%;padding:13px;background:linear-gradient(135deg,${AZUL} 0%,${AZUL_2} 100%);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(11,46,89,.3);transition:transform .15s,opacity .2s}\n  .btn-login:hover{opacity:.94;transform:translateY(-1px)}\n  .btn-login:disabled{opacity:.6;cursor:not-allowed;transform:none}\n  .error-msg{background:#fef2f2;border:1px solid #fecaca;color:#dc2626;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:16px;display:none}\n</style>\n</head>\n<body>\n<div class=\"login-card\">\n  <div class=\"logo-box\">${logo}</div>\n  <h1>Portal Firma Contable</h1>\n  <p class=\"subtitle\">Ingresa tus credenciales corporativas.</p>\n  <div class=\"error-msg\" id=\"errorMsg\"></div>\n  <div class=\"form-group\">\n    <label>Email corporativo</label>\n    <div style=\"margin-bottom:18px\"><input type=\"email\" id=\"email\" placeholder=\"user@example.com\" autocomplete=\"email\"></div>\n    <label>Contraseña</label>\n    <div class=\"pass-group\">\n      <input type=\"password\" id=\"password\" placeholder=\"••••••••\" autocomplete=\"current-password\">\n      <button type=\"button\" class=\"btn-toggle-eye\" id=\"btnToggle\" onclick=\"togglePass()\">VER</button>\n    </div>\n    <button type=\"button\" class=\"btn-login\" id=\"btnLogin\" onclick=\"doLogin()\">Ingresar</button>\n  </div>\n</div>\n<script>\nfunction togglePass() {\n  var p = document.getElementById('password'), b = document.getElementById('btnToggle');\n  if (p.type === 'password') { p.type = 'text'; b.innerText = 'OCULTAR'; } else { p.type = 'password'; b.innerText = 'VER'; }\n}\nasync function doLogin() {\n  var btn = document.getElementById('btnLogin'), errEl = document.getElementById('errorMsg');\n  var email = document.getElementById('email').value.trim(), pass = document.getElementById('password').value.trim();\n  errEl.style.display = 'none';\n  if (!email || !pass) { errEl.innerText = 'Completa tu email y contraseña.'; errEl.style.display = 'block'; return; }\n  btn.disabled = true; btn.innerText = 'Verificando...';\n  try {\n    var rawUrl = window.location.href.split('?')[0].split('#')[0];\n    while (rawUrl.endsWith('/')) rawUrl = rawUrl.slice(0, -1);\n    var res = await fetch(rawUrl + '-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pass }) });\n    var data = await res.json();\n    if (data.success && data.token) {\n      window.location.href = rawUrl + '?token=' + encodeURIComponent(data.token);\n    } else {\n      errEl.innerText = data.message || 'Email o contraseña incorrectos.'; errEl.style.display = 'block';\n      btn.disabled = false; btn.innerText = 'Ingresar';\n    }\n  } catch (err) {\n    errEl.innerText = 'Error al conectar. Verifica que el flujo esté activo.'; errEl.style.display = 'block';\n    btn.disabled = false; btn.innerText = 'Ingresar';\n  }\n}\ndocument.getElementById('email').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });\ndocument.getElementById('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });\n</script>\n</body>\n</html>`;\n\nreturn [{ json: { html } }];\n"
+      }
+    },
+    {
+      "id": "aacc130eYOUR_ID",
+      "name": "Enviar acceso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "78b0588fYOUR_ID",
+      "name": "POST Login",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        416
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "4be9c609YOUR_ID",
+      "name": "Validar acceso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        416
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nconst SECRET = 'CHANGE_ME';\nconst TOKEN_TTL_HOURS = 12;\n\n// Usuarios del portal Firma Contable (correo → contraseña). Para agregar a alguien, súmalo aquí y en «Revisar token».\nconst USERS = {\n  'user@example.com':  'kmanera@',\n  'user@example.com': 'jdirector@',\n  'user@example.com':  'fgarcia@',\n  'user@example.com':   'Rgodoy@',\n  'user@example.com': 'Acuzcano@',\n};\n\nconst entrada = $input.first().json;\nconst body = entrada.body || entrada;\nconst email = String(body.email || '').toLowerCase().trim();\nconst pass = String(body.password || '').trim();\nconst esperado = Object.prototype.hasOwnProperty.call(USERS, email) ? USERS[email] : null;\n\nif (esperado === null || pass !== esperado) {\n  return [{ json: { success: false, message: 'Email o contraseña incorrectos.' } }];\n}\n\nconst payload = Buffer.from(JSON.stringify({ e: email, p: 'firma', exp: Date.now() + TOKEN_TTL_HOURS * 3600 * 1000 })).toString('base64url');\nconst sig = crypto.createHmac('sha256', SECRET).update(payload).digest('hex');\nreturn [{ json: { success: true, token: `${payload}.${sig}` } }];\n"
+      }
+    },
+    {
+      "id": "4f923756YOUR_ID",
+      "name": "Responder acceso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        448,
+        416
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GET Portal": {
+      "main": [
+        [
+          {
+            "node": "Revisar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisar token": {
+      "main": [
+        [
+          {
+            "node": "¿Sesión válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Sesión válida?": {
+      "main": [
+        [
+          {
+            "node": "Página del portal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Página de acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página del portal": {
+      "main": [
+        [
+          {
+            "node": "Enviar portal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página de acceso": {
+      "main": [
+        [
+          {
+            "node": "Enviar acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Login": {
+      "main": [
+        [
+          {
+            "node": "Validar acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar acceso": {
+      "main": [
+        [
+          {
+            "node": "Responder acceso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima"
+  },
+  "tags": []
+}
